@@ -4,13 +4,15 @@ using UnityEngine.InputSystem;
 [RequireComponent(typeof(CharacterController))]
 public class CamaraPrimeraPersona : MonoBehaviour
 {
-    public Transform cameraHolder;      // Objeto vacío que contiene la cámara
+    public Transform cameraHolder;   // Objeto vacío que tiene la cámara dentro
+    public Animator animator;        // Animator del modelo del personaje (UAL1_Standard)
 
-    [Header("Movimiento")]
-    public float walkSpeed = 4f;
-    public float sprintSpeed = 7f;
-    public float crouchSpeed = 2f;
-    public float acceleration = 12f;    // Más alto = acelera/frena más rápido
+    [Header("Velocidades")]
+    public float walkSpeed = 4f;     // Caminar
+    public float sprintSpeed = 7f;   // Correr (Shift)
+    public float crouchSpeed = 2f;   // Agachado (Ctrl)
+
+    [Header("Salto")]
     public float jumpHeight = 1.2f;
     public float gravity = -20f;
 
@@ -22,100 +24,241 @@ public class CamaraPrimeraPersona : MonoBehaviour
     public float sensitivity = 0.12f;
     public float normalFov = 70f;
     public float sprintFov = 80f;
+    public float jumpFov = 85f;      // FOV mientras estás en el aire
+    public float normalMaxLookDown = 87f;   // Máximo hacia abajo andando o parado
+    public float sprintMaxLookDown = 70f;   // Máximo hacia abajo corriendo
+    public float lookLimitSpeed = 5f;       // Lo rápido que cambia el límite (más bajo = más suave)
+
+    [Header("Balanceo de cámara (al andar)")]
+    public float bobAmount = 0.02f;  // Cuánto sube y baja (más alto = se nota más)
+    public float bobFrequency = 1.5f;// Lo rápido que sube y baja
 
     CharacterController controller;
     Camera cam;
-    Vector3 velocity;       // Velocidad horizontal (con aceleración)
-    float yVelocity;        // Velocidad vertical (gravedad y salto)
-    float pitch;            // Rotación arriba/abajo de la cámara
-    float height;           // Altura actual del personaje
-    float bobTimer;
-    bool crouching;
-    bool cursorLocked = true;   // true = jugando, false = menú/inventario abierto
+    float yVelocity;                 // Velocidad vertical (salto y gravedad)
+    float pitch;                     // Giro de la cámara arriba/abajo
+    float currentHeight;             // Altura actual del personaje
+    float bobTimer;                  // Contador para el balanceo
+    float currentBob;                // Balanceo actual de la cámara
+    bool crouching;                  // true = está agachado (se guarda entre frames)
+    bool cursorLocked = true;        // true = jugando, false = menú abierto
+    float currentMaxLookDown;        // Límite actual hacia abajo (cambia suavemente)
 
     void Start()
     {
         controller = GetComponent<CharacterController>();
         cam = cameraHolder.GetComponentInChildren<Camera>();
-        height = standingHeight;
-
+        currentHeight = standingHeight;
         SetCursor(true);
+        currentMaxLookDown = normalMaxLookDown;
     }
 
     void Update()
     {
         Keyboard kb = Keyboard.current;
         Mouse mouse = Mouse.current;
-        if (kb == null || mouse == null) return;
 
-        // ---------- CURSOR (Escape o Tab para mostrar/ocultar) ----------
+        if (kb == null || mouse == null)
+        {
+            return;
+        }
+
+        // 1. CURSOR: Escape o Tab para mostrar/ocultar
         if (kb.escapeKey.wasPressedThisFrame || kb.tabKey.wasPressedThisFrame)
+        {
             SetCursor(!cursorLocked);
+        }
 
-        // Si el juego perdió el foco y el cursor se soltó, un clic lo vuelve a bloquear
-        if (cursorLocked && Cursor.lockState != CursorLockMode.Locked && mouse.leftButton.wasPressedThisFrame)
-            SetCursor(true);
-
-        // ---------- MIRAR (solo con el cursor bloqueado) ----------
+        // 2. MIRAR (solo si estamos jugando)
         if (cursorLocked)
         {
             Vector2 look = mouse.delta.ReadValue() * sensitivity;
-            transform.Rotate(0f, look.x, 0f);
-            pitch = Mathf.Clamp(pitch - look.y, -85f, 85f);
-            cameraHolder.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+
+            transform.Rotate(0f, look.x, 0f);        // Girar izquierda/derecha
+            pitch = pitch - look.y;                  // Mirar arriba/abajo (el límite se pone en el paso 4)
         }
 
-        // ---------- AGACHARSE ----------
-        // Rayo hacia arriba desde dentro del cuerpo: si da, hay techo y no te puedes levantar
-        bool ceilingAbove = Physics.Raycast(transform.position + Vector3.up * 0.5f, Vector3.up,
-                                            standingHeight, ~0, QueryTriggerInteraction.Ignore);
-        crouching = (cursorLocked && kb.leftCtrlKey.isPressed) || (crouching && ceilingAbove);
+        // 3. LEER TECLAS (si hay menú abierto, todo queda en falso)
+        float x = 0f;   // Izquierda / derecha
+        float z = 0f;   // Atrás / adelante
+        bool wantsSprint = false;
+        bool wantsCrouch = false;
+        bool wantsJump = false;
 
-        height = Mathf.Lerp(height, crouching ? crouchHeight : standingHeight, 10f * Time.deltaTime);
-        controller.height = height;
-        controller.center = new Vector3(0f, height / 2f, 0f);
-
-        // ---------- MOVER (sin teclas si hay un menú abierto) ----------
-        float x = 0f, y = 0f;
         if (cursorLocked)
         {
-            x = (kb.dKey.isPressed ? 1f : 0f) - (kb.aKey.isPressed ? 1f : 0f);
-            y = (kb.wKey.isPressed ? 1f : 0f) - (kb.sKey.isPressed ? 1f : 0f);
+            if (kb.dKey.isPressed)
+            {
+                x += 1f;
+            }
+            if (kb.aKey.isPressed)
+            {
+                x -= 1f;
+            }
+            if (kb.wKey.isPressed)
+            {
+                z += 1f;
+            }
+            if (kb.sKey.isPressed)
+            {
+                z -= 1f;
+            }
+
+            wantsSprint = kb.leftShiftKey.isPressed;
+            wantsCrouch = kb.leftCtrlKey.isPressed;
+            wantsJump = kb.spaceKey.wasPressedThisFrame;
         }
-        Vector3 direction = Vector3.ClampMagnitude(transform.right * x + transform.forward * y, 1f);
 
-        bool grounded = controller.isGrounded;
-        bool sprinting = cursorLocked && kb.leftShiftKey.isPressed && y > 0f && !crouching && grounded;
+        // 3b. AGACHARSE: si sueltas Ctrl pero hay techo encima, te quedas agachado
+        if (wantsCrouch)
+        {
+            crouching = true;
+        }
+        else if (crouching)
+        {
+            // Lanzamos una esfera hacia arriba para ver si hay algo que nos impida levantarnos
+            float checkRadius = controller.radius * 0.9f;
+            Vector3 origin = transform.position + Vector3.up * controller.radius;
+            float distance = standingHeight - controller.radius - checkRadius;
 
-        float speed = crouching ? crouchSpeed : (sprinting ? sprintSpeed : walkSpeed);
-        velocity = Vector3.MoveTowards(velocity, direction * speed, acceleration * Time.deltaTime);
+            bool ceilingAbove = Physics.SphereCast(origin, checkRadius, Vector3.up, out RaycastHit hit,
+                                                   distance, ~0, QueryTriggerInteraction.Ignore);
 
-        // ---------- SALTO Y GRAVEDAD ----------
-        if (grounded && yVelocity < 0f) yVelocity = -2f;
-        if (cursorLocked && grounded && kb.spaceKey.wasPressedThisFrame && !crouching)
+            if (!ceilingAbove)
+            {
+                crouching = false;       // Hay espacio, nos levantamos
+            }
+        }
+
+        // 4. SPRINT: se puede activar en cualquier momento mientras avanzas
+        bool sprinting = false;
+        if (wantsSprint && z > 0f && !crouching)
+        {
+            sprinting = true;
+        }
+
+        // 4b. LIMITAR LA MIRADA HACIA ABAJO (con transición suave)
+        float targetMaxLookDown = normalMaxLookDown;
+        if (sprinting)
+        {
+            targetMaxLookDown = sprintMaxLookDown;
+        }
+
+        currentMaxLookDown = Mathf.Lerp(currentMaxLookDown, targetMaxLookDown, lookLimitSpeed * Time.deltaTime);
+
+        pitch = Mathf.Clamp(pitch, -85f, currentMaxLookDown);
+        cameraHolder.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+
+        // 5. ELEGIR VELOCIDAD
+        float speed = walkSpeed;
+        if (crouching)
+        {
+            speed = crouchSpeed;
+        }
+        else if (sprinting)
+        {
+            speed = sprintSpeed;
+        }
+
+        // 6. AGACHARSE (cambiar altura poco a poco)
+        float targetHeight = standingHeight;
+        if (crouching)
+        {
+            targetHeight = crouchHeight;
+        }
+
+        currentHeight = Mathf.Lerp(currentHeight, targetHeight, 10f * Time.deltaTime);
+        controller.height = currentHeight;
+        controller.center = new Vector3(0f, currentHeight / 2f, 0f);
+
+        // 7. SALTO Y GRAVEDAD
+        if (controller.isGrounded && yVelocity < 0f)
+        {
+            yVelocity = -2f;                                     // Mantenerse pegado al suelo
+        }
+
+        if (wantsJump && controller.isGrounded && !crouching)
+        {
             yVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
+        }
+
         yVelocity += gravity * Time.deltaTime;
 
-        controller.Move((velocity + Vector3.up * yVelocity) * Time.deltaTime);
+        // 8. MOVER AL PERSONAJE
+        Vector3 direction = transform.right * x + transform.forward * z;
+        direction = Vector3.ClampMagnitude(direction, 1f);       // Evita ir más rápido en diagonal
 
-        // ---------- CÁMARA (altura, balanceo y FOV) ----------
-        float bob = 0f;
-        if (grounded && velocity.magnitude > 0.1f)
+        Vector3 movement = direction * speed;
+        movement.y = yVelocity;
+        controller.Move(movement * Time.deltaTime);
+
+        // 8b. GOLPE EN LA CABEZA: si chocamos con un techo al subir, dejamos de subir
+        if ((controller.collisionFlags & CollisionFlags.Above) != 0 && yVelocity > 0f)
         {
-            bobTimer += Time.deltaTime * velocity.magnitude * 1.6f;
-            bob = Mathf.Sin(bobTimer * Mathf.PI) * 0.03f;
+            yVelocity = 0f;
         }
-        cameraHolder.localPosition = new Vector3(0f, height - 0.1f + bob, 0f);
 
-        cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, sprinting ? sprintFov : normalFov, 8f * Time.deltaTime);
+        // 9. BALANCEO: la cámara sube y baja un poquito al andar
+        float targetBob = 0f;
+        bool moving = (x != 0f || z != 0f);
+
+        if (moving && controller.isGrounded)
+        {
+            bobTimer += Time.deltaTime * speed * bobFrequency;   // Más velocidad = balanceo más rápido
+            targetBob = Mathf.Sin(bobTimer) * bobAmount;
+        }
+
+        // Si paramos o saltamos, el balanceo vuelve a 0 suavemente
+        currentBob = Mathf.Lerp(currentBob, targetBob, 15f * Time.deltaTime);
+
+        // 10. CÁMARA: altura y FOV
+        cameraHolder.localPosition = new Vector3(0f, currentHeight - 0.1f + currentBob, 0f);
+
+        float targetFov = normalFov;
+
+        if (sprinting)
+        {
+            targetFov = sprintFov;
+        }
+
+        if (!controller.isGrounded)      // Si no estamos en el suelo, estamos en el aire
+        {
+            targetFov = jumpFov;
+        }
+
+        cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, targetFov, 8f * Time.deltaTime);
+
+        // 11. ANIMACIONES: le contamos al Animator qué está haciendo el personaje
+        if (animator != null)
+        {
+            // Velocidad solo en horizontal (sin contar si sube o baja)
+            float horizontalSpeed = 0f;
+            if (moving)
+            {
+                horizontalSpeed = speed;
+            }
+
+            animator.SetFloat("Speed", horizontalSpeed, 0.1f, Time.deltaTime);
+            animator.SetBool("IsGrounded", controller.isGrounded);
+            animator.SetBool("IsCrouching", crouching);
+        }
     }
 
-    // true = cursor oculto y fijo en el centro | false = cursor visible y libre
-    // Es público para que lo puedas llamar desde tu inventario o menú de pausa
+    // true = cursor oculto (jugando) | false = cursor visible (menú)
+    // Es público para poder llamarlo desde tu inventario o menú de pausa
     public void SetCursor(bool locked)
     {
         cursorLocked = locked;
-        Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
-        Cursor.visible = !locked;
+
+        if (locked)
+        {
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
+        else
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
     }
 }
