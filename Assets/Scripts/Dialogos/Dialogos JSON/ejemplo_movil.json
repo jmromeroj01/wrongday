@@ -1,0 +1,14 @@
+{
+    "id": "ejemplo_movil",
+    "entradas": [
+        { "condiciones": [], "nodo": "sin_trabajo" }
+    ],
+    "nodos": [
+        {
+            "id": "sin_trabajo",
+            "texto": "Ahora mismo no tengo nada, pero escríbeme otro día.",
+            "efectos": [],
+            "siguiente": ""
+        }
+    ]
+}

@@ -489,6 +489,8 @@ GameObject:
   - component: {fileID: 1444471562}
   - component: {fileID: 1444471561}
   - component: {fileID: 1444471560}
+  - component: {fileID: 1444471564}
+  - component: {fileID: 1444471565}
   m_Layer: 0
   m_Name: Cylinder
   m_TagString: NPC
@@ -591,6 +593,38 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1444471564
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1444471559}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c8b1066c9c5af50458595a0c50d047fd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NpcDialogo
+  nombre: NPCprueba
+  archivoDialogo: {fileID: 4900000, guid: 78445a73bb873cc47805374da1346952, type: 3}
+--- !u!114 &1444471565
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1444471559}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b2090ba59427c2e479c4676c5e9de80c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NpcMovil
+  archivoMovil: {fileID: 0}
+  numero: 
+  respuestasPorDefecto:
+  - Ahora mismo nada, gracias por preguntar.
+  - "Hoy estoy tranquilo. Prueba otro d\xEDa."
+  - "Nada por ahora, escr\xEDbeme m\xE1s adelante."
 --- !u!1 &1471001616
 GameObject:
   m_ObjectHideFlags: 0
@@ -604,6 +638,8 @@ GameObject:
   - component: {fileID: 1471001618}
   - component: {fileID: 1471001620}
   - component: {fileID: 1471001621}
+  - component: {fileID: 1471001622}
+  - component: {fileID: 1471001623}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -738,6 +774,38 @@ MonoBehaviour:
   crecerAlInteractuar: 1.8
   velocidadAnimacion: 10
   ordenCanvas: -100
+--- !u!114 &1471001622
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1471001616}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b95b39db84dc87d44a2aac249e797057, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GuardadoPosicion
+--- !u!114 &1471001623
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1471001616}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e3fe4ed9a975d3e4fadf0eaf89812e17, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Movil
+  teclaMovil: 27
+  mensajePreguntar: "\xBFTienes algo que hacer?"
+  nombreJugador: "T\xFA"
+  esperaMinima: 1
+  esperaMaxima: 3
+  colorNpc: {r: 1, g: 0.85, b: 0.4, a: 1}
+  colorJugador: {r: 0.55, g: 0.85, b: 1, a: 1}
+  ordenCanvas: 60
 --- !u!1 &1632993768 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 2b8f8168100229e4cb37a6db62e072c6, type: 3}

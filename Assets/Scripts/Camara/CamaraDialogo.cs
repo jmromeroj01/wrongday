@@ -75,6 +75,7 @@ public class CamaraDialogo : MonoBehaviour
     float pitchInicioVuelta;         // Inclinación arriba/abajo de la cámara al empezar a volver
     float fovInicioVuelta;
     float tiempoVuelta;
+    int frameFin;   // Para que la F que cierra el diálogo no lo vuelva a abrir
 
     bool puedeInteractuar;           // true = hay un NPC cerca
     float temporizadorBusqueda;      // Para no buscar NPC en cada frame
@@ -120,17 +121,10 @@ public class CamaraDialogo : MonoBehaviour
             return;
         }
 
-        // Tecla F: empezar o terminar la conversación
-        if (kb.fKey.wasPressedThisFrame)
+        // Tecla F: empezar la conversación (el cierre lo gestiona GestorDialogo)
+        if (kb.fKey.wasPressedThisFrame && estado == Estado.Normal && Time.frameCount != frameFin)
         {
-            if (estado == Estado.Normal)
-            {
-                EmpezarDialogo();
-            }
-            else if (estado == Estado.Hablando)
-            {
-                EmpezarVuelta();
-            }
+            EmpezarDialogo();
         }
 
         if (estado == Estado.Hablando)
@@ -421,6 +415,12 @@ public class CamaraDialogo : MonoBehaviour
             return;      // No hay ningún NPC cerca
         }
 
+        NpcDialogo npcDialogo = npc.GetComponent<NpcDialogo>();
+        if (npcDialogo == null || !npcDialogo.TieneDialogo)
+        {
+            return;      // Este NPC no tiene conversación
+        }
+        
         npcActual = npc;
 
         // Guardamos dónde está la cámara dentro del jugador para devolverla luego a ese sitio
@@ -436,6 +436,7 @@ public class CamaraDialogo : MonoBehaviour
 
         ElegirPuntoDeCamara();
         estado = Estado.Hablando;
+        GestorDialogo.Instancia.Iniciar(npcDialogo, EmpezarVuelta);
     }
 
     // Busca el NPC más cercano dentro de la distancia de interacción
@@ -611,6 +612,7 @@ public class CamaraDialogo : MonoBehaviour
     // ---------- VOLVER A LOS OJOS DEL JUGADOR ----------
     void EmpezarVuelta()
     {
+        frameFin = Time.frameCount;
         npcActual = null;
         tiempoVuelta = 0f;
 
