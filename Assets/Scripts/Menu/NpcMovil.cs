@@ -3,9 +3,31 @@ using UnityEngine;
 
 // Este script va en el NPC (el mismo que tiene NpcDialogo). Es opcional:
 // si un NPC no lo tiene, el móvil se lo pone solo la primera vez que hablas con él.
-// Sirve para decidir qué contesta ese NPC cuando le escribes al móvil.
+// Sirve para decidir:
+//  - cuándo te da su número (hay que hablar con él varias veces, o hacerle una misión)
+//  - qué foto de perfil tiene
+//  - qué contesta cuando le escribes al móvil
 public class NpcMovil : MonoBehaviour
 {
+    [Header("Foto de perfil")]
+    [Tooltip("Imagen cuadrada (Texture Type = Sprite). Si la dejas vacía se dibuja un círculo de color con su inicial.")]
+    public Sprite fotoPerfil;
+
+    [Header("Cuándo te da su número")]
+    [Tooltip("Cuántas veces tienes que hablar con él para que te dé su número. 0 o 1 = a la primera.")]
+    public int conversacionesNecesarias = 3;
+
+    [Tooltip("Segundos mínimos entre una conversación y la siguiente para que cuente (así no vale pulsar F sin parar).")]
+    public float segundosEntreConversaciones = 15f;
+
+    [Tooltip("Condiciones extra para que te dé el número, con el mismo formato que los diálogos. Ejemplos: mision:ayudar_ana:completada   flag:conoce_a_ana   dinero:>=:50. Déjalo vacío si solo cuenta hablar con él.")]
+    public List<string> condicionesNumero = new List<string>();
+
+    [Header("Mensajes")]
+    [Tooltip("Primer mensaje que te manda justo después de darte el número. Déjalo vacío si no quieres que escriba. {nombre} se cambia por su nombre.")]
+    [TextArea]
+    public string mensajeBienvenida = "Hola, soy {nombre}. Ya tienes mi número, escríbeme cuando quieras.";
+
     [Tooltip("Archivo .json con lo que contesta por mensaje (mismo formato que los diálogos). Si está vacío, contesta con las frases de abajo.")]
     public TextAsset archivoMovil;
 
@@ -15,15 +37,31 @@ public class NpcMovil : MonoBehaviour
     [TextArea]
     public string[] respuestasPorDefecto =
     {
-        "Ahora mismo nada, gracias por preguntar.",
+        "Ahora mismo no tengo nada para ti, pero gracias por preguntar.",
         "Hoy estoy tranquilo. Prueba otro día.",
-        "Nada por ahora, escríbeme más adelante."
+        "Nada por ahora, escríbeme más adelante.",
+        "Uf, hoy no. Igual mañana te digo algo.",
+        "De momento todo en calma por aquí."
     };
 
     NpcDialogo dialogo;
     DialogoDatos datos;
     bool cargado;
     Dictionary<string, NodoDialogo> nodos = new Dictionary<string, NodoDialogo>();
+
+    int conversaciones;
+    float ultimaConversacion = -9999f;
+
+    // Recupera las conversaciones que ya habías tenido con él en partidas guardadas
+    void Awake()
+    {
+        conversaciones = Mathf.Max(conversaciones, Movil.Instancia.ConversacionesGuardadas(Numero));
+    }
+
+    public int Conversaciones
+    {
+        get { return conversaciones; }
+    }
 
     public string Nombre
     {
@@ -49,6 +87,44 @@ public class NpcMovil : MonoBehaviour
         }
     }
 
+    // ---------- CUÁNDO TE DA EL NÚMERO ----------
+
+    // Lo llama el móvil cada vez que empiezas a hablar con este NPC.
+    // Devuelve true cuando ya toca que te dé su número.
+    public bool RegistrarConversacion()
+    {
+        if (Time.unscaledTime - ultimaConversacion >= segundosEntreConversaciones)
+        {
+            conversaciones++;
+            ultimaConversacion = Time.unscaledTime;
+            Movil.Instancia.MarcarCambio();
+        }
+
+        return CumpleRequisitos();
+    }
+
+    // Ha hablado contigo las veces necesarias Y se cumplen las condiciones (misión hecha, flag...)
+    public bool CumpleRequisitos()
+    {
+        return conversaciones >= conversacionesNecesarias
+               && Progreso.Instancia.CumpleTodas(condicionesNumero);
+    }
+
+    // Te da el número ya, sin mirar nada más (por si quieres hacerlo desde código).
+    public void Desbloquear()
+    {
+        Movil.Instancia.AnadirContacto(this);
+    }
+
+    public string Bienvenida()
+    {
+        if (string.IsNullOrEmpty(mensajeBienvenida))
+        {
+            return null;
+        }
+        return mensajeBienvenida.Replace("{nombre}", Nombre);
+    }
+
     // Número de 9 cifras que empieza por 6 y siempre es el mismo para el mismo NPC
     static string GenerarNumero(string semilla)
     {
@@ -59,6 +135,8 @@ public class NpcMovil : MonoBehaviour
         }
         return "6" + (10000000u + hash % 90000000u);
     }
+
+    // ---------- RESPUESTAS ----------
 
     void Cargar()
     {

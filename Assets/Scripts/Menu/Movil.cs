@@ -1,13 +1,17 @@
 using System.Collections.Generic;
-using System.Text;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 // Móvil del jugador. Se crea solo (como GestorDialogo): no hay que poner nada en la escena.
-// - Los NPC se añaden a los contactos al hablar con ellos por primera vez.
-// - Se abre con la tecla M y se maneja con el teclado (W/S, F, Retroceso).
+//
+// - Se abre con la tecla M y sale la pantalla de inicio. Al pulsar "Mensajes" entras en el chat.
+// - Los NPC se añaden a los contactos cuando te dan su número (mira NpcMovil).
 // - Al preguntar "¿Tienes algo que hacer?", el NPC contesta según su NpcMovil (puede darte una misión).
+// - Cuando alguien te escribe suena la notificación. El aviso en pantalla solo sale la primera vez.
+// - Las imágenes, la fuente y el sonido se cargan de Assets/Resources/Movil (ya vienen en el paquete).
+//
+// Controles: A/D/W/S moverte, F abrir/enviar, Retroceso volver, M cerrar. También funciona con el ratón.
 public class Movil : MonoBehaviour
 {
     static Movil instancia;
@@ -25,49 +29,247 @@ public class Movil : MonoBehaviour
         }
     }
 
+    // Si tienes desactivado "Reload Domain" al dar a Play, las variables estáticas conservan el valor de la partida anterior
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void LimpiarEstatico()
+    {
+        instancia = null;
+    }
+
+    // Crea el móvil al empezar para que se pueda abrir aunque todavía no conozcas a nadie
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    static void CrearAlEmpezar()
+    {
+        Movil m = Instancia;
+        m.ForzarCerrado();                                 // Siempre se empieza con el móvil cerrado
+    }
+
+    // Deja el móvil cerrado y oculto, y al jugador con control, pase lo que pase
+    void ForzarCerrado()
+    {
+        abierto = false;
+        actual = null;
+        esperando = false;
+        pantalla = Pantalla.Inicio;
+
+        if (panelMovil != null)
+        {
+            panelMovil.SetActive(false);
+        }
+
+        Buscar();
+        if (jugador != null && !jugador.enabled && !GestorDialogo.Instancia.Activo)
+        {
+            jugador.enabled = true;
+            jugador.SetCursor(true);
+        }
+    }
+
+    // Si se destruye o se para el juego con el móvil abierto, el jugador no se queda bloqueado
+    void OnDisable()
+    {
+        if (abierto)
+        {
+            Cerrar();
+        }
+    }
+
+    enum Pantalla { Inicio, Chats, Chat }
+
     [Header("Teclas")]
     public Key teclaMovil = Key.M;                        // Abrir y cerrar el móvil
 
+    [Header("Imágenes (si las dejas vacías se cargan solas de Resources/Movil)")]
+    public Sprite imagenInicio;
+    public Sprite imagenChats;
+    public Sprite imagenChat;
+    public Font fuenteRegular;                            // Roboto, la misma letra que WhatsApp en Android
+    public Font fuenteNegrita;
+
+    [Header("Sonido")]
+    public AudioClip sonidoNotificacion;
+    [Range(0f, 1f)] public float volumenNotificacion = 0.8f;
+    public bool avisarSoloLaPrimeraVez = true;            // El cartel de "te ha llegado un mensaje" sale una vez; luego solo suena
+
     [Header("Mensajes")]
     public string mensajePreguntar = "¿Tienes algo que hacer?";
-    public string nombreJugador = "Tú";
     public float esperaMinima = 1f;                       // Lo que tarda el NPC en contestar (segundos)
     public float esperaMaxima = 3f;
-
-    [Header("Colores")]
-    public Color colorNpc = new Color(1f, 0.85f, 0.4f);
-    public Color colorJugador = new Color(0.55f, 0.85f, 1f);
+    public float esperaEntreMensajes = 1.4f;              // Entre dos mensajes seguidos del mismo NPC
 
     [Header("Pantalla")]
     public int ordenCanvas = 60;                          // Por encima del diálogo (50)
+    public float altoMovil = 960f;                        // Tamaño del móvil en pantalla (unidades del canvas)
+    public float margenDerecha = 50f;
+
+    // ---------- MEDIDAS DE LAS IMÁGENES (en píxeles de las imágenes de 1024 x 1536) ----------
+    const float W = 1024f;
+    const float H = 1536f;
+
+    const int AppsPorFila = 4;
+    const int FilasVisibles = 6;
+    const float AltoFila = 140f;
+    const int MaxMensajes = 80;
+
+    static readonly string[] nombresApp =
+    {
+        "Mensajes", "Llamadas", "Fotos", "Cámara",
+        "Calendario", "Reloj", "Tiempo", "Configuración",
+        "Llamadas", "Mensajes", "Fotos", "Correo"
+    };
+
+    static readonly Rect[] zonasApp =
+    {
+        new Rect(197f, 210f, 124f, 124f), new Rect(370f, 210f, 124f, 124f), new Rect(537f, 210f, 124f, 124f), new Rect(708f, 210f, 124f, 124f),
+        new Rect(197f, 408f, 124f, 124f), new Rect(370f, 408f, 124f, 124f), new Rect(537f, 408f, 124f, 124f), new Rect(708f, 408f, 124f, 124f),
+        new Rect(210f, 1274f, 120f, 120f), new Rect(370f, 1274f, 120f, 120f), new Rect(535f, 1274f, 120f, 120f), new Rect(697f, 1274f, 120f, 120f)
+    };
+
+    static readonly Rect zonaListaChats = new Rect(161f, 334f, 705f, 960f);      // Parte blanca de la pantalla de chats
+    static readonly Rect zonaMensajes = new Rect(161f, 262f, 705f, 1055f);       // Parte beige de la pantalla del chat
+    static readonly Rect zonaAvatarCabecera = new Rect(230f, 162f, 76f, 76f);    // Tapa el círculo blanco de la foto
+    static readonly Rect zonaNombreCabecera = new Rect(322f, 156f, 320f, 46f);
+    static readonly Rect zonaEstadoCabecera = new Rect(322f, 200f, 320f, 36f);
+    static readonly Rect zonaFlechaAtras = new Rect(166f, 160f, 62f, 80f);
+    static readonly Rect zonaBarraTexto = new Rect(256f, 1334f, 440f, 60f);      // Tapa "Escribe un mensaje"
+    static readonly Rect zonaBarraEnviar = new Rect(177f, 1321f, 673f, 85f);     // Barra entera + micrófono
+
+    // ---------- COLORES ----------
+    static readonly Color colorMio = new Color(0.851f, 0.992f, 0.827f);
+    static readonly Color colorSuyo = Color.white;
+    static readonly Color colorTexto = new Color(0.067f, 0.106f, 0.129f);
+    static readonly Color colorGris = new Color(0.40f, 0.47f, 0.51f);
+    static readonly Color colorVerde = new Color(0.145f, 0.827f, 0.40f);
+    static readonly Color colorSeleccion = new Color(0.914f, 0.929f, 0.937f);
+    static readonly Color colorBarra = new Color(0.996f, 0.992f, 0.992f);
+
+    static readonly Color[] coloresAvatar =
+    {
+        new Color(0.00f, 0.66f, 0.52f), new Color(0.38f, 0.49f, 0.91f), new Color(0.91f, 0.45f, 0.36f), new Color(0.62f, 0.40f, 0.80f),
+        new Color(0.93f, 0.65f, 0.20f), new Color(0.20f, 0.66f, 0.85f), new Color(0.80f, 0.36f, 0.55f), new Color(0.45f, 0.60f, 0.35f)
+    };
+
+    // ---------- DATOS ----------
+    class Mensaje
+    {
+        public bool mio;
+        public string texto;
+        public string hora;
+
+        public Mensaje(bool mio, string texto)
+        {
+            this.mio = mio;
+            this.texto = texto;
+            this.hora = System.DateTime.Now.ToString("HH:mm");
+        }
+
+        public Mensaje(bool mio, string texto, string hora)
+        {
+            this.mio = mio;
+            this.texto = texto;
+            this.hora = hora;
+        }
+    }
 
     class Contacto
     {
-        public NpcMovil npc;
-        public StringBuilder chat = new StringBuilder();
-        public bool sinLeer;
+        public string id;                                  // El número de teléfono: identifica al NPC aunque cambies de escena o cierres el juego
+        public string nombre;
+        public NpcMovil npc;                               // Puede ser null si el NPC no está en la escena actual
+        public List<Mensaje> mensajes = new List<Mensaje>();
+        public int sinLeer;
+    }
+
+    class Entrega
+    {
+        public Contacto contacto;
+        public string texto;
+        public float momento;
+    }
+
+    class AvatarUI
+    {
+        public GameObject raiz;
+        public Image foto;
+        public Text inicial;
+    }
+
+    class FilaUI
+    {
+        public GameObject raiz;
+        public RectTransform zona;
+        public Image fondo;
+        public AvatarUI avatar;
+        public Text nombre;
+        public Text preview;
+        public Text hora;
+        public GameObject insignia;
+        public Text numero;
     }
 
     List<Contacto> contactos = new List<Contacto>();
-    Contacto actual;                                      // Contacto con el chat abierto (null = lista de contactos)
-    int seleccion;
+    List<Entrega> entregas = new List<Entrega>();
+    List<NpcMovil> candidatos = new List<NpcMovil>();     // NPC con los que has hablado pero aún no te han dado el número
+    float proximaComprobacion;
+    Contacto actual;                                      // Contacto con el chat abierto
+    int seleccion;                                        // Fila elegida en la lista de chats
+    int seleccionApp;                                     // Icono elegido en la pantalla de inicio
+    Pantalla pantalla = Pantalla.Inicio;
     bool abierto;
+    bool avisoMostrado;
 
-    bool esperando;                                       // true = un NPC está "escribiendo"
+    bool esperando;                                       // true = un NPC va a contestar a tu pregunta
     Contacto contactoEsperando;
     float momentoRespuesta;
+
+    float scrollChat;                                     // Cuánto has subido por el historial
+    float alturaContenido;
 
     CamaraPrimeraPersona jugador;
     CamaraDialogo dialogo;
 
     // Interfaz
+    float k;                                              // Píxeles de la imagen -> unidades del canvas
     Font fuente;
+    Font fuenteBold;
+    Sprite spriteRedondeado;
+    Sprite spriteCirculo;
+    AudioSource audioFuente;
+
     GameObject canvasObj;
     GameObject panelMovil;
-    Text tituloTxt;
-    Text cuerpoTxt;
+    Image fondo;
+    GameObject paginaInicio;
+    GameObject paginaChats;
+    GameObject paginaChat;
     Text pistaTxt;
-    GameObject insignia;
+
+    // Inicio
+    RectTransform[] zonaApp;
+    Image selApp;
+    GameObject[] insigniasApp = new GameObject[2];
+    Text[] insigniasTxt = new Text[2];
+    GameObject toast;
+    Text toastTxt;
+    float toastHasta;
+
+    // Chats
+    FilaUI[] filas = new FilaUI[FilasVisibles];
+    int[] filaIndice = new int[FilasVisibles];
+    Text vacioTxt;
+
+    // Chat
+    AvatarUI avatarCabecera;
+    Text nombreCabecera;
+    Text estadoCabecera;
+    RectTransform contenidoChat;
+    RectTransform zonaAtras;
+    RectTransform zonaEnviar;
+    Text barraTxt;
+
+    // Medidas de las burbujas (en unidades del canvas)
+    float padX, padArriba, padAbajo, margenLado, fuenteMsg, fuenteHora, radioBurbuja;
+    float sepMismo, sepDistinto, anchoVista, altoVista, maxBurbuja;
 
     public bool Abierto
     {
@@ -86,10 +288,317 @@ public class Movil : MonoBehaviour
         DontDestroyOnLoad(gameObject);
 
         CrearInterfaz();
+        CargarPartida();
+        abierto = false;                                   // Nunca se guarda ni se carga "abierto"
+    }
+
+    void OnApplicationPause(bool pausa)
+    {
+        if (pausa)
+        {
+            GuardarPartida();
+        }
+    }
+
+    void OnApplicationQuit()
+    {
+        GuardarPartida();
+    }
+
+    // ---------- GUARDAR Y CARGAR (movil.json) ----------
+
+    [System.Serializable]
+    class DatosMensaje
+    {
+        public bool mio;
+        public string texto;
+        public string hora;
+    }
+
+    [System.Serializable]
+    class DatosContacto
+    {
+        public string id;
+        public string nombre;
+        public int sinLeer;
+        public List<DatosMensaje> mensajes = new List<DatosMensaje>();
+    }
+
+    [System.Serializable]
+    class DatosPendiente
+    {
+        public string id;
+        public string texto;
+        public float restante;                             // Segundos que le faltaban para llegar
+    }
+
+    [System.Serializable]
+    class DatosConversaciones
+    {
+        public string id;
+        public int veces;
+    }
+
+    [System.Serializable]
+    class DatosMovil
+    {
+        public int version = 1;
+        public bool avisoMostrado;
+        public List<DatosContacto> contactos = new List<DatosContacto>();      // De más reciente a más antiguo
+        public List<DatosPendiente> pendientes = new List<DatosPendiente>();
+        public List<DatosConversaciones> conversaciones = new List<DatosConversaciones>();
+    }
+
+    Dictionary<string, int> conversacionesGuardadas = new Dictionary<string, int>();
+    bool sucio;
+    float proximoGuardado;
+
+    static string RutaGuardado
+    {
+        get { return System.IO.Path.Combine(Application.persistentDataPath, "movil.json"); }
+    }
+
+    // Avisa de que algo ha cambiado; se guarda en menos de un segundo
+    public void MarcarCambio()
+    {
+        if (!sucio)
+        {
+            sucio = true;
+            proximoGuardado = Time.unscaledTime + 0.5f;
+        }
+    }
+
+    // Cuántas veces habías hablado ya con este NPC (lo usa NpcMovil al crearse)
+    public int ConversacionesGuardadas(string id)
+    {
+        int v;
+        return conversacionesGuardadas.TryGetValue(id, out v) ? v : 0;
+    }
+
+    public void GuardarPartida()
+    {
+        sucio = false;
+
+        DatosMovil datos = new DatosMovil();
+        datos.avisoMostrado = avisoMostrado;
+
+        for (int i = 0; i < contactos.Count; i++)
+        {
+            Contacto c = contactos[i];
+            DatosContacto dc = new DatosContacto();
+            dc.id = c.id;
+            dc.nombre = c.nombre;
+            dc.sinLeer = c.sinLeer;
+
+            for (int m = 0; m < c.mensajes.Count; m++)
+            {
+                DatosMensaje dm = new DatosMensaje();
+                dm.mio = c.mensajes[m].mio;
+                dm.texto = c.mensajes[m].texto;
+                dm.hora = c.mensajes[m].hora;
+                dc.mensajes.Add(dm);
+            }
+
+            datos.contactos.Add(dc);
+
+            // Conversaciones con ese NPC (si está en la escena se lee de él; si no, se conserva lo que había)
+            int veces = ConversacionesGuardadas(c.id);
+            if (c.npc != null)
+            {
+                veces = Mathf.Max(veces, c.npc.Conversaciones);
+            }
+            conversacionesGuardadas[c.id] = veces;
+        }
+
+        // También las de NPC que aún no te han dado el número
+        for (int i = 0; i < candidatos.Count; i++)
+        {
+            if (candidatos[i] != null)
+            {
+                string id = candidatos[i].Numero;
+                conversacionesGuardadas[id] = Mathf.Max(ConversacionesGuardadas(id), candidatos[i].Conversaciones);
+            }
+        }
+
+        foreach (KeyValuePair<string, int> par in conversacionesGuardadas)
+        {
+            DatosConversaciones dcv = new DatosConversaciones();
+            dcv.id = par.Key;
+            dcv.veces = par.Value;
+            datos.conversaciones.Add(dcv);
+        }
+
+        // Mensajes que iban a llegar pero todavía no han llegado
+        for (int i = 0; i < entregas.Count; i++)
+        {
+            if (entregas[i].contacto == null)
+            {
+                continue;
+            }
+
+            DatosPendiente dp = new DatosPendiente();
+            dp.id = entregas[i].contacto.id;
+            dp.texto = entregas[i].texto;
+            dp.restante = Mathf.Max(0f, entregas[i].momento - Time.unscaledTime);
+            datos.pendientes.Add(dp);
+        }
+
+        try
+        {
+            System.IO.File.WriteAllText(RutaGuardado, JsonUtility.ToJson(datos, true));
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogError("[Movil] No se pudo guardar el móvil: " + e.Message);
+        }
+    }
+
+    void CargarPartida()
+    {
+        string ruta = RutaGuardado;
+        if (!System.IO.File.Exists(ruta))
+        {
+            return;
+        }
+
+        DatosMovil datos;
+        try
+        {
+            datos = JsonUtility.FromJson<DatosMovil>(System.IO.File.ReadAllText(ruta));
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogError("[Movil] movil.json tiene un error y no se carga: " + e.Message);
+            return;
+        }
+
+        if (datos == null)
+        {
+            return;
+        }
+
+        avisoMostrado = datos.avisoMostrado;
+
+        for (int i = 0; i < datos.conversaciones.Count; i++)
+        {
+            conversacionesGuardadas[datos.conversaciones[i].id] = datos.conversaciones[i].veces;
+        }
+
+        contactos.Clear();
+        for (int i = 0; i < datos.contactos.Count; i++)
+        {
+            DatosContacto dc = datos.contactos[i];
+            Contacto c = new Contacto();
+            c.id = dc.id;
+            c.nombre = dc.nombre;
+            c.sinLeer = dc.sinLeer;
+
+            for (int m = 0; m < dc.mensajes.Count; m++)
+            {
+                c.mensajes.Add(new Mensaje(dc.mensajes[m].mio, dc.mensajes[m].texto, dc.mensajes[m].hora));
+            }
+
+            contactos.Add(c);
+        }
+
+        for (int i = 0; i < datos.pendientes.Count; i++)
+        {
+            Contacto c = BuscarContactoPorId(datos.pendientes[i].id);
+            if (c == null)
+            {
+                continue;
+            }
+
+            Entrega e = new Entrega();
+            e.contacto = c;
+            e.texto = datos.pendientes[i].texto;
+            e.momento = Time.unscaledTime + datos.pendientes[i].restante;
+            entregas.Add(e);
+        }
+    }
+
+    // Borra el historial guardado y vacía el móvil (por si quieres un botón de "nueva partida")
+    public void BorrarGuardado()
+    {
+        contactos.Clear();
+        entregas.Clear();
+        candidatos.Clear();
+        conversacionesGuardadas.Clear();
+        avisoMostrado = false;
+        sucio = false;
+
+        try
+        {
+            if (System.IO.File.Exists(RutaGuardado))
+            {
+                System.IO.File.Delete(RutaGuardado);
+            }
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogError("[Movil] No se pudo borrar movil.json: " + e.Message);
+        }
+
+        if (abierto)
+        {
+            Refrescar();
+        }
+    }
+
+    Contacto BuscarContactoPorId(string id)
+    {
+        for (int i = 0; i < contactos.Count; i++)
+        {
+            if (contactos[i].id == id)
+            {
+                return contactos[i];
+            }
+        }
+        return null;
+    }
+
+    // Si el NPC de un contacto cargado está en la escena, lo enlaza (para su foto y sus respuestas)
+    NpcMovil Vincular(Contacto c)
+    {
+        if (c.npc != null)
+        {
+            return c.npc;
+        }
+
+        NpcMovil[] todos = FindObjectsOfType<NpcMovil>();
+        for (int i = 0; i < todos.Length; i++)
+        {
+            if (todos[i].Numero == c.id)
+            {
+                c.npc = todos[i];
+                return c.npc;
+            }
+        }
+
+        // Aún no tiene NpcMovil (se lo pone el móvil al hablar): se busca entre los NPC con diálogo
+        NpcDialogo[] dialogos = FindObjectsOfType<NpcDialogo>();
+        for (int i = 0; i < dialogos.Length; i++)
+        {
+            NpcMovil m = dialogos[i].GetComponent<NpcMovil>();
+            if (m == null)
+            {
+                m = dialogos[i].gameObject.AddComponent<NpcMovil>();
+            }
+
+            if (m.Numero == c.id)
+            {
+                c.npc = m;
+                return c.npc;
+            }
+        }
+
+        return null;
     }
 
     // ---------- CONTACTOS ----------
-    // Lo llama GestorDialogo cuando empieza una conversación
+
+    // Lo llama GestorDialogo cuando empieza una conversación.
+    // El NPC solo te da su número cuando le toca (varias conversaciones, o una misión: mira NpcMovil).
     public void AnadirContacto(NpcDialogo npcDialogo)
     {
         if (npcDialogo == null)
@@ -103,9 +612,22 @@ public class Movil : MonoBehaviour
             npcMovil = npcDialogo.gameObject.AddComponent<NpcMovil>();
         }
 
-        AnadirContacto(npcMovil);
+        if (BuscarContacto(npcMovil) != null)
+        {
+            return;
+        }
+
+        if (npcMovil.RegistrarConversacion())
+        {
+            AnadirContacto(npcMovil);
+        }
+        else if (!candidatos.Contains(npcMovil))
+        {
+            candidatos.Add(npcMovil);                      // Ya has hablado con él: cuando se cumpla lo que falta, te dará el número
+        }
     }
 
+    // Añade el contacto sin más comprobaciones (también lo usa NpcMovil.Desbloquear)
     public void AnadirContacto(NpcMovil npc)
     {
         if (npc == null || BuscarContacto(npc) != null)
@@ -113,11 +635,15 @@ public class Movil : MonoBehaviour
             return;
         }
 
-        Contacto nuevo = new Contacto();
-        nuevo.npc = npc;
-        contactos.Add(nuevo);
+        CrearContacto(npc);
 
         GestorDialogo.Instancia.Aviso("Contacto nuevo: " + npc.Nombre + "   (" + teclaMovil + " para abrir el móvil)");
+
+        string bienvenida = npc.Bienvenida();
+        if (!string.IsNullOrEmpty(bienvenida))
+        {
+            RecibirMensaje(npc, bienvenida, Random.Range(3f, 6f));
+        }
 
         if (abierto)
         {
@@ -125,23 +651,117 @@ public class Movil : MonoBehaviour
         }
     }
 
+    // Para que un NPC te escriba cuando quiera (desde una misión, un evento...).
+    // Suena la notificación; el aviso en pantalla solo sale la primera vez.
+    public void RecibirMensaje(NpcMovil npc, string texto, float retraso = 0f)
+    {
+        if (npc == null || string.IsNullOrEmpty(texto))
+        {
+            return;
+        }
+
+        Contacto c = BuscarContacto(npc);
+        if (c == null)
+        {
+            c = CrearContacto(npc);
+        }
+
+        Entrega e = new Entrega();
+        e.contacto = c;
+        e.texto = texto;
+        e.momento = Time.unscaledTime + Mathf.Max(0f, retraso);
+        entregas.Add(e);
+    }
+
+    Contacto CrearContacto(NpcMovil npc)
+    {
+        Contacto nuevo = new Contacto();
+        nuevo.npc = npc;
+        nuevo.id = npc.Numero;
+        nuevo.nombre = npc.Nombre;
+        contactos.Insert(0, nuevo);
+        MarcarCambio();
+
+        if (contactos.Count > 1 && seleccion < contactos.Count - 1)
+        {
+            seleccion++;                                   // Que la selección siga en el mismo contacto
+        }
+
+        return nuevo;
+    }
+
     Contacto BuscarContacto(NpcMovil npc)
     {
+        string id = npc.Numero;
         for (int i = 0; i < contactos.Count; i++)
         {
-            if (contactos[i].npc == npc)
+            if (contactos[i].id == id)
             {
+                contactos[i].npc = npc;                    // Por si venía de una partida guardada
                 return contactos[i];
             }
         }
         return null;
     }
 
+    // Los chats se ordenan por el último mensaje, como en WhatsApp
+    void MoverArriba(Contacto c)
+    {
+        Contacto sel = (seleccion >= 0 && seleccion < contactos.Count) ? contactos[seleccion] : null;
+
+        contactos.Remove(c);
+        contactos.Insert(0, c);
+
+        if (sel != null)
+        {
+            seleccion = contactos.IndexOf(sel);
+        }
+    }
+
+    int TotalSinLeer()
+    {
+        int total = 0;
+        for (int i = 0; i < contactos.Count; i++)
+        {
+            total += contactos[i].sinLeer;
+        }
+        return total;
+    }
+
+    bool Escribiendo(Contacto c)
+    {
+        if (esperando && contactoEsperando == c)
+        {
+            return true;
+        }
+
+        for (int i = 0; i < entregas.Count; i++)
+        {
+            if (entregas[i].contacto == c)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     // ---------- CADA FRAME ----------
     void Update()
     {
         ProcesarRespuesta();
-        ActualizarInsignia();
+        ProcesarEntregas();
+        ComprobarCandidatos();
+
+        if (sucio && Time.unscaledTime >= proximoGuardado)
+        {
+            GuardarPartida();
+        }
+
+        if (toast != null && toast.activeSelf && Time.unscaledTime > toastHasta)
+        {
+            toast.SetActive(false);
+        }
 
         Keyboard kb = Keyboard.current;
 
@@ -166,49 +786,203 @@ public class Movil : MonoBehaviour
             return;
         }
 
+        Mouse raton = Mouse.current;
+        if (raton != null && LeerRaton(raton))
+        {
+            return;
+        }
+
         bool aceptar = kb.fKey.wasPressedThisFrame
                        || kb.enterKey.wasPressedThisFrame
                        || kb.spaceKey.wasPressedThisFrame;
 
-        if (actual == null)
+        switch (pantalla)
         {
-            // Lista de contactos
-            int n = contactos.Count;
-            if (n == 0)
-            {
-                return;
-            }
+            case Pantalla.Inicio:
+                ControlarInicio(kb, aceptar);
+                break;
+            case Pantalla.Chats:
+                ControlarChats(kb, aceptar);
+                break;
+            default:
+                ControlarChat(kb, aceptar);
+                break;
+        }
+    }
 
-            if (kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame)
-            {
-                seleccion = (seleccion - 1 + n) % n;
-                Refrescar();
-            }
-            else if (kb.sKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame)
-            {
-                seleccion = (seleccion + 1) % n;
-                Refrescar();
-            }
-            else if (aceptar)
-            {
-                actual = contactos[seleccion];
-                actual.sinLeer = false;
-                Refrescar();
-            }
-        }
-        else
+    void ControlarInicio(Keyboard kb, bool aceptar)
+    {
+        int col = seleccionApp % AppsPorFila;
+        int fila = seleccionApp / AppsPorFila;
+        int filasTotales = zonasApp.Length / AppsPorFila;
+        bool movido = false;
+
+        if (kb.aKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame)
         {
-            // Chat abierto
-            if (kb.backspaceKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame)
+            col = (col + AppsPorFila - 1) % AppsPorFila;
+            movido = true;
+        }
+        if (kb.dKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame)
+        {
+            col = (col + 1) % AppsPorFila;
+            movido = true;
+        }
+        if (kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame)
+        {
+            fila = (fila + filasTotales - 1) % filasTotales;
+            movido = true;
+        }
+        if (kb.sKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame)
+        {
+            fila = (fila + 1) % filasTotales;
+            movido = true;
+        }
+
+        if (movido)
+        {
+            seleccionApp = fila * AppsPorFila + col;
+            RefrescarInicio();
+        }
+        else if (aceptar)
+        {
+            AbrirApp(seleccionApp);
+        }
+        else if (kb.backspaceKey.wasPressedThisFrame)
+        {
+            Cerrar();
+        }
+    }
+
+    void ControlarChats(Keyboard kb, bool aceptar)
+    {
+        if (kb.backspaceKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame)
+        {
+            IrA(Pantalla.Inicio);
+            return;
+        }
+
+        int n = contactos.Count;
+        if (n == 0)
+        {
+            return;
+        }
+
+        if (kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame)
+        {
+            seleccion = (seleccion - 1 + n) % n;
+            Refrescar();
+        }
+        else if (kb.sKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame)
+        {
+            seleccion = (seleccion + 1) % n;
+            Refrescar();
+        }
+        else if (aceptar)
+        {
+            AbrirChat(seleccion);
+        }
+    }
+
+    void ControlarChat(Keyboard kb, bool aceptar)
+    {
+        if (kb.backspaceKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame)
+        {
+            VolverAChats();
+            return;
+        }
+
+        if (aceptar && !esperando)
+        {
+            EnviarMensaje(actual);
+            return;
+        }
+
+        // Subir y bajar por el historial (mantener pulsado)
+        float dir = 0f;
+        if (kb.wKey.isPressed || kb.upArrowKey.isPressed)
+        {
+            dir += 1f;
+        }
+        if (kb.sKey.isPressed || kb.downArrowKey.isPressed)
+        {
+            dir -= 1f;
+        }
+
+        if (dir != 0f)
+        {
+            MoverScroll(dir * 600f * Time.unscaledDeltaTime);
+        }
+    }
+
+    // Devuelve true si el clic ha hecho algo
+    bool LeerRaton(Mouse raton)
+    {
+        Vector2 p = raton.position.ReadValue();
+
+        if (pantalla == Pantalla.Chat)
+        {
+            float rueda = raton.scroll.ReadValue().y;
+            if (rueda != 0f)
             {
-                actual = null;
-                Refrescar();
-            }
-            else if (aceptar && !esperando)
-            {
-                EnviarMensaje(actual);
+                MoverScroll(Mathf.Sign(rueda) * 90f);
             }
         }
+
+        if (!raton.leftButton.wasPressedThisFrame)
+        {
+            return false;
+        }
+
+        switch (pantalla)
+        {
+            case Pantalla.Inicio:
+                for (int i = 0; i < zonaApp.Length; i++)
+                {
+                    if (Dentro(zonaApp[i], p))
+                    {
+                        seleccionApp = i;
+                        AbrirApp(i);
+                        return true;
+                    }
+                }
+                break;
+
+            case Pantalla.Chats:
+                for (int r = 0; r < FilasVisibles; r++)
+                {
+                    if (filas[r].raiz.activeSelf && Dentro(filas[r].zona, p))
+                    {
+                        AbrirChat(filaIndice[r]);
+                        return true;
+                    }
+                }
+                break;
+
+            default:
+                if (Dentro(zonaAtras, p))
+                {
+                    VolverAChats();
+                    return true;
+                }
+                if (Dentro(zonaEnviar, p))
+                {
+                    if (!esperando)
+                    {
+                        EnviarMensaje(actual);
+                    }
+                    return true;
+                }
+                break;
+        }
+
+        return false;
+    }
+
+    static bool Dentro(RectTransform rt, Vector2 pantallaPos)
+    {
+        return rt != null
+               && rt.gameObject.activeInHierarchy
+               && RectTransformUtility.RectangleContainsScreenPoint(rt, pantallaPos, null);
     }
 
     bool PuedeAbrir()
@@ -269,14 +1043,18 @@ public class Movil : MonoBehaviour
         }
 
         panelMovil.SetActive(true);
-        Refrescar();
+        IrA(Pantalla.Inicio);
     }
 
     void Cerrar()
     {
         abierto = false;
         actual = null;
-        panelMovil.SetActive(false);
+
+        if (panelMovil != null)
+        {
+            panelMovil.SetActive(false);
+        }
 
         if (jugador != null)
         {
@@ -285,18 +1063,111 @@ public class Movil : MonoBehaviour
         }
     }
 
-    // ---------- MENSAJES ----------
-    void EnviarMensaje(Contacto contacto)
+    // ---------- NAVEGAR ----------
+    void IrA(Pantalla nueva)
     {
-        contacto.chat.Append(Etiqueta(colorJugador, nombreJugador) + " " + mensajePreguntar + "\n\n");
+        pantalla = nueva;
 
-        esperando = true;
-        contactoEsperando = contacto;
-        momentoRespuesta = Time.unscaledTime + Random.Range(esperaMinima, esperaMaxima);
+        paginaInicio.SetActive(nueva == Pantalla.Inicio);
+        paginaChats.SetActive(nueva == Pantalla.Chats);
+        paginaChat.SetActive(nueva == Pantalla.Chat);
+
+        Sprite s = null;
+        Color color = Color.white;
+
+        switch (nueva)
+        {
+            case Pantalla.Inicio:
+                s = imagenInicio;
+                color = new Color(0.05f, 0.12f, 0.35f);
+                break;
+            case Pantalla.Chats:
+                s = imagenChats;
+                color = new Color(0.97f, 0.97f, 0.98f);
+                break;
+            default:
+                s = imagenChat;
+                color = new Color(0.93f, 0.90f, 0.86f);
+                break;
+        }
+
+        fondo.sprite = s;
+        fondo.color = s != null ? Color.white : color;
 
         Refrescar();
     }
 
+    void AbrirApp(int i)
+    {
+        if (i == 0 || i == 9)
+        {
+            IrA(Pantalla.Chats);
+        }
+        else
+        {
+            MostrarToast(nombresApp[i] + " todavía no está disponible");
+        }
+    }
+
+    void AbrirChat(int indice)
+    {
+        if (indice < 0 || indice >= contactos.Count)
+        {
+            return;
+        }
+
+        seleccion = indice;
+        actual = contactos[indice];
+        if (actual.sinLeer > 0)
+        {
+            actual.sinLeer = 0;
+            MarcarCambio();
+        }
+        scrollChat = 0f;
+        IrA(Pantalla.Chat);
+    }
+
+    void VolverAChats()
+    {
+        actual = null;
+        IrA(Pantalla.Chats);
+    }
+
+    void MostrarToast(string texto)
+    {
+        toastTxt.text = texto;
+        toast.SetActive(true);
+        toastHasta = Time.unscaledTime + 2f;
+    }
+
+    void MoverScroll(float cantidad)
+    {
+        float max = Mathf.Max(0f, alturaContenido - altoVista);
+        scrollChat = Mathf.Clamp(scrollChat + cantidad, 0f, max);
+        contenidoChat.anchoredPosition = new Vector2(0f, -scrollChat);
+    }
+
+    // ---------- MENSAJES ----------
+    void EnviarMensaje(Contacto contacto)
+    {
+        if (contacto == null)
+        {
+            return;
+        }
+
+        contacto.mensajes.Add(new Mensaje(true, mensajePreguntar));
+        MoverArriba(contacto);
+        MarcarCambio();
+
+        esperando = true;
+        contactoEsperando = contacto;
+        momentoRespuesta = Time.unscaledTime + Random.Range(esperaMinima, esperaMaxima);
+        scrollChat = 0f;
+
+        Refrescar();
+    }
+
+    // El NPC ya ha "pensado" su respuesta: aquí decide qué contesta (y puede dar una misión con los efectos de su .json)
     void ProcesarRespuesta()
     {
         if (!esperando || Time.unscaledTime < momentoRespuesta)
@@ -308,20 +1179,38 @@ public class Movil : MonoBehaviour
         esperando = false;
         contactoEsperando = null;
 
-        // Aquí el NPC decide qué contesta (y puede dar una misión con los efectos de su .json)
-        List<string> respuestas = contacto.npc.Responder();
+        if (contacto == null)
+        {
+            return;
+        }
+
+        NpcMovil npcResp = Vincular(contacto);
+
+        List<string> respuestas;
+        if (npcResp != null)
+        {
+            respuestas = npcResp.Responder();
+        }
+        else
+        {
+            // Su NPC no está en esta escena (por ejemplo, tras cargar la partida en otro sitio)
+            respuestas = new List<string> { "No puedo hablar ahora, te escribo luego." };
+        }
+        MarcarCambio();
+        float momento = Time.unscaledTime;
 
         for (int i = 0; i < respuestas.Count; i++)
         {
-            contacto.chat.Append(Etiqueta(colorNpc, contacto.npc.Nombre) + " " + respuestas[i] + "\n\n");
-        }
+            if (i > 0)
+            {
+                momento += esperaEntreMensajes * Random.Range(0.8f, 1.5f);
+            }
 
-        bool viendoChat = abierto && actual == contacto;
-
-        if (!viendoChat)
-        {
-            contacto.sinLeer = true;
-            GestorDialogo.Instancia.Aviso("Mensaje de " + contacto.npc.Nombre);
+            Entrega e = new Entrega();
+            e.contacto = contacto;
+            e.texto = respuestas[i];
+            e.momento = momento;
+            entregas.Add(e);
         }
 
         if (abierto)
@@ -330,112 +1219,390 @@ public class Movil : MonoBehaviour
         }
     }
 
-    string Etiqueta(Color color, string nombre)
+    // Si cumples lo que pedía un NPC (misión completada, flag...), te da el número en cuanto acaba la conversación
+    void ComprobarCandidatos()
     {
-        return "<color=#" + ColorUtility.ToHtmlStringRGB(color) + "><b>" + nombre + ":</b></color>";
+        if (candidatos.Count == 0 || Time.unscaledTime < proximaComprobacion)
+        {
+            return;
+        }
+
+        proximaComprobacion = Time.unscaledTime + 0.5f;
+
+        if (GestorDialogo.Instancia.Activo)
+        {
+            return;
+        }
+
+        for (int i = candidatos.Count - 1; i >= 0; i--)
+        {
+            NpcMovil npc = candidatos[i];
+
+            if (npc == null)
+            {
+                candidatos.RemoveAt(i);
+            }
+            else if (npc.CumpleRequisitos())
+            {
+                candidatos.RemoveAt(i);
+                AnadirContacto(npc);
+            }
+        }
+    }
+
+    void ProcesarEntregas()
+    {
+        int i = 0;
+        while (i < entregas.Count)
+        {
+            if (entregas[i].momento <= Time.unscaledTime)
+            {
+                Entrega e = entregas[i];
+                entregas.RemoveAt(i);
+                Entregar(e.contacto, e.texto);
+            }
+            else
+            {
+                i++;
+            }
+        }
+    }
+
+    // Llega un mensaje: suena, y solo la primera vez sale el cartel
+    void Entregar(Contacto c, string texto)
+    {
+        c.mensajes.Add(new Mensaje(false, texto));
+        MoverArriba(c);
+        MarcarCambio();
+
+        bool viendoChat = abierto && pantalla == Pantalla.Chat && actual == c;
+
+        if (viendoChat)
+        {
+            scrollChat = 0f;
+        }
+        else
+        {
+            c.sinLeer++;
+        }
+
+        ReproducirSonido();
+
+        if (!abierto)
+        {
+            AvisarPrimeraVez();
+        }
+
+        if (abierto)
+        {
+            Refrescar();
+        }
+    }
+
+    void ReproducirSonido()
+    {
+        if (sonidoNotificacion != null && audioFuente != null)
+        {
+            audioFuente.PlayOneShot(sonidoNotificacion, volumenNotificacion);
+        }
+    }
+
+    void AvisarPrimeraVez()
+    {
+        if (avisarSoloLaPrimeraVez && avisoMostrado)
+        {
+            return;
+        }
+
+        avisoMostrado = true;
+        GestorDialogo.Instancia.Aviso("Te ha llegado un mensaje. Pulsa " + teclaMovil + " para abrir el móvil");
     }
 
     // ---------- DIBUJAR ----------
     void Refrescar()
     {
+        switch (pantalla)
+        {
+            case Pantalla.Inicio:
+                RefrescarInicio();
+                break;
+            case Pantalla.Chats:
+                RefrescarChats();
+                break;
+            default:
+                RefrescarChat();
+                break;
+        }
+    }
+
+    void RefrescarInicio()
+    {
+        Colocar(selApp.rectTransform, Expandir(zonasApp[seleccionApp], 10f));
+
+        int total = TotalSinLeer();
+        string numero = total > 99 ? "99+" : total.ToString();
+
+        for (int i = 0; i < insigniasApp.Length; i++)
+        {
+            insigniasApp[i].SetActive(total > 0);
+            insigniasTxt[i].text = numero;
+        }
+
+        pistaTxt.text = "A / D / W / S  moverte   ·   F  abrir\nRetroceso o " + teclaMovil + "  cerrar el móvil";
+    }
+
+    void RefrescarChats()
+    {
+        int n = contactos.Count;
+        int inicio = Mathf.Clamp(seleccion - FilasVisibles / 2, 0, Mathf.Max(0, n - FilasVisibles));
+        float anchoNombre = 380f * k;
+
+        vacioTxt.gameObject.SetActive(n == 0);
+
+        for (int r = 0; r < FilasVisibles; r++)
+        {
+            FilaUI f = filas[r];
+            int idx = inicio + r;
+            filaIndice[r] = idx;
+
+            if (idx >= n)
+            {
+                f.raiz.SetActive(false);
+                continue;
+            }
+
+            f.raiz.SetActive(true);
+
+            Contacto c = contactos[idx];
+            Mensaje ultimo = c.mensajes.Count > 0 ? c.mensajes[c.mensajes.Count - 1] : null;
+
+            f.fondo.color = idx == seleccion ? colorSeleccion : new Color(1f, 1f, 1f, 0f);
+            PonerAvatar(f.avatar, c);
+
+            Recortar(f.nombre, c.nombre, anchoNombre);
+
+            string preview = "Toca para escribir";
+            if (ultimo != null)
+            {
+                preview = (ultimo.mio ? "Tú: " : "") + ultimo.texto.Replace("\n", " ");
+            }
+            Recortar(f.preview, preview, anchoNombre);
+
+            f.hora.text = ultimo != null ? ultimo.hora : "";
+            f.hora.color = c.sinLeer > 0 ? colorVerde : colorGris;
+
+            f.insignia.SetActive(c.sinLeer > 0);
+            f.numero.text = c.sinLeer > 99 ? "99+" : c.sinLeer.ToString();
+        }
+
+        pistaTxt.text = "W / S  elegir   ·   F  abrir chat\nRetroceso  volver   ·   " + teclaMovil + "  cerrar";
+    }
+
+    void RefrescarChat()
+    {
         if (actual == null)
         {
-            tituloTxt.text = "Contactos";
-            cuerpoTxt.alignment = TextAnchor.UpperLeft;
+            return;
+        }
 
-            if (contactos.Count == 0)
-            {
-                cuerpoTxt.text = "<color=#9AA3B5>Todavía no conoces a nadie.\n\nHabla con la gente para añadirla a tus contactos.</color>";
-                pistaTxt.text = teclaMovil + " o Esc: cerrar";
-                return;
-            }
+        PonerAvatar(avatarCabecera, actual);
+        Recortar(nombreCabecera, actual.nombre, 320f * k);
+        estadoCabecera.text = Escribiendo(actual) ? "escribiendo..." : "en línea";
 
-            const int visibles = 5;
-            int inicio = Mathf.Clamp(seleccion - visibles / 2, 0, Mathf.Max(0, contactos.Count - visibles));
-            int fin = Mathf.Min(contactos.Count, inicio + visibles);
-
-            StringBuilder sb = new StringBuilder();
-
-            for (int i = inicio; i < fin; i++)
-            {
-                Contacto c = contactos[i];
-                string nombre = c.npc.Nombre;
-
-                if (c.sinLeer)
-                {
-                    nombre += "  <color=#FF6B6B>(nuevo)</color>";
-                }
-
-                string numero = "<size=21>" + c.npc.Numero + "</size>";
-
-                if (i == seleccion)
-                {
-                    sb.Append("<color=#FFD54A><b>" + nombre + "</b>\n" + numero + "</color>");
-                }
-                else
-                {
-                    sb.Append(nombre + "\n<color=#9AA3B5>" + numero + "</color>");
-                }
-
-                if (i < fin - 1)
-                {
-                    sb.Append("\n\n");
-                }
-            }
-
-            cuerpoTxt.text = sb.ToString();
-            pistaTxt.text = "W / S elegir   ·   F abrir chat   ·   " + teclaMovil + " cerrar";
+        if (esperando)
+        {
+            barraTxt.text = "Esperando respuesta...";
+            barraTxt.color = new Color(0.62f, 0.66f, 0.70f);
+            pistaTxt.text = "Esperando respuesta...\nW / S  historial   ·   Retroceso  volver";
         }
         else
         {
-            tituloTxt.text = actual.npc.Nombre + "\n<size=21><color=#9AA3B5>" + actual.npc.Numero + "</color></size>";
-            cuerpoTxt.alignment = TextAnchor.LowerLeft;
+            barraTxt.text = mensajePreguntar;
+            barraTxt.color = new Color(0.25f, 0.30f, 0.34f);
+            pistaTxt.text = "F  enviar «" + mensajePreguntar + "»\nW / S  historial   ·   Retroceso  volver   ·   " + teclaMovil + "  cerrar";
+        }
 
-            string texto = actual.chat.ToString();
-            if (esperando && contactoEsperando == actual)
-            {
-                texto += "<color=#9AA3B5><i>escribiendo...</i></color>";
-            }
-            cuerpoTxt.text = texto;
+        // Se vuelven a dibujar las burbujas, de la más nueva (abajo) a la más vieja (arriba)
+        for (int i = contenidoChat.childCount - 1; i >= 0; i--)
+        {
+            GameObject viejo = contenidoChat.GetChild(i).gameObject;
+            viejo.SetActive(false);
+            Destroy(viejo);
+        }
 
-            if (esperando)
+        float y = padAbajo;
+        Mensaje posterior = null;
+        int desde = Mathf.Max(0, actual.mensajes.Count - MaxMensajes);
+
+        for (int i = actual.mensajes.Count - 1; i >= desde; i--)
+        {
+            Mensaje m = actual.mensajes[i];
+
+            if (posterior != null)
             {
-                pistaTxt.text = "Esperando respuesta...";
+                y += posterior.mio != m.mio ? sepDistinto : sepMismo;
             }
-            else
+
+            float alto;
+            CrearBurbuja(contenidoChat, m, y, out alto);
+            y += alto;
+            posterior = m;
+        }
+
+        alturaContenido = y + padArriba;
+        contenidoChat.sizeDelta = new Vector2(0f, alturaContenido);
+        MoverScroll(0f);                                   // Recoloca y respeta los límites
+    }
+
+    // Una burbuja de WhatsApp: verde y a la derecha si es tuya, blanca y a la izquierda si es del NPC
+    void CrearBurbuja(Transform padre, Mensaje m, float y, out float alto)
+    {
+        GameObject b = new GameObject("Burbuja", typeof(RectTransform), typeof(Image));
+        b.transform.SetParent(padre, false);
+
+        Image img = b.GetComponent<Image>();
+        Redondear(img, radioBurbuja);
+        img.color = m.mio ? colorMio : colorSuyo;
+        img.raycastTarget = false;
+
+        Text txt = TextoLibre("Texto", b.transform, fuenteMsg, TextAnchor.UpperLeft, colorTexto, false);
+        txt.horizontalOverflow = HorizontalWrapMode.Wrap;
+        txt.text = m.texto;
+
+        Text hora = TextoLibre("Hora", b.transform, fuenteHora, TextAnchor.LowerRight, colorGris, false);
+        hora.text = m.hora;
+
+        float maxTexto = maxBurbuja - 2f * padX;
+        float prefTexto = txt.preferredWidth + 2f;
+        float anchoHora = hora.preferredWidth + 2f;
+        float altoHora = fuenteHora * 1.3f;
+        float anchoTexto = Mathf.Min(prefTexto, maxTexto);
+
+        RectTransform rt = txt.rectTransform;
+        rt.anchorMin = new Vector2(0f, 1f);
+        rt.anchorMax = new Vector2(0f, 1f);
+        rt.pivot = new Vector2(0f, 1f);
+        rt.sizeDelta = new Vector2(anchoTexto, 10f);
+        float altoTexto = txt.preferredHeight;             // Medido con el ancho ya puesto
+        rt.sizeDelta = new Vector2(anchoTexto, altoTexto);
+        rt.anchoredPosition = new Vector2(padX, -padArriba);
+
+        float hueco = 8f * k;
+        bool unaLinea = prefTexto <= maxTexto && m.texto.IndexOf('\n') < 0;
+        float anchoB;
+        float altoB;
+
+        if (unaLinea && anchoTexto + hueco + anchoHora <= maxTexto)
+        {
+            // La hora va a la derecha, en la misma línea
+            anchoB = padX * 2f + anchoTexto + hueco + anchoHora;
+            altoB = padArriba + altoTexto + padAbajo;
+        }
+        else
+        {
+            // La hora va debajo
+            anchoB = padX * 2f + Mathf.Max(anchoTexto, anchoHora);
+            altoB = padArriba + altoTexto + altoHora * 0.8f + padAbajo;
+        }
+
+        RectTransform rh = hora.rectTransform;
+        rh.anchorMin = new Vector2(1f, 0f);
+        rh.anchorMax = new Vector2(1f, 0f);
+        rh.pivot = new Vector2(1f, 0f);
+        rh.sizeDelta = new Vector2(anchoHora, altoHora);
+        rh.anchoredPosition = new Vector2(-padX, padAbajo * 0.7f);
+
+        RectTransform rb = b.GetComponent<RectTransform>();
+        float lado = m.mio ? 1f : 0f;
+        rb.anchorMin = new Vector2(lado, 0f);
+        rb.anchorMax = new Vector2(lado, 0f);
+        rb.pivot = new Vector2(lado, 0f);
+        rb.sizeDelta = new Vector2(anchoB, altoB);
+        rb.anchoredPosition = new Vector2(m.mio ? -margenLado : margenLado, y);
+
+        alto = altoB;
+    }
+
+    // Acorta el texto con "…" hasta que cabe en el ancho dado
+    void Recortar(Text t, string s, float maxAncho)
+    {
+        t.text = s;
+
+        if (t.preferredWidth <= maxAncho)
+        {
+            return;
+        }
+
+        string corto = s;
+        while (corto.Length > 1)
+        {
+            corto = corto.Substring(0, corto.Length - 1);
+            t.text = corto.TrimEnd() + "…";
+
+            if (t.preferredWidth <= maxAncho)
             {
-                pistaTxt.text = "F: «" + mensajePreguntar + "»   ·   Retroceso: volver   ·   " + teclaMovil + " cerrar";
+                break;
             }
         }
     }
 
-    // Avisito arriba a la derecha cuando hay mensajes sin leer y el móvil está cerrado
-    void ActualizarInsignia()
+    // ---------- FOTOS DE PERFIL ----------
+    void PonerAvatar(AvatarUI a, Contacto c)
     {
-        bool hay = false;
+        NpcMovil npc = Vincular(c);
 
-        if (!abierto)
+        if (npc != null && npc.fotoPerfil != null)
         {
-            for (int i = 0; i < contactos.Count; i++)
+            a.foto.sprite = npc.fotoPerfil;
+            a.foto.color = Color.white;
+            a.inicial.gameObject.SetActive(false);
+        }
+        else
+        {
+            string nombre = c.nombre;
+            a.foto.sprite = null;
+            a.foto.color = ColorDeNombre(nombre);
+            a.inicial.text = string.IsNullOrEmpty(nombre) ? "?" : nombre.Substring(0, 1).ToUpperInvariant();
+            a.inicial.gameObject.SetActive(true);
+        }
+    }
+
+    static Color ColorDeNombre(string nombre)
+    {
+        int h = 17;
+        if (nombre != null)
+        {
+            for (int i = 0; i < nombre.Length; i++)
             {
-                if (contactos[i].sinLeer)
-                {
-                    hay = true;
-                    break;
-                }
+                h = h * 31 + nombre[i];
             }
         }
-
-        if (insignia.activeSelf != hay)
-        {
-            insignia.SetActive(hay);
-        }
+        return coloresAvatar[(h & 0x7fffffff) % coloresAvatar.Length];
     }
 
     // ---------- CREAR LA INTERFAZ ----------
     void CrearInterfaz()
     {
-        fuente = Font.CreateDynamicFontFromOSFont(new string[] { "Arial", "Helvetica", "Liberation Sans", "DejaVu Sans" }, 32);
+        k = altoMovil / H;
+
+        CargarRecursos();
+
+        audioFuente = gameObject.AddComponent<AudioSource>();
+        audioFuente.playOnAwake = false;
+        audioFuente.spatialBlend = 0f;
+
+        padX = 18f * k;
+        padArriba = 10f * k;
+        padAbajo = 9f * k;
+        margenLado = 16f * k;
+        fuenteMsg = 33f * k;
+        fuenteHora = 22f * k;
+        radioBurbuja = 14f * k;
+        sepMismo = 6f * k;
+        sepDistinto = 14f * k;
+        anchoVista = zonaMensajes.width * k;
+        altoVista = zonaMensajes.height * k;
+        maxBurbuja = anchoVista * 0.80f;
 
         canvasObj = new GameObject("MovilCanvas");
         canvasObj.transform.SetParent(transform, false);
@@ -449,71 +1616,277 @@ public class Movil : MonoBehaviour
         escalador.referenceResolution = new Vector2(1920f, 1080f);
         escalador.matchWidthOrHeight = 0.5f;
 
-        // --- Marco del móvil (a la derecha) ---
-        RectTransform marco = CrearPanel("Marco", canvasObj.transform, new Color(0.02f, 0.02f, 0.03f, 0.97f));
+        // --- El móvil (a la derecha). Dentro, todo se coloca en píxeles de la imagen (1024 x 1536) ---
+        GameObject marcoObj = new GameObject("Movil", typeof(RectTransform));
+        marcoObj.transform.SetParent(canvasObj.transform, false);
+        RectTransform marco = marcoObj.GetComponent<RectTransform>();
         marco.anchorMin = new Vector2(1f, 0.5f);
         marco.anchorMax = new Vector2(1f, 0.5f);
         marco.pivot = new Vector2(1f, 0.5f);
-        marco.anchoredPosition = new Vector2(-50f, 0f);
-        marco.sizeDelta = new Vector2(500f, 860f);
-        panelMovil = marco.gameObject;
+        marco.anchoredPosition = new Vector2(-margenDerecha, 0f);
+        marco.sizeDelta = new Vector2(altoMovil * W / H, altoMovil);
+        panelMovil = marcoObj;
 
-        // --- Pantalla ---
-        RectTransform pantalla = CrearPanel("Pantalla", marco, new Color(0.08f, 0.1f, 0.15f, 1f));
-        pantalla.anchorMin = Vector2.zero;
-        pantalla.anchorMax = Vector2.one;
-        pantalla.offsetMin = new Vector2(14f, 14f);
-        pantalla.offsetMax = new Vector2(-14f, -14f);
+        fondo = CrearImagen("Fondo", marco, new Rect(0f, 0f, W, H), Color.white);
 
-        // Título (arriba)
-        tituloTxt = CrearTexto("Titulo", pantalla, 34, TextAnchor.MiddleLeft, Color.white);
-        tituloTxt.supportRichText = true;
-        tituloTxt.fontStyle = FontStyle.Bold;
-        RectTransform rt = tituloTxt.rectTransform;
-        rt.anchorMin = new Vector2(0f, 1f);
-        rt.anchorMax = new Vector2(1f, 1f);
-        rt.offsetMin = new Vector2(30f, -110f);
-        rt.offsetMax = new Vector2(-30f, -20f);
+        paginaInicio = Zona(marco, "Inicio", new Rect(0f, 0f, W, H)).gameObject;
+        paginaChats = Zona(marco, "Chats", new Rect(0f, 0f, W, H)).gameObject;
+        paginaChat = Zona(marco, "Chat", new Rect(0f, 0f, W, H)).gameObject;
 
-        // Cuerpo: lista o chat. El RectMask2D recorta lo que se sale (los mensajes antiguos suben y desaparecen)
-        GameObject cuerpoObj = new GameObject("Cuerpo", typeof(RectTransform), typeof(RectMask2D));
-        cuerpoObj.transform.SetParent(pantalla, false);
-        RectTransform cuerpo = cuerpoObj.GetComponent<RectTransform>();
-        cuerpo.anchorMin = Vector2.zero;
-        cuerpo.anchorMax = Vector2.one;
-        cuerpo.offsetMin = new Vector2(30f, 100f);
-        cuerpo.offsetMax = new Vector2(-30f, -120f);
+        ConstruirInicio(paginaInicio.transform);
+        ConstruirChats(paginaChats.transform);
+        ConstruirChat(paginaChat.transform);
 
-        cuerpoTxt = CrearTexto("Texto", cuerpo, 28, TextAnchor.UpperLeft, Color.white);
-        cuerpoTxt.supportRichText = true;
-        cuerpoTxt.lineSpacing = 1.1f;
+        // Ayuda con las teclas, a la izquierda del móvil
+        Image cajaPista = CrearImagen("CajaPista", marco, new Rect(-590f, 1330f, 570f, 150f), new Color(0.03f, 0.04f, 0.06f, 0.82f));
+        Redondear(cajaPista, 12f);
+        pistaTxt = NuevoTexto("Pista", marco, new Rect(-570f, 1330f, 530f, 150f), 30f, TextAnchor.MiddleLeft, new Color(0.85f, 0.88f, 0.93f), false);
+        pistaTxt.horizontalOverflow = HorizontalWrapMode.Wrap;
 
-        // Ayuda (abajo)
-        pistaTxt = CrearTexto("Pista", pantalla, 20, TextAnchor.LowerCenter, new Color(0.7f, 0.74f, 0.82f, 1f));
-        RectTransform rp = pistaTxt.rectTransform;
-        rp.anchorMin = new Vector2(0f, 0f);
-        rp.anchorMax = new Vector2(1f, 0f);
-        rp.offsetMin = new Vector2(30f, 18f);
-        rp.offsetMax = new Vector2(-30f, 90f);
-
-        // --- Insignia de mensaje nuevo (arriba a la derecha) ---
-        RectTransform aviso = CrearPanel("Insignia", canvasObj.transform, new Color(0.05f, 0.06f, 0.09f, 0.85f));
-        aviso.anchorMin = new Vector2(1f, 1f);
-        aviso.anchorMax = new Vector2(1f, 1f);
-        aviso.pivot = new Vector2(1f, 1f);
-        aviso.anchoredPosition = new Vector2(-40f, -40f);
-        aviso.sizeDelta = new Vector2(380f, 56f);
-        insignia = aviso.gameObject;
-
-        Text avisoTxt = CrearTexto("TextoInsignia", aviso, 24, TextAnchor.MiddleCenter, colorNpc);
-        avisoTxt.fontStyle = FontStyle.Bold;
-        avisoTxt.text = "Mensaje nuevo  ·  pulsa " + teclaMovil;
-
+        paginaInicio.SetActive(false);
+        paginaChats.SetActive(false);
+        paginaChat.SetActive(false);
         panelMovil.SetActive(false);
-        insignia.SetActive(false);
     }
 
-    RectTransform CrearPanel(string nombre, Transform padre, Color color)
+    void CargarRecursos()
+    {
+        if (imagenInicio == null) imagenInicio = CargarSprite("movil_inicio");
+        if (imagenChats == null) imagenChats = CargarSprite("movil_chats");
+        if (imagenChat == null) imagenChat = CargarSprite("movil_chat");
+
+        if (sonidoNotificacion == null) sonidoNotificacion = Resources.Load<AudioClip>("Movil/notificacion");
+
+        if (fuenteRegular == null) fuenteRegular = Resources.Load<Font>("Movil/Roboto-Regular");
+        if (fuenteNegrita == null) fuenteNegrita = Resources.Load<Font>("Movil/Roboto-Bold");
+
+        fuente = fuenteRegular;
+        fuenteBold = fuenteNegrita;
+
+        if (fuente == null)
+        {
+            fuente = Font.CreateDynamicFontFromOSFont(new string[] { "Roboto", "Arial", "Helvetica", "Liberation Sans", "DejaVu Sans" }, 32);
+        }
+        if (fuenteBold == null)
+        {
+            fuenteBold = fuente;
+        }
+
+        if (imagenInicio == null || imagenChats == null || imagenChat == null)
+        {
+            Debug.LogWarning("[Movil] Faltan imágenes en Assets/Resources/Movil (movil_inicio, movil_chats, movil_chat). Se dibuja un fondo liso.");
+        }
+
+        spriteRedondeado = CrearSpriteRedondeado(64, 24, true);
+        spriteCirculo = CrearSpriteRedondeado(128, 64, false);
+    }
+
+    static Sprite CargarSprite(string nombre)
+    {
+        Sprite s = Resources.Load<Sprite>("Movil/" + nombre);
+        if (s != null)
+        {
+            return s;
+        }
+
+        // Por si la imagen se importó como textura normal y no como Sprite
+        Texture2D t = Resources.Load<Texture2D>("Movil/" + nombre);
+        if (t != null)
+        {
+            return Sprite.Create(t, new Rect(0f, 0f, t.width, t.height), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        return null;
+    }
+
+    // Rectángulo con las esquinas redondas (o un círculo si radio = tam / 2) dibujado por código
+    static Sprite CrearSpriteRedondeado(int tam, int radio, bool conBorde)
+    {
+        Texture2D t = new Texture2D(tam, tam, TextureFormat.RGBA32, false);
+        t.wrapMode = TextureWrapMode.Clamp;
+        t.filterMode = FilterMode.Bilinear;
+
+        Color32[] px = new Color32[tam * tam];
+
+        for (int y = 0; y < tam; y++)
+        {
+            for (int x = 0; x < tam; x++)
+            {
+                float fx = x + 0.5f;
+                float fy = y + 0.5f;
+                float cx = Mathf.Clamp(fx, radio, tam - radio);
+                float cy = Mathf.Clamp(fy, radio, tam - radio);
+                float d = Mathf.Sqrt((fx - cx) * (fx - cx) + (fy - cy) * (fy - cy)) - radio;
+                byte a = (byte)(Mathf.Clamp01(0.5f - d) * 255f);
+                px[y * tam + x] = new Color32(255, 255, 255, a);
+            }
+        }
+
+        t.SetPixels32(px);
+        t.Apply();
+
+        Vector4 borde = conBorde ? new Vector4(radio, radio, radio, radio) : Vector4.zero;
+        return Sprite.Create(t, new Rect(0f, 0f, tam, tam), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, borde);
+    }
+
+    // --- Pantalla de inicio ---
+    void ConstruirInicio(Transform pagina)
+    {
+        selApp = CrearImagen("Seleccion", pagina, zonasApp[0], new Color(1f, 1f, 1f, 0.28f));
+        Redondear(selApp, 20f * k);
+        selApp.gameObject.SetActive(false);                // Sin cuadrado gris sobre el icono
+
+        zonaApp = new RectTransform[zonasApp.Length];
+        for (int i = 0; i < zonasApp.Length; i++)
+        {
+            Rect z = zonasApp[i];
+            float extra = i < 8 ? 55f : 8f;                // Los de arriba incluyen el nombre de la app
+            zonaApp[i] = Zona(pagina, "App" + i, new Rect(z.x - 10f, z.y - 5f, z.width + 20f, z.height + extra));
+        }
+
+        // Globito rojo con los mensajes sin leer (en el icono de arriba y en el del dock)
+        int[] conBadge = { 0, 9 };
+        for (int b = 0; b < conBadge.Length; b++)
+        {
+            Rect z = zonasApp[conBadge[b]];
+            Image rojo = CrearImagen("Insignia", pagina, new Rect(z.xMax - 26f, z.y - 16f, 46f, 46f), new Color(1f, 0.23f, 0.19f));
+            rojo.sprite = spriteCirculo;
+
+            Text num = TextoLleno("Numero", rojo.transform, 28f * k, TextAnchor.MiddleCenter, Color.white, true);
+            insigniasApp[b] = rojo.gameObject;
+            insigniasTxt[b] = num;
+        }
+
+        Image cajaToast = CrearImagen("Aviso", pagina, new Rect(170f, 1100f, 685f, 76f), new Color(0f, 0f, 0f, 0.78f));
+        Redondear(cajaToast, 14f);
+        toastTxt = TextoLleno("Texto", cajaToast.transform, 29f * k, TextAnchor.MiddleCenter, Color.white, false);
+        toast = cajaToast.gameObject;
+        toast.SetActive(false);
+    }
+
+    // --- Pantalla de chats ---
+    void ConstruirChats(Transform pagina)
+    {
+        for (int r = 0; r < FilasVisibles; r++)
+        {
+            float y = zonaListaChats.y + r * AltoFila;
+            FilaUI f = new FilaUI();
+
+            f.raiz = Zona(pagina, "Fila" + r, new Rect(0f, 0f, W, H)).gameObject;
+            f.zona = Zona(f.raiz.transform, "Zona", new Rect(zonaListaChats.x, y, zonaListaChats.width, AltoFila));
+            f.fondo = f.zona.gameObject.AddComponent<Image>();
+            f.fondo.raycastTarget = false;
+            f.fondo.color = new Color(1f, 1f, 1f, 0f);
+
+            f.avatar = CrearAvatar(f.raiz.transform, new Rect(190f, y + 20f, 100f, 100f));
+            f.nombre = NuevoTexto("Nombre", f.raiz.transform, new Rect(312f, y + 22f, 400f, 50f), 37f, TextAnchor.MiddleLeft, colorTexto, true);
+            f.preview = NuevoTexto("Preview", f.raiz.transform, new Rect(312f, y + 74f, 400f, 44f), 30f, TextAnchor.MiddleLeft, colorGris, false);
+            f.hora = NuevoTexto("Hora", f.raiz.transform, new Rect(700f, y + 24f, 140f, 36f), 25f, TextAnchor.MiddleRight, colorGris, false);
+
+            Image ins = CrearImagen("Insignia", f.raiz.transform, new Rect(800f, y + 74f, 42f, 42f), colorVerde);
+            ins.sprite = spriteCirculo;
+            f.numero = TextoLleno("Numero", ins.transform, 24f * k, TextAnchor.MiddleCenter, Color.white, true);
+            f.insignia = ins.gameObject;
+
+            filas[r] = f;
+        }
+
+        vacioTxt = NuevoTexto("Vacio", pagina, new Rect(200f, 560f, 625f, 240f), 34f, TextAnchor.MiddleCenter, colorGris, false);
+        vacioTxt.horizontalOverflow = HorizontalWrapMode.Wrap;
+        vacioTxt.text = "Todavía no tienes chats.\n\nHabla con la gente y, cuando confíen en ti, te darán su número.";
+    }
+
+    // --- Pantalla del chat ---
+    void ConstruirChat(Transform pagina)
+    {
+        // Foto de perfil encima del círculo blanco de la cabecera
+        avatarCabecera = CrearAvatar(pagina, zonaAvatarCabecera);
+
+        nombreCabecera = NuevoTexto("Nombre", pagina, zonaNombreCabecera, 38f, TextAnchor.MiddleLeft, Color.white, true);
+        estadoCabecera = NuevoTexto("Estado", pagina, zonaEstadoCabecera, 26f, TextAnchor.MiddleLeft, new Color(0.80f, 0.92f, 0.88f), false);
+
+        // Zona de los mensajes: lo que se sale por arriba se recorta
+        GameObject vistaObj = new GameObject("Vista", typeof(RectTransform), typeof(RectMask2D));
+        vistaObj.transform.SetParent(pagina, false);
+        Colocar(vistaObj.GetComponent<RectTransform>(), zonaMensajes);
+
+        GameObject contObj = new GameObject("Contenido", typeof(RectTransform));
+        contObj.transform.SetParent(vistaObj.transform, false);
+        contenidoChat = contObj.GetComponent<RectTransform>();
+        contenidoChat.anchorMin = new Vector2(0f, 0f);
+        contenidoChat.anchorMax = new Vector2(1f, 0f);
+        contenidoChat.pivot = new Vector2(0.5f, 0f);
+        contenidoChat.anchoredPosition = Vector2.zero;
+        contenidoChat.sizeDelta = Vector2.zero;
+
+        // Barra de escribir: tapa "Escribe un mensaje" y pone la pregunta que vas a enviar
+        Image tapa = CrearImagen("TapaBarra", pagina, zonaBarraTexto, colorBarra);
+        tapa.raycastTarget = false;
+        barraTxt = NuevoTexto("TextoBarra", pagina, new Rect(268f, 1334f, 420f, 60f), 32f, TextAnchor.MiddleLeft, new Color(0.25f, 0.30f, 0.34f), false);
+
+        zonaAtras = Zona(pagina, "ZonaAtras", zonaFlechaAtras);
+        zonaEnviar = Zona(pagina, "ZonaEnviar", zonaBarraEnviar);
+    }
+
+    AvatarUI CrearAvatar(Transform padre, Rect r)
+    {
+        RectTransform raiz = Zona(padre, "Avatar", r);
+
+        Image circulo = raiz.gameObject.AddComponent<Image>();
+        circulo.sprite = spriteCirculo;
+        circulo.raycastTarget = false;
+
+        Mask mascara = raiz.gameObject.AddComponent<Mask>();
+        mascara.showMaskGraphic = false;
+
+        AvatarUI a = new AvatarUI();
+        a.raiz = raiz.gameObject;
+
+        GameObject fotoObj = new GameObject("Foto", typeof(RectTransform), typeof(Image));
+        fotoObj.transform.SetParent(raiz, false);
+        a.foto = fotoObj.GetComponent<Image>();
+        a.foto.raycastTarget = false;
+        Estirar(a.foto.rectTransform);
+
+        a.inicial = TextoLleno("Inicial", raiz, r.height * 0.5f * k, TextAnchor.MiddleCenter, Color.white, true);
+
+        return a;
+    }
+
+    // ---------- AYUDAS PARA CONSTRUIR ----------
+
+    // Coloca un RectTransform usando píxeles de la imagen del móvil (origen arriba a la izquierda)
+    static void Colocar(RectTransform rt, Rect r)
+    {
+        rt.anchorMin = new Vector2(r.x / W, 1f - (r.y + r.height) / H);
+        rt.anchorMax = new Vector2((r.x + r.width) / W, 1f - r.y / H);
+        rt.offsetMin = Vector2.zero;
+        rt.offsetMax = Vector2.zero;
+    }
+
+    static void Estirar(RectTransform rt)
+    {
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = Vector2.zero;
+        rt.offsetMax = Vector2.zero;
+    }
+
+    static Rect Expandir(Rect r, float margen)
+    {
+        return new Rect(r.x - margen, r.y - margen, r.width + 2f * margen, r.height + 2f * margen);
+    }
+
+    RectTransform Zona(Transform padre, string nombre, Rect r)
+    {
+        GameObject obj = new GameObject(nombre, typeof(RectTransform));
+        obj.transform.SetParent(padre, false);
+        RectTransform rt = obj.GetComponent<RectTransform>();
+        Colocar(rt, r);
+        return rt;
+    }
+
+    Image CrearImagen(string nombre, Transform padre, Rect r, Color color)
     {
         GameObject obj = new GameObject(nombre, typeof(RectTransform), typeof(Image));
         obj.transform.SetParent(padre, false);
@@ -521,32 +1894,49 @@ public class Movil : MonoBehaviour
         Image imagen = obj.GetComponent<Image>();
         imagen.color = color;
         imagen.raycastTarget = false;
-
-        return obj.GetComponent<RectTransform>();
+        Colocar(imagen.rectTransform, r);
+        return imagen;
     }
 
-    // Crea un texto que rellena todo su padre (luego se ajustan los márgenes)
-    Text CrearTexto(string nombre, Transform padre, int tam, TextAnchor alineacion, Color color)
+    // Esquinas redondas con el sprite dibujado por código (radio en unidades del canvas)
+    void Redondear(Image img, float radio)
+    {
+        img.sprite = spriteRedondeado;
+        img.type = Image.Type.Sliced;
+        img.pixelsPerUnitMultiplier = 24f / Mathf.Max(1f, radio);
+    }
+
+    // Texto sin colocar (tamaño en unidades del canvas)
+    Text TextoLibre(string nombre, Transform padre, float tam, TextAnchor alineacion, Color color, bool negrita)
     {
         GameObject obj = new GameObject(nombre, typeof(RectTransform), typeof(Text));
         obj.transform.SetParent(padre, false);
 
         Text texto = obj.GetComponent<Text>();
-        texto.font = fuente;
-        texto.fontSize = tam;
+        texto.font = negrita ? fuenteBold : fuente;
+        texto.fontSize = Mathf.Max(8, Mathf.RoundToInt(tam));
         texto.alignment = alineacion;
         texto.color = color;
         texto.raycastTarget = false;
         texto.supportRichText = false;
-        texto.horizontalOverflow = HorizontalWrapMode.Wrap;
+        texto.horizontalOverflow = HorizontalWrapMode.Overflow;
         texto.verticalOverflow = VerticalWrapMode.Overflow;
+        return texto;
+    }
 
-        RectTransform rt = texto.rectTransform;
-        rt.anchorMin = Vector2.zero;
-        rt.anchorMax = Vector2.one;
-        rt.offsetMin = Vector2.zero;
-        rt.offsetMax = Vector2.zero;
+    // Texto que rellena todo su padre
+    Text TextoLleno(string nombre, Transform padre, float tam, TextAnchor alineacion, Color color, bool negrita)
+    {
+        Text texto = TextoLibre(nombre, padre, tam, alineacion, color, negrita);
+        Estirar(texto.rectTransform);
+        return texto;
+    }
 
+    // Texto colocado en una zona de la imagen (tamaño en píxeles de la imagen)
+    Text NuevoTexto(string nombre, Transform padre, Rect r, float tamPx, TextAnchor alineacion, Color color, bool negrita)
+    {
+        Text texto = TextoLibre(nombre, padre, tamPx * k, alineacion, color, negrita);
+        Colocar(texto.rectTransform, r);
         return texto;
     }
 }
