@@ -32,6 +32,18 @@ public class CamaraPrimeraPersona : MonoBehaviour
     [Header("Balanceo de cámara (al andar)")]
     public float bobAmount = 0.02f;  // Cuánto sube y baja (más alto = se nota más)
     public float bobFrequency = 1.5f;// Lo rápido que sube y baja
+    
+    [Header("Cabeza")]
+    public Transform neckBone;                       // neck_01
+    public Transform headBone;                       // Head
+    public Vector3 pitchAxis = Vector3.right;        // eje local en el que se inclina
+    [Range(0f, 1f)] public float neckShare = 0.3f;   // cuánto del pitch gira el cuello
+    [Range(0f, 1f)] public float headShare = 0.4f;   // cuánto gira la cabeza
+    
+    [Header("Cámara al interactuar")]
+    public float interactionCameraDown = 0.12f;
+    public float interactionCameraForward = 0.15f;
+    public float interactionCameraDuration = 1f;
 
     CharacterController controller;
     Camera cam;
@@ -43,7 +55,10 @@ public class CamaraPrimeraPersona : MonoBehaviour
     bool crouching;                  // true = está agachado (se guarda entre frames)
     bool cursorLocked = true;        // true = jugando, false = menú abierto
     float currentMaxLookDown;        // Límite actual hacia abajo (cambia suavemente)
-
+    bool sprinting = false;
+    float interactionTimer;
+    float interactionBlend;
+    
     void Start()
     {
         controller = GetComponent<CharacterController>();
@@ -131,7 +146,7 @@ public class CamaraPrimeraPersona : MonoBehaviour
         }
 
         // 4. SPRINT: se puede activar en cualquier momento mientras avanzas
-        bool sprinting = false;
+        sprinting = false;
         if (wantsSprint && z > 0f && !crouching)
         {
             sprinting = true;
@@ -211,8 +226,49 @@ public class CamaraPrimeraPersona : MonoBehaviour
         // Si paramos o saltamos, el balanceo vuelve a 0 suavemente
         currentBob = Mathf.Lerp(currentBob, targetBob, 15f * Time.deltaTime);
 
-        // 10. CÁMARA: altura y FOV
-        cameraHolder.localPosition = new Vector3(0f, currentHeight - 0.1f + currentBob, 0f);
+        // 10. CÁMARA: altura, interacción y FOV
+
+        float eyeHeight = crouching
+            ? crouchHeight - 0.10f
+            : standingHeight - 0.10f;
+
+        // La cámara baja más rápido al agacharse.
+        float cameraSpeed = crouching ? 25f : 10f;
+
+        // Mantener la cámara acompañando suavemente la animación de interacción.
+        if (interactionTimer > 0f)
+        {
+            interactionTimer -= Time.deltaTime;
+        }
+
+        float targetInteractionBlend = interactionTimer > 0f ? 1f : 0f;
+
+        interactionBlend = Mathf.MoveTowards(
+            interactionBlend,
+            targetInteractionBlend,
+            6f * Time.deltaTime
+        );
+
+        float targetCameraY =
+            eyeHeight - 0.06f + currentBob
+            - interactionCameraDown * interactionBlend;
+
+        float targetCameraZ = interactionCameraForward * interactionBlend;
+
+        cameraHolder.localPosition = new Vector3(
+            0f,
+            Mathf.Lerp(
+                cameraHolder.localPosition.y,
+                targetCameraY,
+                cameraSpeed * Time.deltaTime
+            ),
+            Mathf.Lerp(
+                cameraHolder.localPosition.z,
+                targetCameraZ,
+                10f * Time.deltaTime
+            )
+        );
+        
 
         float targetFov = normalFov;
 
@@ -228,6 +284,13 @@ public class CamaraPrimeraPersona : MonoBehaviour
 
         cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, targetFov, 8f * Time.deltaTime);
 
+        bool wantsInteract = false;
+
+        if (cursorLocked)
+        {
+            wantsInteract = kb.eKey.wasPressedThisFrame;
+        }
+        
         // 11. ANIMACIONES: le contamos al Animator qué está haciendo el personaje
         if (animator != null)
         {
@@ -241,11 +304,36 @@ public class CamaraPrimeraPersona : MonoBehaviour
             animator.SetFloat("Speed", horizontalSpeed, 0.1f, Time.deltaTime);
             animator.SetBool("IsGrounded", controller.isGrounded);
             animator.SetBool("IsCrouching", crouching);
+            if (wantsInteract)
+            {
+                animator.SetTrigger("IsInteracting");
+                interactionTimer = interactionCameraDuration;
+            }
         }
     }
 
     // true = cursor oculto (jugando) | false = cursor visible (menú)
     // Es público para poder llamarlo desde tu inventario o menú de pausa
+    
+    void LateUpdate()
+    {
+        if (neckBone == null || headBone == null) return;
+
+        // Si estamos corriendo, no inclinamos el cuello
+        // ni la cabeza verticalmente.
+        float verticalPitch = sprinting ? 0f : pitch;
+
+        neckBone.localRotation *= Quaternion.AngleAxis(
+            verticalPitch * neckShare,
+            pitchAxis
+        );
+
+        headBone.localRotation *= Quaternion.AngleAxis(
+            verticalPitch * headShare,
+            pitchAxis
+        );
+    }
+    
     public void SetCursor(bool locked)
     {
         cursorLocked = locked;
