@@ -1,11 +1,23 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
 
 [RequireComponent(typeof(CharacterController))]
 public class CamaraPrimeraPersona : MonoBehaviour
 {
+    [Header("Máscara")]
+    public Volume mascaraVolume;             // arrastra el Global Volume
+    public float mascaraFovReduccion = 15f;  // cuánto se estrecha el campo de visión
+    public float mascaraFadeSpeed = 1.5f;    // lo rápido que aparece el efecto
+    [HideInInspector] public bool mascaraPuesta;
+    public PonerMascara ponerMascara;    // UAL1_Standard
+    public Transform[] zonasDejar;       // arrastra aquí las ZonaDejar
+    
     public Transform cameraHolder;   // Objeto vacío que tiene la cámara dentro
     public Animator animator;        // Animator del modelo del personaje (UAL1_Standard)
+    
+    public Transform mascara;                  // arrastra aquí Mask_Bear
+    public float distanciaInteraccion = 2.5f;  // a qué distancia puedes cogerla
 
     [Header("Velocidades")]
     public float walkSpeed = 4f;     // Caminar
@@ -282,13 +294,37 @@ public class CamaraPrimeraPersona : MonoBehaviour
             targetFov = jumpFov;
         }
 
+        if (mascaraPuesta)
+        {
+            targetFov -= mascaraFovReduccion;
+        }
+
+        if (mascaraVolume != null)
+        {
+            mascaraVolume.weight = Mathf.MoveTowards(
+                mascaraVolume.weight,
+                mascaraPuesta ? 1f : 0f,
+                mascaraFadeSpeed * Time.deltaTime
+            );
+        }
+        
         cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, targetFov, 8f * Time.deltaTime);
 
         bool wantsInteract = false;
+        bool wantsLeave = false;
+        Transform zonaElegida = null;
 
-        if (cursorLocked)
+        if (cursorLocked && kb.eKey.wasPressedThisFrame)
         {
-            wantsInteract = kb.eKey.wasPressedThisFrame;
+            if (mascaraPuesta)
+            {
+                zonaElegida = ZonaCercana();
+                wantsLeave = zonaElegida != null;
+            }
+            else
+            {
+                wantsInteract = MascaraAlAlcance();
+            }
         }
         
         // 11. ANIMACIONES: le contamos al Animator qué está haciendo el personaje
@@ -306,7 +342,15 @@ public class CamaraPrimeraPersona : MonoBehaviour
             animator.SetBool("IsCrouching", crouching);
             if (wantsInteract)
             {
+                if (ponerMascara != null) ponerMascara.IniciarCoger();
                 animator.SetTrigger("IsInteracting");
+                interactionTimer = interactionCameraDuration;
+            }
+
+            if (wantsLeave)
+            {
+                if (ponerMascara != null) ponerMascara.IniciarDejar(zonaElegida);
+                animator.SetTrigger("IsLeaving");
                 interactionTimer = interactionCameraDuration;
             }
         }
@@ -332,6 +376,32 @@ public class CamaraPrimeraPersona : MonoBehaviour
             verticalPitch * headShare,
             pitchAxis
         );
+    }
+    
+    Transform ZonaCercana()
+    {
+        Transform mejor = null;
+        float mejorDist = distanciaInteraccion;
+
+        foreach (var z in zonasDejar)
+        {
+            if (z == null) continue;
+            float d = Vector3.Distance(transform.position, z.position);
+            if (d <= mejorDist)
+            {
+                mejor = z;
+                mejorDist = d;
+            }
+        }
+        return mejor;
+    }
+    
+    bool MascaraAlAlcance()
+    {
+        // Solo si existe, aún no se la ha puesto (sigue sin padre) y está cerca
+        if (mascara == null || mascara.parent != null) return false;
+
+        return Vector3.Distance(transform.position, mascara.position) <= distanciaInteraccion;
     }
     
     public void SetCursor(bool locked)
