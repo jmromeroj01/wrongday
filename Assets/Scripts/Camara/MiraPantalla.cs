@@ -21,17 +21,19 @@ public class MiraPantalla : MonoBehaviour
     CanvasGroup grupo;
     RectTransform contenedor;
     CamaraDialogo dialogo;                    // Para saber si estamos hablando con un NPC (puede ser null)
+    CamaraPrimeraPersona jugador;
 
     void Start()
     {
         dialogo = GetComponent<CamaraDialogo>();
+        jugador = GetComponent<CamaraPrimeraPersona>();
         CrearMira();
     }
 
     void Update()
     {
         // 1. ¿Se tiene que ver la mira?
-        bool mostrar = true;
+        bool mostrar = jugador == null || !jugador.MovilEnUso;
 
         if (ocultarConCursorLibre && Cursor.lockState != CursorLockMode.Locked)
         {
@@ -152,4 +154,4 @@ public class MiraPantalla : MonoBehaviour
             Destroy(canvasObj);
         }
     }
-}   
+}

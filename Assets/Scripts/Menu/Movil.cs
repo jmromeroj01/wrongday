@@ -12,6 +12,7 @@ using UnityEngine.UI;
 // - Las imágenes, la fuente y el sonido se cargan de Assets/Resources/Movil (ya vienen en el paquete).
 //
 // Controles: A/D/W/S moverte, F abrir/enviar, Retroceso volver, M cerrar. También funciona con el ratón.
+[DefaultExecutionOrder(100)]
 public class Movil : MonoBehaviour
 {
     static Movil instancia;
@@ -22,8 +23,11 @@ public class Movil : MonoBehaviour
         {
             if (instancia == null)
             {
-                GameObject obj = new GameObject("Movil");
-                instancia = obj.AddComponent<Movil>();
+                Movil configurado = FindAnyObjectByType<Movil>();
+                if (configurado != null)
+                    configurado.Inicializar();
+                else
+                    new GameObject("Movil").AddComponent<Movil>();
             }
             return instancia;
         }
@@ -44,37 +48,38 @@ public class Movil : MonoBehaviour
         m.ForzarCerrado();                                 // Siempre se empieza con el móvil cerrado
     }
 
-    // Deja el móvil cerrado y oculto, y al jugador con control, pase lo que pase
     void ForzarCerrado()
     {
         abierto = false;
         actual = null;
-        esperando = false;
         pantalla = Pantalla.Inicio;
-
-        if (panelMovil != null)
-        {
-            panelMovil.SetActive(false);
-        }
-
-        Buscar();
-        if (jugador != null && !jugador.enabled && !GestorDialogo.Instancia.Activo)
-        {
-            jugador.enabled = true;
-            jugador.SetCursor(true);
-        }
+        if (panelMovil != null) panelMovil.SetActive(false);
+        if (presentacion != null) presentacion.Cancelar();
+        SoltarTeclado();
     }
 
-    // Si se destruye o se para el juego con el móvil abierto, el jugador no se queda bloqueado
-    void OnDisable()
-    {
-        if (abierto)
-        {
-            Cerrar();
-        }
-    }
+    void OnDisable() => ForzarCerrado();
 
-    enum Pantalla { Inicio, Chats, Chat }
+    enum Pantalla { Inicio, Chats, Chat, Contactos, Ajustes }
+
+    PresentacionMovil presentacion;
+    Canvas canvasTelefono;
+    GameObject paginaContactos, paginaAjustes;
+    Text horaInicio, textoBusqueda, textoTema;
+    RectTransform inicioFisico, campoBusqueda, borrarContacto, cambiarTema;
+    readonly RectTransform[] zonasContacto = new RectTransform[6];
+    readonly Text[] nombresContacto = new Text[6];
+    readonly AvatarUI[] fotosContacto = new AvatarUI[6];
+    readonly List<Contacto> resultados = new();
+    Contacto seleccionadoContacto;
+    int paginaContactosIndice, tema;
+    string busqueda = "";
+    Keyboard tecladoTexto;
+    int minutoMostrado = -1;
+    bool confirmarBorrado;
+    bool editandoBusqueda;
+    static readonly Color[] tonosInicio = { Color.white, new Color(0.65f, 0.96f, 0.86f), new Color(0.97f, 0.77f, 0.70f) };
+    static readonly string[] nombresTema = { "Azul", "Menta", "Cálido" };
 
     [Header("Teclas")]
     public Key teclaMovil = Key.M;                        // Abrir y cerrar el móvil
@@ -99,8 +104,7 @@ public class Movil : MonoBehaviour
 
     [Header("Pantalla")]
     public int ordenCanvas = 60;                          // Por encima del diálogo (50)
-    public float altoMovil = 960f;                        // Tamaño del móvil en pantalla (unidades del canvas)
-    public float margenDerecha = 50f;
+    public float altoMovil = 960f;                        // Resolución lógica de la pantalla del teléfono
 
     // ---------- MEDIDAS DE LAS IMÁGENES (en píxeles de las imágenes de 1024 x 1536) ----------
     const float W = 1024f;
@@ -113,7 +117,7 @@ public class Movil : MonoBehaviour
 
     static readonly string[] nombresApp =
     {
-        "Mensajes", "Llamadas", "Fotos", "Cámara",
+        "Mensajes", "Contactos", "Fotos", "Cámara",
         "Calendario", "Reloj", "Tiempo", "Configuración",
         "Llamadas", "Mensajes", "Fotos", "Correo"
     };
@@ -242,7 +246,6 @@ public class Movil : MonoBehaviour
     GameObject paginaInicio;
     GameObject paginaChats;
     GameObject paginaChat;
-    Text pistaTxt;
 
     // Inicio
     RectTransform[] zonaApp;
@@ -273,20 +276,27 @@ public class Movil : MonoBehaviour
 
     public bool Abierto
     {
-        get { return abierto; }
+        get { return abierto || (presentacion != null && presentacion.Estado != PresentacionMovil.Fase.Cerrado); }
     }
 
-    void Awake()
+    void Awake() => Inicializar();
+
+    void Inicializar()
     {
-        if (instancia != null && instancia != this)
+        if (instancia == this) return;
+        if (instancia != null)
         {
-            Destroy(gameObject);
+            enabled = false;
+            Destroy(this);
             return;
         }
 
         instancia = this;
-        DontDestroyOnLoad(gameObject);
+        if (transform.parent == null && GetComponent<CamaraPrimeraPersona>() == null)
+            DontDestroyOnLoad(gameObject);
 
+        presentacion = GetComponent<PresentacionMovil>();
+        if (presentacion == null) presentacion = gameObject.AddComponent<PresentacionMovil>();
         CrearInterfaz();
         CargarPartida();
         abierto = false;                                   // Nunca se guarda ni se carga "abierto"
@@ -344,6 +354,7 @@ public class Movil : MonoBehaviour
     {
         public int version = 1;
         public bool avisoMostrado;
+        public int tema;
         public List<DatosContacto> contactos = new List<DatosContacto>();      // De más reciente a más antiguo
         public List<DatosPendiente> pendientes = new List<DatosPendiente>();
         public List<DatosConversaciones> conversaciones = new List<DatosConversaciones>();
@@ -381,6 +392,7 @@ public class Movil : MonoBehaviour
 
         DatosMovil datos = new DatosMovil();
         datos.avisoMostrado = avisoMostrado;
+        datos.tema = tema;
 
         for (int i = 0; i < contactos.Count; i++)
         {
@@ -478,6 +490,7 @@ public class Movil : MonoBehaviour
         }
 
         avisoMostrado = datos.avisoMostrado;
+        tema = Mathf.Clamp(datos.tema, 0, tonosInicio.Length - 1);
 
         for (int i = 0; i < datos.conversaciones.Count; i++)
         {
@@ -749,6 +762,7 @@ public class Movil : MonoBehaviour
     // ---------- CADA FRAME ----------
     void Update()
     {
+        presentacion.AntesDeAnimar();
         ProcesarRespuesta();
         ProcesarEntregas();
         ComprobarCandidatos();
@@ -770,19 +784,39 @@ public class Movil : MonoBehaviour
             return;
         }
 
-        if (!abierto)
+        if (presentacion.Estado == PresentacionMovil.Fase.Cerrado)
         {
-            if (kb[teclaMovil].wasPressedThisFrame && PuedeAbrir())
-            {
-                Abrir();
-            }
+            if (kb[teclaMovil].wasPressedThisFrame && PuedeAbrir()) Abrir();
             return;
         }
 
-        // Cerrar el móvil
-        if (kb.escapeKey.wasPressedThisFrame || kb[teclaMovil].wasPressedThisFrame)
+        if (kb.escapeKey.wasPressedThisFrame || (!editandoBusqueda && kb[teclaMovil].wasPressedThisFrame))
         {
             Cerrar();
+            return;
+        }
+
+        if (!presentacion.Interactivo) return;
+        if (editandoBusqueda && kb.enterKey.wasPressedThisFrame)
+        {
+            SoltarTeclado();
+            RefrescarContactos();
+            return;
+        }
+        if (pantalla == Pantalla.Contactos && kb.backspaceKey.wasPressedThisFrame)
+        {
+            if (busqueda.Length > 0)
+            {
+                busqueda = busqueda.Substring(0, busqueda.Length - 1);
+                paginaContactosIndice = 0;
+                RefrescarContactos();
+            }
+            else IrA(Pantalla.Inicio);
+            return;
+        }
+        if (pantalla == Pantalla.Ajustes && kb.backspaceKey.wasPressedThisFrame)
+        {
+            IrA(Pantalla.Inicio);
             return;
         }
 
@@ -795,6 +829,7 @@ public class Movil : MonoBehaviour
         bool aceptar = kb.fKey.wasPressedThisFrame
                        || kb.enterKey.wasPressedThisFrame
                        || kb.spaceKey.wasPressedThisFrame;
+        if (aceptar) presentacion.Tocar();
 
         switch (pantalla)
         {
@@ -804,10 +839,55 @@ public class Movil : MonoBehaviour
             case Pantalla.Chats:
                 ControlarChats(kb, aceptar);
                 break;
-            default:
+            case Pantalla.Chat:
                 ControlarChat(kb, aceptar);
                 break;
         }
+    }
+
+    void LateUpdate()
+    {
+        if (!abierto && presentacion.Estado == PresentacionMovil.Fase.Cerrado) return;
+        presentacion.Actualizar(Time.unscaledDeltaTime);
+
+        bool visible = presentacion.Estado != PresentacionMovil.Fase.Cerrado
+            && presentacion.Pantalla != null && presentacion.Pantalla.gameObject.activeInHierarchy;
+        if (panelMovil.activeSelf != visible) panelMovil.SetActive(visible);
+        if (visible)
+        {
+            canvasObj.transform.SetPositionAndRotation(presentacion.Pantalla.position, presentacion.Pantalla.rotation);
+            if (pantalla == Pantalla.Inicio) ActualizarHora();
+        }
+        if (presentacion.Estado == PresentacionMovil.Fase.Cerrado)
+        {
+            abierto = false;
+            actual = null;
+            SoltarTeclado();
+        }
+    }
+
+    void ActualizarHora()
+    {
+        var ahora = System.DateTime.Now;
+        if (minutoMostrado == ahora.Minute) return;
+        minutoMostrado = ahora.Minute;
+        horaInicio.text = ahora.ToString("HH:mm");
+    }
+
+    void SoltarTeclado()
+    {
+        if (tecladoTexto != null) tecladoTexto.onTextInput -= EscribirBusqueda;
+        tecladoTexto = null;
+        editandoBusqueda = false;
+    }
+
+    void EscribirBusqueda(char caracter)
+    {
+        if (pantalla != Pantalla.Contactos || !presentacion.Interactivo
+            || char.IsControl(caracter) || busqueda.Length >= 48) return;
+        busqueda += caracter;
+        paginaContactosIndice = 0;
+        RefrescarContactos();
     }
 
     void ControlarInicio(Keyboard kb, bool aceptar)
@@ -928,10 +1008,72 @@ public class Movil : MonoBehaviour
             }
         }
 
+        if (pantalla == Pantalla.Contactos && raton.scroll.ReadValue().y != 0f)
+        {
+            paginaContactosIndice += raton.scroll.ReadValue().y < 0f ? 1 : -1;
+            RefrescarContactos();
+        }
+        if (pantalla == Pantalla.Chats && contactos.Count > 0 && raton.scroll.ReadValue().y != 0f)
+        {
+            seleccion = Mathf.Clamp(seleccion + (raton.scroll.ReadValue().y < 0f ? 1 : -1), 0, contactos.Count - 1);
+            RefrescarChats();
+        }
+
         if (!raton.leftButton.wasPressedThisFrame)
         {
             return false;
         }
+
+        if (Dentro(inicioFisico, p))
+        {
+            presentacion.Tocar();
+            IrA(Pantalla.Inicio);
+            return true;
+        }
+        if (pantalla == Pantalla.Contactos)
+        {
+            if (Dentro(campoBusqueda, p))
+            {
+                if (!editandoBusqueda)
+                {
+                    tecladoTexto = Keyboard.current;
+                    editandoBusqueda = tecladoTexto != null;
+                    if (editandoBusqueda) tecladoTexto.onTextInput += EscribirBusqueda;
+                }
+                RefrescarContactos();
+                return true;
+            }
+            SoltarTeclado();
+            if (Dentro(borrarContacto, p) && seleccionadoContacto != null)
+            {
+                presentacion.Tocar();
+                if (confirmarBorrado) EliminarContacto();
+                else confirmarBorrado = true;
+                RefrescarContactos();
+                return true;
+            }
+            for (int i = 0; i < zonasContacto.Length; i++)
+                if (Dentro(zonasContacto[i], p))
+                {
+                    presentacion.Tocar();
+                    seleccionadoContacto = resultados[paginaContactosIndice * zonasContacto.Length + i];
+                    confirmarBorrado = false;
+                    RefrescarContactos();
+                    return true;
+                }
+            return false;
+        }
+        if (pantalla == Pantalla.Ajustes)
+        {
+            if (!Dentro(cambiarTema, p)) return false;
+            presentacion.Tocar();
+            tema = (tema + 1) % tonosInicio.Length;
+            textoTema.text = "Fondo  ·  " + nombresTema[tema];
+            MarcarCambio();
+            return true;
+        }
+        if (!Dentro((RectTransform)canvasObj.transform, p)) return false;
+        presentacion.Tocar();
 
         switch (pantalla)
         {
@@ -978,11 +1120,11 @@ public class Movil : MonoBehaviour
         return false;
     }
 
-    static bool Dentro(RectTransform rt, Vector2 pantallaPos)
+    bool Dentro(RectTransform rt, Vector2 pantallaPos)
     {
         return rt != null
                && rt.gameObject.activeInHierarchy
-               && RectTransformUtility.RectangleContainsScreenPoint(rt, pantallaPos, null);
+               && RectTransformUtility.RectangleContainsScreenPoint(rt, pantallaPos, presentacion.Camara);
     }
 
     bool PuedeAbrir()
@@ -1009,7 +1151,7 @@ public class Movil : MonoBehaviour
             return false;                                  // La cámara de diálogo aún está volviendo
         }
 
-        return true;
+        return jugador != null && jugador.enabled && jugador.PuedeUsarMovil;
     }
 
     void Buscar()
@@ -1027,40 +1169,18 @@ public class Movil : MonoBehaviour
 
     void Abrir()
     {
+        if (!presentacion.Abrir(jugador)) return;
         abierto = true;
         actual = null;
         seleccion = Mathf.Clamp(seleccion, 0, Mathf.Max(0, contactos.Count - 1));
-
-        // El jugador se queda quieto mientras usa el móvil (como en las conversaciones)
-        if (jugador != null)
-        {
-            if (jugador.animator != null)
-            {
-                jugador.animator.SetFloat("Speed", 0f);
-            }
-            jugador.enabled = false;
-            jugador.SetCursor(false);
-        }
-
-        panelMovil.SetActive(true);
+        canvasTelefono.worldCamera = presentacion.Camara;
         IrA(Pantalla.Inicio);
     }
 
     void Cerrar()
     {
-        abierto = false;
-        actual = null;
-
-        if (panelMovil != null)
-        {
-            panelMovil.SetActive(false);
-        }
-
-        if (jugador != null)
-        {
-            jugador.enabled = true;
-            jugador.SetCursor(true);
-        }
+        presentacion.SolicitarCierre();
+        SoltarTeclado();
     }
 
     // ---------- NAVEGAR ----------
@@ -1071,9 +1191,20 @@ public class Movil : MonoBehaviour
         paginaInicio.SetActive(nueva == Pantalla.Inicio);
         paginaChats.SetActive(nueva == Pantalla.Chats);
         paginaChat.SetActive(nueva == Pantalla.Chat);
+        paginaContactos.SetActive(nueva == Pantalla.Contactos);
+        paginaAjustes.SetActive(nueva == Pantalla.Ajustes);
+        inicioFisico.gameObject.SetActive(nueva != Pantalla.Inicio);
+        SoltarTeclado();
+        if (nueva == Pantalla.Contactos)
+        {
+            busqueda = "";
+            paginaContactosIndice = 0;
+            seleccionadoContacto = null;
+            confirmarBorrado = false;
+        }
 
         Sprite s = null;
-        Color color = Color.white;
+        Color color = new Color(0.08f, 0.12f, 0.19f);
 
         switch (nueva)
         {
@@ -1085,14 +1216,14 @@ public class Movil : MonoBehaviour
                 s = imagenChats;
                 color = new Color(0.97f, 0.97f, 0.98f);
                 break;
-            default:
+            case Pantalla.Chat:
                 s = imagenChat;
                 color = new Color(0.93f, 0.90f, 0.86f);
                 break;
         }
 
         fondo.sprite = s;
-        fondo.color = s != null ? Color.white : color;
+        fondo.color = s != null ? (nueva == Pantalla.Inicio ? tonosInicio[tema] : Color.white) : color;
 
         Refrescar();
     }
@@ -1105,7 +1236,9 @@ public class Movil : MonoBehaviour
         }
         else
         {
-            MostrarToast(nombresApp[i] + " todavía no está disponible");
+            if (i == 1 || i == 8) IrA(Pantalla.Contactos);
+            else if (i == 7) IrA(Pantalla.Ajustes);
+            else MostrarToast(nombresApp[i] + " todavía no está disponible");
         }
     }
 
@@ -1329,8 +1462,14 @@ public class Movil : MonoBehaviour
             case Pantalla.Chats:
                 RefrescarChats();
                 break;
-            default:
+            case Pantalla.Chat:
                 RefrescarChat();
+                break;
+            case Pantalla.Contactos:
+                RefrescarContactos();
+                break;
+            case Pantalla.Ajustes:
+                textoTema.text = "Fondo  ·  " + nombresTema[tema];
                 break;
         }
     }
@@ -1348,7 +1487,6 @@ public class Movil : MonoBehaviour
             insigniasTxt[i].text = numero;
         }
 
-        pistaTxt.text = "A / D / W / S  moverte   ·   F  abrir\nRetroceso o " + teclaMovil + "  cerrar el móvil";
     }
 
     void RefrescarChats()
@@ -1395,7 +1533,6 @@ public class Movil : MonoBehaviour
             f.numero.text = c.sinLeer > 99 ? "99+" : c.sinLeer.ToString();
         }
 
-        pistaTxt.text = "W / S  elegir   ·   F  abrir chat\nRetroceso  volver   ·   " + teclaMovil + "  cerrar";
     }
 
     void RefrescarChat()
@@ -1413,13 +1550,11 @@ public class Movil : MonoBehaviour
         {
             barraTxt.text = "Esperando respuesta...";
             barraTxt.color = new Color(0.62f, 0.66f, 0.70f);
-            pistaTxt.text = "Esperando respuesta...\nW / S  historial   ·   Retroceso  volver";
         }
         else
         {
             barraTxt.text = mensajePreguntar;
             barraTxt.color = new Color(0.25f, 0.30f, 0.34f);
-            pistaTxt.text = "F  enviar «" + mensajePreguntar + "»\nW / S  historial   ·   Retroceso  volver   ·   " + teclaMovil + "  cerrar";
         }
 
         // Se vuelven a dibujar las burbujas, de la más nueva (abajo) a la más vieja (arriba)
@@ -1604,26 +1739,20 @@ public class Movil : MonoBehaviour
         altoVista = zonaMensajes.height * k;
         maxBurbuja = anchoVista * 0.80f;
 
-        canvasObj = new GameObject("MovilCanvas");
+        canvasObj = new GameObject("Pantalla del teléfono", typeof(RectTransform), typeof(Canvas), typeof(RectMask2D));
         canvasObj.transform.SetParent(transform, false);
+        canvasTelefono = canvasObj.GetComponent<Canvas>();
+        canvasTelefono.renderMode = RenderMode.WorldSpace;
+        canvasTelefono.sortingOrder = ordenCanvas;
+        RectTransform ventana = (RectTransform)canvasObj.transform;
+        ventana.sizeDelta = new Vector2(710f * k, 1370f * k);
+        ventana.localScale = new Vector3(0.075f / ventana.sizeDelta.x, 0.145f / ventana.sizeDelta.y, 0.0001f);
 
-        Canvas canvas = canvasObj.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = ordenCanvas;
-
-        CanvasScaler escalador = canvasObj.AddComponent<CanvasScaler>();
-        escalador.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        escalador.referenceResolution = new Vector2(1920f, 1080f);
-        escalador.matchWidthOrHeight = 0.5f;
-
-        // --- El móvil (a la derecha). Dentro, todo se coloca en píxeles de la imagen (1024 x 1536) ---
-        GameObject marcoObj = new GameObject("Movil", typeof(RectTransform));
+        GameObject marcoObj = new GameObject("Interfaz", typeof(RectTransform));
         marcoObj.transform.SetParent(canvasObj.transform, false);
         RectTransform marco = marcoObj.GetComponent<RectTransform>();
-        marco.anchorMin = new Vector2(1f, 0.5f);
-        marco.anchorMax = new Vector2(1f, 0.5f);
-        marco.pivot = new Vector2(1f, 0.5f);
-        marco.anchoredPosition = new Vector2(-margenDerecha, 0f);
+        marco.anchorMin = marco.anchorMax = marco.pivot = new Vector2(0.5f, 0.5f);
+        marco.anchoredPosition = new Vector2(-2f * k, -7f * k);
         marco.sizeDelta = new Vector2(altoMovil * W / H, altoMovil);
         panelMovil = marcoObj;
 
@@ -1637,16 +1766,85 @@ public class Movil : MonoBehaviour
         ConstruirChats(paginaChats.transform);
         ConstruirChat(paginaChat.transform);
 
-        // Ayuda con las teclas, a la izquierda del móvil
-        Image cajaPista = CrearImagen("CajaPista", marco, new Rect(-590f, 1330f, 570f, 150f), new Color(0.03f, 0.04f, 0.06f, 0.82f));
-        Redondear(cajaPista, 12f);
-        pistaTxt = NuevoTexto("Pista", marco, new Rect(-570f, 1330f, 530f, 150f), 30f, TextAnchor.MiddleLeft, new Color(0.85f, 0.88f, 0.93f), false);
-        pistaTxt.horizontalOverflow = HorizontalWrapMode.Wrap;
+        paginaContactos = Zona(marco, "Contactos", new Rect(0, 0, W, H)).gameObject;
+        paginaAjustes = Zona(marco, "Ajustes", new Rect(0, 0, W, H)).gameObject;
+        ConstruirOpciones();
+        inicioFisico = CrearImagen("Inicio", marco, new Rect(380, 1410, 264, 44), new Color(0.07f, 0.11f, 0.18f)).rectTransform;
+        NuevoTexto("Inicio", inicioFisico, new Rect(0, 0, W, H), 30, TextAnchor.MiddleCenter, Color.white, true).text = "Inicio";
+        paginaContactos.SetActive(false);
+        paginaAjustes.SetActive(false);
 
         paginaInicio.SetActive(false);
         paginaChats.SetActive(false);
         paginaChat.SetActive(false);
         panelMovil.SetActive(false);
+    }
+
+    void ConstruirOpciones()
+    {
+        Transform lista = paginaContactos.transform;
+        NuevoTexto("Agenda", lista, new Rect(190, 146, 645, 88), 60, TextAnchor.MiddleLeft, Color.white, true).text = "Contactos";
+        campoBusqueda = CrearImagen("Campo", lista, new Rect(190, 255, 645, 80), new Color(0.14f, 0.21f, 0.31f)).rectTransform;
+        textoBusqueda = NuevoTexto("Buscar", lista, new Rect(212, 255, 600, 80), 37, TextAnchor.MiddleLeft, Color.white, false);
+        for (int i = 0; i < zonasContacto.Length; i++)
+        {
+            float y = 365 + 126 * i;
+            var fila = CrearImagen("Contacto", lista, new Rect(190, y, 645, 108), new Color(0.13f, 0.19f, 0.28f));
+            zonasContacto[i] = fila.rectTransform;
+            fotosContacto[i] = CrearAvatar(fila.transform, new Rect(28, 175, 127, 1186));
+            nombresContacto[i] = NuevoTexto("Nombre y número", fila.transform, new Rect(178, 0, 814, H), 37, TextAnchor.MiddleLeft, Color.white, false);
+        }
+        borrarContacto = CrearImagen("Eliminar", lista, new Rect(190, 1180, 645, 92), new Color(0.38f, 0.16f, 0.2f)).rectTransform;
+        NuevoTexto("Eliminar", borrarContacto, new Rect(0, 0, W, H), 35, TextAnchor.MiddleCenter, Color.white, true);
+        NuevoTexto("Ayuda", lista, new Rect(190, 1288, 645, 90), 29, TextAnchor.MiddleLeft, Color.white, false).text =
+            "Busca por nombre o número.\nConsigue nuevos contactos al hablar con los NPC.";
+
+        Transform ajustes = paginaAjustes.transform;
+        NuevoTexto("Ajustes", ajustes, new Rect(190, 146, 645, 88), 60, TextAnchor.MiddleLeft, Color.white, true).text = "Ajustes";
+        cambiarTema = CrearImagen("Cambiar fondo", ajustes, new Rect(190, 315, 645, 128), new Color(0.14f, 0.21f, 0.31f)).rectTransform;
+        textoTema = NuevoTexto("Fondo", cambiarTema, new Rect(46, 0, 920, H), 40, TextAnchor.MiddleLeft, Color.white, true);
+        NuevoTexto("Ayuda", ajustes, new Rect(190, 484, 645, 80), 32, TextAnchor.MiddleLeft, Color.white, false).text = "Pulsa para cambiar el color del fondo.";
+    }
+
+    void RefrescarContactos()
+    {
+        resultados.Clear();
+        foreach (Contacto c in contactos)
+            if (c.nombre.IndexOf(busqueda, System.StringComparison.CurrentCultureIgnoreCase) >= 0
+                || c.id.IndexOf(busqueda, System.StringComparison.OrdinalIgnoreCase) >= 0)
+                resultados.Add(c);
+        paginaContactosIndice = Mathf.Clamp(paginaContactosIndice, 0, Mathf.Max(0, (resultados.Count - 1) / zonasContacto.Length));
+        textoBusqueda.text = busqueda.Length > 0 ? "Buscar: " + busqueda
+            : editandoBusqueda ? "Escribe nombre o número" : "Pulsa para buscar";
+        for (int i = 0; i < zonasContacto.Length; i++)
+        {
+            int pos = paginaContactosIndice * zonasContacto.Length + i;
+            zonasContacto[i].gameObject.SetActive(pos < resultados.Count);
+            if (pos >= resultados.Count) continue;
+            Contacto c = resultados[pos];
+            zonasContacto[i].GetComponent<Image>().color = c == seleccionadoContacto
+                ? new Color(0.22f, 0.36f, 0.49f) : new Color(0.13f, 0.19f, 0.28f);
+            nombresContacto[i].text = c.nombre + "\n" + c.id;
+            PonerAvatar(fotosContacto[i], c);
+        }
+        borrarContacto.gameObject.SetActive(seleccionadoContacto != null);
+        borrarContacto.GetComponentInChildren<Text>().text = confirmarBorrado
+            ? "Confirma eliminar contacto e historial" : "Eliminar contacto";
+    }
+
+    void EliminarContacto()
+    {
+        Contacto contacto = seleccionadoContacto;
+        contactos.Remove(contacto);
+        entregas.RemoveAll(e => e.contacto == contacto);
+        if (contactoEsperando == contacto)
+        {
+            contactoEsperando = null;
+            esperando = false;
+        }
+        seleccionadoContacto = null;
+        confirmarBorrado = false;
+        MarcarCambio();
     }
 
     void CargarRecursos()
@@ -1732,6 +1930,11 @@ public class Movil : MonoBehaviour
     // --- Pantalla de inicio ---
     void ConstruirInicio(Transform pagina)
     {
+        horaInicio = NuevoTexto("Hora", pagina, new Rect(188, 98, 135, 60), 37, TextAnchor.MiddleLeft, Color.white, true);
+        NuevoTexto("Cerrar", pagina, new Rect(190, 1120, 644, 56), 29, TextAnchor.MiddleCenter, Color.white, false)
+            .text = teclaMovil + " / Esc · Guardar teléfono";
+        CrearImagen("Etiqueta Contactos", pagina, new Rect(360, 338, 148, 51), new Color(0.035f, 0.13f, 0.29f));
+        NuevoTexto("Contactos", pagina, new Rect(355, 337, 154, 50), 28, TextAnchor.MiddleCenter, Color.white, false).text = "Contactos";
         selApp = CrearImagen("Seleccion", pagina, zonasApp[0], new Color(1f, 1f, 1f, 0.28f));
         Redondear(selApp, 20f * k);
         selApp.gameObject.SetActive(false);                // Sin cuadrado gris sobre el icono

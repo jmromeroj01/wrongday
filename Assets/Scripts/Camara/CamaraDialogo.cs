@@ -114,6 +114,9 @@ public class CamaraDialogo : MonoBehaviour
 
     void Update()
     {
+        if (jugador != null && (jugador.MovilEnUso || jugador.EnInteraccionMascara))
+            return;
+
         Keyboard kb = Keyboard.current;
 
         if (kb == null)
