@@ -14,6 +14,7 @@ public sealed class PoseMovil : MonoBehaviour
 
     Transform hombro, brazo, codo, mano, brazoLibre, codoLibre, manoLibre, cabeza, pechoRig;
     Transform indiceDerecho, meñiqueDerecho;
+    Transform musloDerecho, rodillaDerecha, pieDerecho, musloIzquierdo, rodillaIzquierda, pieIzquierdo;
     readonly List<Transform> dedos = new();
     readonly List<Transform> indice = new();
     readonly Dictionary<Transform, (Quaternion antes, Quaternion despues)> cambios = new();
@@ -21,8 +22,6 @@ public sealed class PoseMovil : MonoBehaviour
     bool pechoDesplazado;
 
     public Transform Mano => mano;
-    public Vector3 DesplazamientoPecho => pechoDesplazado && pechoRig != null && pechoRig.parent != null
-        ? pechoRig.parent.TransformVector(pechoDespues - pechoAntes) : Vector3.zero;
 
     public bool Vincular(Animator animator)
     {
@@ -36,6 +35,12 @@ public sealed class PoseMovil : MonoBehaviour
         manoLibre = animator.GetBoneTransform(HumanBodyBones.LeftHand);
         cabeza = animator.GetBoneTransform(HumanBodyBones.Head);
         pechoRig = animator.GetBoneTransform(HumanBodyBones.Chest);
+        musloDerecho = animator.GetBoneTransform(HumanBodyBones.RightUpperLeg);
+        rodillaDerecha = animator.GetBoneTransform(HumanBodyBones.RightLowerLeg);
+        pieDerecho = animator.GetBoneTransform(HumanBodyBones.RightFoot);
+        musloIzquierdo = animator.GetBoneTransform(HumanBodyBones.LeftUpperLeg);
+        rodillaIzquierda = animator.GetBoneTransform(HumanBodyBones.LeftLowerLeg);
+        pieIzquierdo = animator.GetBoneTransform(HumanBodyBones.LeftFoot);
         indiceDerecho = animator.GetBoneTransform(HumanBodyBones.RightIndexProximal);
         meñiqueDerecho = animator.GetBoneTransform(HumanBodyBones.RightLittleProximal);
         dedos.Clear();
@@ -98,7 +103,7 @@ public sealed class PoseMovil : MonoBehaviour
         cambios[hueso] = (antes, hueso.localRotation);
     }
 
-    void Brazo(Transform superior, Transform inferior, Transform palma, Vector3 destino, Vector3 guia, float peso)
+    void ResolverExtremidad(Transform superior, Transform inferior, Transform palma, Vector3 destino, Vector3 guia, float peso)
     {
         if (superior == null || inferior == null || palma == null || peso <= 0f) return;
         destino = Vector3.Lerp(palma.position, destino, peso);
@@ -128,40 +133,84 @@ public sealed class PoseMovil : MonoBehaviour
         }
     }
 
-    public void PosarMascara(Transform jugador, Vector3 objetivo, Vector3 apoyo, Quaternion muñeca,
-        float peso, float pesoApoyo, float inclinacion, float cierre, float alcanceExtra)
+    public void PosarPaso(Transform jugador, Vector3 direccion, float avancePie, Vector3 desplazamientoCuerpo, float altura)
     {
-        float lado = Vector3.Dot(brazo.position - (pechoRig != null ? pechoRig.position : jugador.position),
-            jugador.right) < 0f ? -1f : 1f;
-        if (pechoRig != null)
+        if (avancePie <= 0.0001f && desplazamientoCuerpo.sqrMagnitude <= 1e-8f && altura <= 0.0001f) return;
+        Vector3 compensacion = -desplazamientoCuerpo;
+        ColocarPie(musloDerecho, rodillaDerecha, pieDerecho,
+            compensacion + direccion * avancePie + jugador.up * altura, jugador.forward, jugador.up, altura);
+        ColocarPie(musloIzquierdo, rodillaIzquierda, pieIzquierdo,
+            compensacion, jugador.forward, jugador.up, 0f);
+    }
+
+    void ColocarPie(Transform muslo, Transform rodilla, Transform pie, Vector3 desplazamiento,
+        Vector3 adelante, Vector3 arriba, float altura)
+    {
+        if (muslo == null || rodilla == null || pie == null) return;
+        Quaternion orientacion = pie.rotation;
+        Vector3 guia = rodilla.position + adelante * 0.35f;
+        ResolverExtremidad(muslo, rodilla, pie, pie.position + desplazamiento, guia, 1f);
+        Vector3 eje = Vector3.Cross(arriba, adelante);
+        Girar(pie, Quaternion.AngleAxis(altura * 95f, eje) * orientacion);
+    }
+    public Quaternion OrientarAgarre(Vector3 dedosHacia, Vector3 palmaHacia)
+    {
+        if (indiceDerecho == null || meñiqueDerecho == null) return mano.rotation;
+        Vector3 nudillos = (indiceDerecho.position + meñiqueDerecho.position) * 0.5f - mano.position;
+        Vector3 normal = Vector3.Cross(nudillos, indiceDerecho.position - meñiqueDerecho.position);
+        if (normal.sqrMagnitude < 1e-8f || Vector3.Cross(dedosHacia, palmaHacia).sqrMagnitude < 1e-8f)
+            return mano.rotation;
+
+        return Quaternion.LookRotation(dedosHacia, palmaHacia)
+            * Quaternion.Inverse(Quaternion.LookRotation(nudillos, normal)) * mano.rotation;
+    }
+
+    public void InclinarParaMascara(Transform jugador, Vector3 objetivo, float inclinacion, float peso)
+    {
+        if (pechoRig == null || peso <= 0f) return;
+        Vector3 hacia = Vector3.ProjectOnPlane(objetivo - pechoRig.position, jugador.up);
+        float giro = Mathf.Atan2(Vector3.Dot(hacia, jugador.right), 0.35f) * Mathf.Rad2Deg;
+        Girar(pechoRig, Quaternion.AngleAxis(Mathf.Clamp(giro, -12f, 12f) * peso, jugador.up)
+            * Quaternion.AngleAxis(inclinacion * peso, jugador.right) * pechoRig.rotation);
+
+        float extension = Mathf.Min(0.055f, DistanciaDeAlcance(objetivo)) * peso;
+        if (extension > 0f && pechoRig.parent != null)
         {
-            Girar(pechoRig, Quaternion.AngleAxis(inclinacion * peso, jugador.right) * pechoRig.rotation);
-            // La malla de primera persona puede estar retrasada respecto a la cápsula.
-            float extension = Mathf.Min(0.58f, DistanciaDeAlcance(objetivo)) * peso * alcanceExtra;
-            if (extension > 0f)
-            {
-                pechoAntes = pechoRig.localPosition;
-                pechoRig.position += (objetivo - brazo.position).normalized * extension;
-                pechoDespues = pechoRig.localPosition;
-                pechoDesplazado = true;
-            }
+            pechoAntes = pechoRig.localPosition;
+            pechoRig.position += (objetivo - brazo.position).normalized * extension;
+            pechoDespues = pechoRig.localPosition;
+            pechoDesplazado = true;
+        }
+
+        if (cabeza != null)
+            Girar(cabeza, Quaternion.AngleAxis(inclinacion * peso * 0.32f, jugador.right) * cabeza.rotation);
+    }
+
+    public void PosarMascara(Transform jugador, Vector3 objetivo, Vector3 apoyo, Quaternion muñeca,
+        float lado, float peso, float pesoApoyo, float cierre, Vector3 centroMascara)
+    {
+        if (peso <= 0f) return;
+        if (hombro != null)
+        {
+            Vector3 desde = brazo.position - hombro.position;
+            Vector3 hacia = objetivo - hombro.position;
+            Quaternion giroHombro = Quaternion.FromToRotation(desde, hacia) * hombro.rotation;
+            Girar(hombro, Quaternion.RotateTowards(hombro.rotation, giroHombro, 13f * peso));
         }
         Vector3 centro = pechoRig != null ? pechoRig.position : brazo.position;
-        Brazo(brazo, codo, mano, objetivo,
-            centro + jugador.right * (0.43f * lado) - jugador.up * 0.46f - jugador.forward * 0.15f, peso);
-        if (pechoDesplazado)
+        ResolverExtremidad(brazo, codo, mano, objetivo,
+            centro + jugador.right * (0.42f * lado) - jugador.up * 0.42f - jugador.forward * 0.08f, peso);
+        Girar(mano, Quaternion.Slerp(mano.rotation, muñeca, peso));
+        Flexionar(dedos, centroMascara - mano.position, cierre * peso);
+        ResolverExtremidad(brazoLibre, codoLibre, manoLibre, apoyo,
+            centro - jugador.right * (0.42f * lado) - jugador.up * 0.42f, pesoApoyo * peso);
+        if (manoLibre != null && indice.Count > 0 && pesoApoyo > 0f)
         {
-            Vector3 correccion = Vector3.ClampMagnitude(objetivo - mano.position, 0.16f);
-            pechoRig.position += correccion * (alcanceExtra * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.55f, 1f, peso)));
-            pechoDespues = pechoRig.localPosition;
-            centro = pechoRig.position;
+            Vector3 direccion = indice[0].position - manoLibre.position;
+            Vector3 hacia = centroMascara - manoLibre.position;
+            Girar(manoLibre, Quaternion.Slerp(manoLibre.rotation,
+                Quaternion.FromToRotation(direccion, hacia) * manoLibre.rotation, pesoApoyo * peso));
         }
-        Girar(mano, Quaternion.Slerp(mano.rotation, muñeca, peso * 0.82f));
-        Flexionar(dedos, objetivo + jugador.up * 0.055f - mano.position, cierre * peso);
-        Brazo(brazoLibre, codoLibre, manoLibre, apoyo,
-            centro - jugador.right * (0.4f * lado) - jugador.up * 0.45f, pesoApoyo * peso);
-        if (cabeza != null)
-            Girar(cabeza, Quaternion.AngleAxis(inclinacion * peso * 0.4f, jugador.right) * cabeza.rotation);
     }
 
     public void Aplicar(Transform jugador, Transform anclaje, Transform telefono, Vector3 bolsillo, Vector3 pecho,
@@ -182,7 +231,7 @@ public sealed class PoseMovil : MonoBehaviour
         Vector3 pechoMundo = Punto(destino);
         if (hombro != null)
             Girar(hombro, Quaternion.AngleAxis(6f * lado * agarre * peso, jugador.up) * hombro.rotation);
-        Brazo(brazo, codo, mano, pechoMundo, Punto(new Vector3(0.46f * lado, 0.92f, -0.11f)), peso);
+        ResolverExtremidad(brazo, codo, mano, pechoMundo, Punto(new Vector3(0.46f * lado, 0.92f, -0.11f)), peso);
         Quaternion orientacion = jugador.rotation * Quaternion.Euler(rotacionPantalla);
         Quaternion natural = jugador.rotation * Quaternion.Inverse(rotacionJugadorBase) * rotacionManoBase;
         if (indiceDerecho != null && meñiqueDerecho != null)
@@ -226,7 +275,7 @@ public sealed class PoseMovil : MonoBehaviour
             Vector3 punta = telefono.TransformPoint(new Vector3(0.008f, -0.004f, -0.012f));
             Vector3 direccion = telefono.right * lado;
             Vector3 muñeca = punta - direccion * 0.075f - telefono.up * 0.035f + telefono.forward * 0.02f;
-            Brazo(brazoLibre, codoLibre, manoLibre, muñeca,
+            ResolverExtremidad(brazoLibre, codoLibre, manoLibre, muñeca,
                 Punto(new Vector3(-0.39f * lado, 1.02f, 0.09f)), toque * peso);
             if (indice.Count > 0)
             {

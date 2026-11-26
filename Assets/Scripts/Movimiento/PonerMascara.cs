@@ -4,36 +4,43 @@ using UnityEngine;
 public class PonerMascara : MonoBehaviour
 {
     public Transform puntoCara;
+    [SerializeField] Vector3 ajusteRotacionEnCara;
     public Transform mascara;
     public CamaraPrimeraPersona jugador;
-    [Min(1f)] public float duracionPoner = 2.45f;
-    [Min(1f)] public float duracionQuitar = 2.35f;
+    [Min(1f)] public float duracionPoner = 1.55f;
+    [Min(1f)] public float duracionQuitar = 1.50f;
     [Range(0.03f, 0.16f)] public float anchoAgarre = 0.085f;
     [Range(0.02f, 0.28f)] public float alturaArco = 0.15f;
+    [Range(0f, 0.1f)] public float profundidadAgarre = 0.035f;
+
+    [Header("Paso al recoger")]
+    [Min(0.1f)] public float longitudPaso = 0.65f;
+    [Min(0.1f)] public float duracionPaso = 0.56f;
+    [Range(0f, 0.35f)] public float avanceMaximoAlCoger = 0.26f;
+    [Range(0f, 0.35f)] public float avanceMaximoAlDejar = 0.26f;
 
     public bool EnCurso { get; private set; }
-    public Vector3 DesplazamientoTorso => EnCurso && pose != null ? pose.DesplazamientoPecho : Vector3.zero;
+    public float Avance { get; private set; }
+    public Vector3 PuntoAccion => mascara != null ? mascara.position : transform.position;
 
-    const float Contacto = 0.30f;
-    const float InicioTraslado = 0.37f;
-    const float FinTraslado = 0.81f;
-    const float InicioRetirada = 0.87f;
+    const float Contacto = 0.33f;
+    const float Despegue = 0.39f;
+    const float Llegada = 0.78f;
+    const float Soltar = 0.84f;
 
     PoseMovil pose;
-    Transform destino;
-    bool quitando;
-    bool sujeta;
-    bool colocada;
+    Transform destino, padreInicial;
+    bool quitando, sujeta, colocada;
     int capaOriginal;
-    Vector3 escalaSuelo;
-    Vector3 origenMascara;
-    Quaternion giroOrigen;
-    Quaternion muñecaReposo;
-    float lado;
-    float tiempo;
-    float tiempoAcercamiento;
-    bool alcanceFallido;
+    Vector3 escalaSuelo, posicionInicial, escalaInicial;
+    Quaternion giroInicial, giroManoEnMascara, rotacionLocalEnCara;
+    Vector3 posicionManoEnMascara;
+    Vector3 origenTraslado;
+    Quaternion giroTraslado;
+    float lado, tiempo, tiempoPaso, distanciaPaso;
+    Vector3 direccionPaso, ajusteModelo;
     Collider[] colisiones;
+    bool[] colisionesOriginales;
 
     void Awake()
     {
@@ -41,6 +48,9 @@ public class PonerMascara : MonoBehaviour
         escalaSuelo = mascara.localScale;
         capaOriginal = mascara.gameObject.layer;
         colisiones = mascara.GetComponentsInChildren<Collider>(true);
+        colisionesOriginales = new bool[colisiones.Length];
+        for (int i = 0; i < colisiones.Length; i++)
+            colisionesOriginales[i] = colisiones[i].enabled;
     }
 
     public bool IniciarCoger() => Comenzar(false, puntoCara);
@@ -48,9 +58,10 @@ public class PonerMascara : MonoBehaviour
 
     bool Comenzar(bool quitar, Transform objetivo)
     {
-        if (EnCurso || objetivo == null || puntoCara == null || mascara == null || jugador == null
-            || jugador.animator == null || quitar != jugador.mascaraPuesta)
+        if (!isActiveAndEnabled || EnCurso || objetivo == null || puntoCara == null || mascara == null
+            || jugador == null || jugador.animator == null || quitar != jugador.mascaraPuesta)
             return false;
+
         Animator animator = jugador.animator;
         pose = animator.GetComponent<PoseMovil>();
         if (pose == null) pose = animator.gameObject.AddComponent<PoseMovil>();
@@ -58,37 +69,75 @@ public class PonerMascara : MonoBehaviour
 
         destino = objetivo;
         quitando = quitar;
-        origenMascara = mascara.position;
-        giroOrigen = mascara.rotation;
+        padreInicial = mascara.parent;
+        posicionInicial = mascara.localPosition;
+        giroInicial = mascara.localRotation;
+        escalaInicial = mascara.localScale;
+
         Transform cuerpo = jugador.transform;
-        muñecaReposo = Quaternion.Inverse(cuerpo.rotation) * pose.Mano.rotation;
+        if (!quitar) rotacionLocalEnCara = CalcularRotacionEnCara(cuerpo);
         lado = Vector3.Dot(pose.Mano.position - puntoCara.position, cuerpo.right) < 0f ? -1f : 1f;
-        tiempo = 0f;
-        tiempoAcercamiento = 0f;
-        alcanceFallido = false;
+        // Guarda el agarre en el espacio de la máscara para que gire junto a ella.
+        Vector3 borde = cuerpo.right * (lado * anchoAgarre) + cuerpo.up * (quitar ? -0.035f : 0.045f)
+            - cuerpo.forward * (quitar ? 0f : profundidadAgarre);
+        posicionManoEnMascara = Quaternion.Inverse(mascara.rotation) * borde;
+        giroManoEnMascara = Quaternion.Inverse(mascara.rotation) *
+            pose.OrientarAgarre(-borde, quitar ? -cuerpo.forward : cuerpo.up);
+        origenTraslado = mascara.position;
+        giroTraslado = mascara.rotation;
+        Vector3 objetivoPaso = quitar ? destino.position : mascara.position;
+        Vector3 hacia = Vector3.ProjectOnPlane(objetivoPaso - cuerpo.position, cuerpo.up);
+        distanciaPaso = Mathf.Min(longitudPaso, Mathf.Max(0.45f, hacia.magnitude - 0.25f));
+        direccionPaso = hacia.sqrMagnitude > 0.0001f ? hacia.normalized : cuerpo.forward;
+        tiempo = tiempoPaso = Avance = 0f;
         sujeta = colocada = false;
         EnCurso = true;
         return true;
     }
 
+    Quaternion CalcularRotacionEnCara(Transform cuerpo)
+    {
+        // El hocico de Mask_Bear apunta a -Z y las orejas a +Y en su malla.
+        Quaternion inversa = Quaternion.Inverse(puntoCara.rotation);
+        Vector3 frente = inversa * -cuerpo.forward;
+        Vector3 arriba = inversa * cuerpo.up;
+        Vector3 mejorFrente = Vector3.forward;
+        Vector3 mejorArriba = Vector3.up;
+        float mejorAlineacion = float.NegativeInfinity;
+        foreach (Vector3 ejeFrente in EjesAnclaje)
+        {
+            foreach (Vector3 ejeArriba in EjesAnclaje)
+            {
+                if (Vector3.Dot(ejeFrente, ejeArriba) != 0f) continue;
+                float alineacion = Vector3.Dot(frente, ejeFrente) + Vector3.Dot(arriba, ejeArriba);
+                if (alineacion <= mejorAlineacion) continue;
+                mejorAlineacion = alineacion;
+                mejorFrente = ejeFrente;
+                mejorArriba = ejeArriba;
+            }
+        }
+        return Quaternion.LookRotation(mejorFrente, mejorArriba) * Quaternion.Euler(ajusteRotacionEnCara);
+    }
+
+    static readonly Vector3[] EjesAnclaje =
+    {
+        Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back
+    };
+
+    Quaternion RotacionDestino => quitando ? destino.rotation : puntoCara.rotation * rotacionLocalEnCara;
     void Update()
     {
-        if (EnCurso && pose != null) pose.Restaurar();
+        if (!EnCurso) return;
+        if (pose != null) pose.Restaurar();
+        RetirarAvanceVisual();
     }
 
     void LateUpdate()
     {
-        if (EnCurso) AnimarMascara(Time.deltaTime);
+        if (EnCurso) Animar(Time.deltaTime);
     }
 
-    void OnDisable()
-    {
-        if (!EnCurso) return;
-        if (sujeta && !colocada && mascara != null && destino != null && jugador != null)
-            Colocar();
-        if (pose != null) pose.Restaurar();
-        EnCurso = false;
-    }
+    void OnDisable() => Terminar();
 
     static float Suave(float inicio, float fin, float t)
     {
@@ -96,75 +145,99 @@ public class PonerMascara : MonoBehaviour
         return u * u * u * (u * (6f * u - 15f) + 10f);
     }
 
-    static Vector3 Curva(Vector3 a, Vector3 b, Vector3 c, Vector3 d, float t)
+    void AnimarPaso(float progreso, float regreso)
     {
-        Vector3 ab = Vector3.Lerp(a, b, t);
-        Vector3 bc = Vector3.Lerp(b, c, t);
-        Vector3 cd = Vector3.Lerp(c, d, t);
-        return Vector3.Lerp(Vector3.Lerp(ab, bc, t), Vector3.Lerp(bc, cd, t), t);
-    }
+        Transform modelo = jugador.animator.transform;
+        if (modelo == jugador.transform || modelo.parent == null) return;
 
-    void AnimarMascara(float segundos)
+        float avancePie = (Suave(0.08f, 0.88f, progreso) - regreso) * distanciaPaso;
+        float avanceCuerpo = (Suave(0.24f, 1f, progreso) - regreso) * distanciaPaso * 0.75f;
+        float levantar = Mathf.Sin(Mathf.PI * Mathf.InverseLerp(0.08f, 0.88f, progreso)) * 0.105f
+            + Mathf.Sin(Mathf.PI * regreso) * 0.055f;
+
+        Transform cuerpo = jugador.transform;
+        float flexion = avanceCuerpo * 0.15f;
+        Vector3 desplazamiento = direccionPaso * avanceCuerpo - cuerpo.up * flexion;
+        if (Avance > 0f)
+        {
+            // El cuerpo acompaña a la mano cuando el agarre está junto al apoyo.
+            float pesoAlcance = quitando
+                ? Suave(0.50f, Llegada, Avance) * (1f - Suave(Soltar, 0.99f, Avance))
+                : Suave(0.06f, Contacto, Avance) * (1f - Suave(Despegue, 0.69f, Avance));
+            Vector3 agarreApoyo = quitando
+                ? destino.position + destino.rotation * posicionManoEnMascara
+                : origenTraslado + giroTraslado * posicionManoEnMascara;
+            float margen = pose.DistanciaDeAlcance(agarreApoyo - desplazamiento);
+            float reserva = Mathf.Min(quitando ? avanceMaximoAlDejar : avanceMaximoAlCoger, margen + 0.085f);
+            desplazamiento += direccionPaso * (reserva * pesoAlcance);
+            desplazamiento -= cuerpo.up * (reserva * pesoAlcance * 0.23f);
+        }
+        ajusteModelo = modelo.parent.InverseTransformVector(desplazamiento);
+        modelo.localPosition += ajusteModelo;
+        pose.PosarPaso(cuerpo, direccionPaso, avancePie, desplazamiento, levantar);
+    }
+    void Animar(float segundos)
     {
         if (mascara == null || destino == null || jugador == null)
         {
-            if (pose != null) pose.Restaurar();
-            EnCurso = false;
+            Terminar();
             return;
         }
 
         Transform cuerpo = jugador.transform;
-        Vector3 arriba = cuerpo.up;
-        Vector3 delante = cuerpo.forward;
-        Vector3 lateral = cuerpo.right * lado;
-        Vector3 bordeCercano = quitando ? Vector3.zero
-            : Vector3.ProjectOnPlane(cuerpo.position - origenMascara, arriba).normalized * 0.12f;
-        Vector3 agarre = lateral * anchoAgarre - arriba * 0.045f + bordeCercano;
-        if (!quitando && tiempo <= 0f && tiempoAcercamiento < 0.8f
-            && pose.DistanciaDeAlcance(mascara.position + agarre) > 0.32f)
+        if (tiempoPaso < duracionPaso)
         {
-            Vector3 hacia = Vector3.ProjectOnPlane(mascara.position - cuerpo.position, arriba);
-            var controlador = jugador.GetComponent<CharacterController>();
-            if (hacia.sqrMagnitude > 0.36f && controlador != null && controlador.enabled)
-            {
-                tiempoAcercamiento += segundos;
-                float paso = Mathf.Min(1.25f * segundos, hacia.magnitude - 0.6f);
-                controlador.Move(hacia.normalized * paso);
-                jugador.animator.SetFloat("Speed", 1.25f, 0.10f, segundos);
-                return;
-            }
+            tiempoPaso = Mathf.Min(tiempoPaso + segundos, duracionPaso);
+            AnimarPaso(tiempoPaso / duracionPaso, 0f);
+            return;
         }
 
         tiempo += segundos;
-        float t = Mathf.Clamp01(tiempo / Mathf.Max(1f, quitando ? duracionQuitar : duracionPoner));
-        float viaje = Suave(InicioTraslado, FinTraslado, t);
-        agarre -= bordeCercano * viaje;
-        Vector3 inicio = quitando && !sujeta ? mascara.position : origenMascara;
-        Vector3 final = destino.position;
-        Vector3 centro = quitando
-            ? Curva(inicio, inicio + delante * 0.32f, final + arriba * alturaArco, final, viaje)
-            : Curva(inicio, inicio + arriba * alturaArco, final + delante * 0.32f, final, viaje);
-        if (alcanceFallido) centro = inicio;
-        float retirada = alcanceFallido ? Suave(Contacto, 0.64f, t) : Suave(InicioRetirada, 1f, t);
-        float peso = Suave(0f, Contacto, t) * (1f - retirada);
-        float apoyo = Suave(0.42f, 0.56f, t) * (1f - Suave(0.75f, 0.9f, t));
-        float inclinacion = quitando ? 18f * viaje : 20f * (1f - viaje);
-        float cierre = Suave(0.24f, InicioTraslado, t) * (1f - Suave(FinTraslado, 0.90f, t));
-        float giro = Mathf.Sin(viaje * Mathf.PI);
-        Quaternion muñeca = cuerpo.rotation * Quaternion.Euler(-8f * giro, 0f, 16f * lado * giro) * muñecaReposo;
-        float alcanceExtra = quitando ? Suave(0.20f, 0.76f, viaje) : 1f - Suave(0.22f, 0.78f, viaje);
-        pose.PosarMascara(cuerpo, centro + agarre, centro - agarre, muñeca, peso, apoyo * 0.75f,
-            inclinacion, cierre, alcanceExtra);
-        if (!quitando)
-            centro += (destino.position - final) * Suave(0.80f, 1f, viaje);
+        Avance = Mathf.Clamp01(tiempo / Mathf.Max(1f, quitando ? duracionQuitar : duracionPoner));
+        float inicioRegreso = quitando ? Soltar : 0.77f;
+        AnimarPaso(1f, Suave(inicioRegreso, 1f, Avance));
+        float t = Avance;
+        Vector3 inicio = sujeta ? origenTraslado : mascara.position;
+        Quaternion giro = sujeta ? giroTraslado : mascara.rotation;
+        float viaje = Suave(Despegue, Llegada, t);
+        float peso = Suave(0.10f, Contacto, t)
+            * (1f - Suave(Soltar, 0.98f, t));
 
-        if (!sujeta && !alcanceFallido && t >= Contacto)
-            alcanceFallido = Vector3.Distance(pose.Mano.position, centro + agarre) > 0.13f;
-        if (!sujeta && !alcanceFallido && t >= Contacto)
+        Vector3 fuera = cuerpo.forward;
+        Vector3 arco = quitando ? fuera * 0.27f : fuera * 0.22f;
+        float inclinacion = quitando ? 11f * viaje : 11f * (1f - viaje);
+        Vector3 objetivoPrevio = Vector3.Lerp(inicio, destino.position, viaje)
+            + Quaternion.Slerp(giro, RotacionDestino, viaje) * posicionManoEnMascara;
+        pose.InclinarParaMascara(cuerpo, objetivoPrevio, inclinacion, peso);
+
+        // El anclaje de la cara se lee después de inclinar el torso y la cabeza.
+        if (!sujeta)
+        {
+            inicio = mascara.position;
+            giro = mascara.rotation;
+        }
+        Vector3 asiento = destino.position;
+        Vector3 intermedio = Vector3.Lerp(inicio, asiento, 0.52f) + arco + cuerpo.up * alturaArco;
+        Vector3 centro = Vector3.Lerp(Vector3.Lerp(inicio, intermedio, viaje),
+            Vector3.Lerp(intermedio, asiento, viaje), viaje);
+        Quaternion rotacion = Quaternion.Slerp(giro, RotacionDestino, viaje);
+        if (quitando)
+            rotacion = Quaternion.AngleAxis(18f * Mathf.Sin(viaje * Mathf.PI), cuerpo.right) * rotacion;
+
+        Vector3 agarre = rotacion * posicionManoEnMascara;
+        Vector3 objetivo = centro + agarre;
+        Vector3 apoyo = centro - cuerpo.right * (lado * anchoAgarre) - cuerpo.up * 0.055f;
+        float retiradaApoyo = quitando ? Suave(0.64f, Llegada, t) : Suave(0.80f, 0.95f, t);
+        float pesoApoyo = Suave(0.38f, 0.58f, t) * (1f - retiradaApoyo);
+        float cierre = Suave(0.25f, Despegue, t) * (1f - Suave(Llegada, 0.91f, t));
+        pose.PosarMascara(cuerpo, objetivo, apoyo, rotacion * giroManoEnMascara, lado, peso,
+            pesoApoyo, cierre, centro);
+
+        if (!sujeta && t >= Contacto)
         {
             sujeta = true;
-            origenMascara = mascara.position;
-            giroOrigen = mascara.rotation;
+            origenTraslado = mascara.position;
+            giroTraslado = mascara.rotation;
             mascara.SetParent(null, true);
             CambiarColisiones(false);
             if (quitando)
@@ -172,20 +245,45 @@ public class PonerMascara : MonoBehaviour
                 CambiarCapa(mascara, capaOriginal);
                 jugador.mascaraPuesta = false;
             }
-            centro = origenMascara;
         }
 
         if (sujeta && !colocada)
         {
-            mascara.SetPositionAndRotation(centro, Quaternion.Slerp(giroOrigen, destino.rotation, viaje));
-            if (t >= FinTraslado) Colocar();
+            // Al cerrar los dedos se absorbe la pequeña diferencia entre la muñeca y el objetivo.
+            float unido = Suave(Despegue, 0.61f, t);
+            float asentar = Suave(Llegada, Soltar, t);
+            Vector3 ajusteMano = Vector3.ClampMagnitude(pose.Mano.position - objetivo, 0.075f);
+            mascara.SetPositionAndRotation(Vector3.Lerp(centro + ajusteMano * unido, asiento, asentar), rotacion);
+            if (t >= Soltar) Colocar();
         }
 
-        if (t >= 1f)
+        if (t >= 1f) Terminar();
+    }
+
+    void Terminar()
+    {
+        if (!EnCurso) return;
+        if (sujeta && !colocada && mascara != null)
         {
-            pose.Restaurar();
-            EnCurso = false;
+            mascara.SetParent(padreInicial, false);
+            mascara.SetLocalPositionAndRotation(posicionInicial, giroInicial);
+            mascara.localScale = escalaInicial;
+            int capaCara = LayerMask.NameToLayer("MascaraJugador");
+            CambiarCapa(mascara, quitando && capaCara >= 0 ? capaCara : capaOriginal);
+            CambiarColisiones(!quitando);
+            if (jugador != null) jugador.mascaraPuesta = quitando;
         }
+        if (pose != null) pose.Restaurar();
+        EnCurso = false;
+        Avance = 0f;
+        RetirarAvanceVisual();
+    }
+
+    void RetirarAvanceVisual()
+    {
+        if (jugador != null && jugador.animator != null)
+            jugador.animator.transform.localPosition -= ajusteModelo;
+        ajusteModelo = Vector3.zero;
     }
 
     void Colocar()
@@ -200,7 +298,7 @@ public class PonerMascara : MonoBehaviour
         }
 
         mascara.SetParent(puntoCara, true);
-        mascara.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+        mascara.SetLocalPositionAndRotation(Vector3.zero, rotacionLocalEnCara);
         int capa = LayerMask.NameToLayer("MascaraJugador");
         if (capa >= 0) CambiarCapa(mascara, capa);
         jugador.mascaraPuesta = true;
@@ -209,8 +307,8 @@ public class PonerMascara : MonoBehaviour
     void CambiarColisiones(bool activas)
     {
         if (colisiones == null) return;
-        foreach (Collider colision in colisiones)
-            if (colision != null) colision.enabled = activas;
+        for (int i = 0; i < colisiones.Length; i++)
+            if (colisiones[i] != null) colisiones[i].enabled = activas && colisionesOriginales[i];
     }
 
     static void CambiarCapa(Transform raiz, int capa)

@@ -55,14 +55,10 @@ public class CamaraPrimeraPersona : MonoBehaviour
     [Range(0f, 1f)] public float neckShare = 0.3f;   // cuánto del pitch gira el cuello
     [Range(0f, 1f)] public float headShare = 0.4f;   // cuánto gira la cabeza
     
-    [Header("Cámara al interactuar")]
-    public float interactionCameraDown = 0.12f;
-    public float interactionCameraForward = 0.15f;
-    public float interactionCameraDuration = 1f;
-    [Range(0f, 55f)] public float anguloMiradaMascara = 38f;
-    [Range(0f, 15f)] public float acercamientoFovMascara = 6f;
-    [Range(0f, 1.2f)] public float seguimientoTorsoMascara = 1f;
-    [Min(0.01f)] public float suavizadoTorsoMascara = 0.075f;
+    [Header("Cámara de la máscara")]
+    public bool cinematicaMascara = true;
+    [Range(35f, 85f)] public float anguloCinematicaMascara = 66f;
+    [Min(0.8f)] public float distanciaCinematicaMascara = 2.05f;
 
     CharacterController controller;
     Camera cam;
@@ -86,14 +82,13 @@ public class CamaraPrimeraPersona : MonoBehaviour
     bool cursorLocked = true;        // true = jugando, false = menú abierto
     float currentMaxLookDown;        // Límite actual hacia abajo (cambia suavemente)
     bool sprinting = false;
-    float interactionTimer;
-    float interactionBlend;
-    Vector3 desplazamientoCamaraMascara;
-    Vector3 velocidadCamaraMascara;
-    Vector3 desplazamientoAplicado;
-    readonly RaycastHit[] impactosCamaraMascara = new RaycastHit[16];
-    bool dejandoMascara;
-    public bool EnInteraccionMascara => interactionTimer > 0f || (ponerMascara != null && ponerMascara.EnCurso);
+    Vector3 posicionCamaraAntesMascara;
+    Quaternion rotacionCamaraAntesMascara;
+    int capasAntesMascara;
+    bool vistaCinematicaMascara;
+    bool modeloVisibleEnCinematica;
+    readonly RaycastHit[] impactosCamaraMascara = new RaycastHit[24];
+    public bool EnInteraccionMascara => ponerMascara != null && ponerMascara.EnCurso;
     public bool MovilEnUso { get; private set; }
     public bool PuedeUsarMovil => controller != null && controller.isGrounded && !crouching
         && !EnInteraccionMascara && animator != null && animator.layerCount > 0
@@ -143,8 +138,7 @@ public class CamaraPrimeraPersona : MonoBehaviour
 
     void OnDisable()
     {
-        RetirarDesplazamientoMascara();
-        desplazamientoCamaraMascara = velocidadCamaraMascara = Vector3.zero;
+        RestaurarCamaraMascara();
         RestaurarPosicionCabeza();
         Camera.onPreCull -= PrepararRenderizado;
         Camera.onPostRender -= RestaurarRenderizado;
@@ -205,7 +199,7 @@ public class CamaraPrimeraPersona : MonoBehaviour
 
         // Un reflejo puede renderizar su cámara mientras se está dibujando la del jugador.
         renderizados.Push((camara, modeloPrimeraPersona.sharedMesh));
-        modeloPrimeraPersona.sharedMesh = camara == camaraConModeloOculto
+        modeloPrimeraPersona.sharedMesh = camara == camaraConModeloOculto && !modeloVisibleEnCinematica
             ? mallaSinCabeza
             : mallaCompleta;
     }
@@ -238,7 +232,7 @@ public class CamaraPrimeraPersona : MonoBehaviour
 
     void Update()
     {
-        RetirarDesplazamientoMascara();
+        RestaurarCamaraMascara();
         RestaurarPosicionCabeza();
         if (MovilEnUso)
         {
@@ -414,41 +408,9 @@ public class CamaraPrimeraPersona : MonoBehaviour
         // La cámara baja más rápido al agacharse.
         float cameraSpeed = crouching ? 25f : 10f;
 
-        // Mantener la cámara acompañando suavemente la animación de interacción.
-        if (interactionTimer > 0f)
-        {
-            interactionTimer -= Time.deltaTime;
-        }
-
-        float targetInteractionBlend = interaccionMascara && (dejandoMascara || !mascaraPuesta) ? 1f : 0f;
-
-        interactionBlend = Mathf.Lerp(
-            interactionBlend,
-            targetInteractionBlend,
-            1f - Mathf.Exp(-7f * Time.deltaTime)
-        );
-        if (interactionBlend < 0.001f) interactionBlend = 0f;
-
-        float targetCameraY =
-            eyeHeight - 0.06f + currentBob
-            - interactionCameraDown * 0.65f * interactionBlend;
-
-        float targetCameraZ = interactionCameraForward * 0.60f * interactionBlend;
-
-        cameraHolder.localPosition = new Vector3(
-            0f,
-            Mathf.Lerp(
-                cameraHolder.localPosition.y,
-                targetCameraY,
-                cameraSpeed * Time.deltaTime
-            ),
-            Mathf.Lerp(
-                cameraHolder.localPosition.z,
-                targetCameraZ,
-                10f * Time.deltaTime
-            )
-        );
-        
+        cameraHolder.localPosition = new Vector3(0f,
+            Mathf.Lerp(cameraHolder.localPosition.y, eyeHeight - 0.06f + currentBob, cameraSpeed * Time.deltaTime),
+            Mathf.Lerp(cameraHolder.localPosition.z, 0f, 10f * Time.deltaTime));
 
         float targetFov = normalFov;
 
@@ -462,17 +424,16 @@ public class CamaraPrimeraPersona : MonoBehaviour
             targetFov = jumpFov;
         }
 
-        if (mascaraPuesta)
+        if (mascaraPuesta && !interaccionMascara)
         {
             targetFov -= mascaraFovReduccion;
         }
-        targetFov -= acercamientoFovMascara * interactionBlend;
 
         if (mascaraVolume != null)
         {
             mascaraVolume.weight = Mathf.MoveTowards(
                 mascaraVolume.weight,
-                mascaraPuesta ? 1f : 0f,
+                mascaraPuesta && !interaccionMascara ? 1f : 0f,
                 mascaraFadeSpeed * Time.deltaTime
             );
         }
@@ -510,17 +471,8 @@ public class CamaraPrimeraPersona : MonoBehaviour
             animator.SetFloat("Speed", horizontalSpeed, 0.1f, Time.deltaTime);
             animator.SetBool("IsGrounded", controller.isGrounded);
             animator.SetBool("IsCrouching", crouching);
-            if (wantsInteract && ponerMascara.IniciarCoger())
-            {
-                dejandoMascara = false;
-                interactionTimer = Mathf.Min(interactionCameraDuration, ponerMascara.duracionPoner);
-            }
-
-            if (wantsLeave && ponerMascara.IniciarDejar(zonaElegida))
-            {
-                dejandoMascara = true;
-                interactionTimer = Mathf.Min(interactionCameraDuration, ponerMascara.duracionQuitar);
-            }
+            if (wantsInteract) ponerMascara.IniciarCoger();
+            if (wantsLeave) ponerMascara.IniciarDejar(zonaElegida);
         }
     }
 
@@ -529,11 +481,10 @@ public class CamaraPrimeraPersona : MonoBehaviour
     
     void LateUpdate()
     {
-        SeguirTorsoMascara(Time.deltaTime);
-        AcompanarMascara();
+        AplicarCamaraMascara();
         if (headBone == null) return;
 
-        if (neckBone != null && !MovilEnUso)
+        if (neckBone != null && !MovilEnUso && !EnInteraccionMascara)
             AplicarInclinacionCabeza();
 
         if (bajarCabeza > 0f && headBone.parent != null)
@@ -546,50 +497,59 @@ public class CamaraPrimeraPersona : MonoBehaviour
         }
     }
 
-    void RetirarDesplazamientoMascara()
+    void RestaurarCamaraMascara()
     {
-        if (cameraHolder != null) cameraHolder.localPosition -= desplazamientoAplicado;
-        desplazamientoAplicado = Vector3.zero;
+        if (!vistaCinematicaMascara) return;
+        if (cameraHolder != null)
+            cameraHolder.SetLocalPositionAndRotation(posicionCamaraAntesMascara, rotacionCamaraAntesMascara);
+        if (cam != null) cam.cullingMask = capasAntesMascara;
+        vistaCinematicaMascara = modeloVisibleEnCinematica = false;
     }
 
-    void SeguirTorsoMascara(float segundos)
+    void AplicarCamaraMascara()
     {
-        if (cameraHolder == null || cam == null || MovilEnUso) return;
-        Vector3 objetivo = ponerMascara != null
-            ? Vector3.ClampMagnitude(ponerMascara.DesplazamientoTorso * seguimientoTorsoMascara, 0.74f)
-            : Vector3.zero;
-        desplazamientoCamaraMascara = Vector3.SmoothDamp(desplazamientoCamaraMascara, objetivo,
-            ref velocidadCamaraMascara, suavizadoTorsoMascara, Mathf.Infinity, segundos);
+        if (!cinematicaMascara || !EnInteraccionMascara || cam == null || cameraHolder == null) return;
+        float avance = ponerMascara.Avance;
+        float mezcla = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, 0.30f, avance))
+            * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.83f, 1f, avance)));
+        if (mezcla <= 0f) return;
 
-        float distancia = desplazamientoCamaraMascara.magnitude;
-        if (distancia < 0.001f) return;
-        Vector3 direccion = desplazamientoCamaraMascara / distancia;
-        int impactos = Physics.SphereCastNonAlloc(cam.transform.position, 0.045f, direccion,
-            impactosCamaraMascara, distancia, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        Vector3 origen = cam.transform.position;
+        Vector3 baseFrontal = Quaternion.AngleAxis(Mathf.Lerp(35f, anguloCinematicaMascara, mezcla), transform.up)
+            * transform.forward;
+        Vector3 desplazamiento = (baseFrontal * distanciaCinematicaMascara + transform.up * 0.15f) * mezcla;
+        Vector3 direccion = desplazamiento.normalized;
+        float distancia = desplazamiento.magnitude;
+        int impactos = distancia > 0f ? Physics.SphereCastNonAlloc(origen, 0.12f, direccion,
+            impactosCamaraMascara, distancia, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) : 0;
         for (int i = 0; i < impactos; i++)
         {
             Transform obstaculo = impactosCamaraMascara[i].transform;
             if (obstaculo.IsChildOf(transform) || (mascara != null && obstaculo.IsChildOf(mascara)))
                 continue;
-            distancia = Mathf.Min(distancia, Mathf.Max(0f, impactosCamaraMascara[i].distance - 0.02f));
+            distancia = Mathf.Min(distancia, Mathf.Max(0f, impactosCamaraMascara[i].distance - 0.035f));
         }
-        Vector3 avance = direccion * distancia;
-        desplazamientoAplicado = cameraHolder.parent != null
-            ? cameraHolder.parent.InverseTransformVector(avance) : avance;
-        cameraHolder.localPosition += desplazamientoAplicado;
-    }
 
-    void AcompanarMascara()
-    {
-        if (MovilEnUso || interactionBlend <= 0f || cam == null || mascara == null) return;
-        Vector3 direccion = mascara.position - cam.transform.position;
-        if (direccion.sqrMagnitude < 0.001f) return;
+        Vector3 posicion = origen + direccion * distancia;
+        Vector3 pecho = headBone != null ? headBone.position - transform.up * 0.24f : origen - transform.up * 0.24f;
+        Vector3 foco = Vector3.Lerp(pecho, ponerMascara.PuntoAccion, 0.40f);
+        Vector3 hacia = foco - posicion;
+        float giro = mezcla * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.24f, 0.92f, distancia));
+        Quaternion orientacion = hacia.sqrMagnitude > 1e-5f
+            ? Quaternion.Slerp(cam.transform.rotation, Quaternion.LookRotation(hacia, transform.up), giro)
+            : cam.transform.rotation;
 
-        Quaternion baseCamara = cameraHolder.rotation;
-        Quaternion mirada = Quaternion.LookRotation(direccion, transform.up);
-        Quaternion limitada = Quaternion.RotateTowards(baseCamara, mirada, anguloMiradaMascara);
-        float distancia = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.12f, 0.38f, direccion.magnitude));
-        cameraHolder.rotation = Quaternion.Slerp(baseCamara, limitada, interactionBlend * distancia);
+        posicionCamaraAntesMascara = cameraHolder.localPosition;
+        rotacionCamaraAntesMascara = cameraHolder.localRotation;
+        capasAntesMascara = cam.cullingMask;
+        vistaCinematicaMascara = true;
+        modeloVisibleEnCinematica = distancia > 0.52f;
+        int capa = LayerMask.NameToLayer("MascaraJugador");
+        if (modeloVisibleEnCinematica && capa >= 0) cam.cullingMask |= 1 << capa;
+
+        Quaternion giroHolder = orientacion * Quaternion.Inverse(cam.transform.rotation) * cameraHolder.rotation;
+        cameraHolder.rotation = giroHolder;
+        cameraHolder.position += posicion - cam.transform.position;
     }
 
     void RestaurarPosicionCabeza()
@@ -637,12 +597,30 @@ public class CamaraPrimeraPersona : MonoBehaviour
     
     bool MascaraAlAlcance()
     {
-        // Solo si existe, aún no se la ha puesto (sigue sin padre) y está cerca
-        if (mascara == null || mascara.parent != null) return false;
+        if (cam == null || mascara == null || mascara.parent != null
+            || Vector3.Distance(transform.position, mascara.position) > distanciaInteraccion)
+            return false;
 
-        return Vector3.Distance(transform.position, mascara.position) <= distanciaInteraccion;
+        Ray mira = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+        float distanciaVisible = Vector3.Distance(mira.origin, mascara.position) + 0.25f;
+        int impactos = Physics.RaycastNonAlloc(mira, impactosCamaraMascara, distanciaVisible,
+            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide);
+        float masCercano = float.PositiveInfinity;
+        bool apuntaAMascara = false;
+        for (int i = 0; i < impactos; i++)
+        {
+            RaycastHit impacto = impactosCamaraMascara[i];
+            bool esMascara = impacto.transform.IsChildOf(mascara);
+            if (impacto.distance >= masCercano || impacto.transform.IsChildOf(transform)
+                || (impacto.collider.isTrigger && !esMascara))
+                continue;
+
+            masCercano = impacto.distance;
+            apuntaAMascara = esMascara;
+        }
+        return apuntaAMascara;
     }
-    
+
     public void SetCursor(bool locked)
     {
         cursorLocked = locked;
