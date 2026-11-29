@@ -1,0 +1,2 @@
+Aqui van las fotos de perfil de los NPC (imagenes cuadradas, por ejemplo 256x256).
+Se importan solas como Sprite. Luego arrastra cada una al campo "Foto Perfil" del componente NpcMovil del NPC.

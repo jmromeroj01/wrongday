@@ -1,0 +1,105 @@
+{
+  "id": "NPCprueba",
+  "entradas": [
+    { "condiciones": ["!flag:conoce_vecino"], "nodo": "primera" },
+    { "condiciones": [], "azar": ["saludo1", "saludo2", "saludo3"] }
+  ],
+  "nodos": [
+    {
+      "id": "primera",
+      "texto": "¡Hola! No te había visto por aquí. Soy Marcos, vivo en la casa de al lado.",
+      "efectos": ["flag:conoce_vecino"],
+      "siguiente": "menu"
+    },
+    {
+      "id": "saludo1",
+      "texto": "¡Ey, otra vez tú! ¿Todo bien?",
+      "siguiente": "menu"
+    },
+    {
+      "id": "saludo2",
+      "texto": "Buenas. Qué buen día hace, ¿eh?",
+      "siguiente": "menu"
+    },
+    {
+      "id": "saludo3",
+      "texto": "¡Hombre, ya estás por aquí! ¿Qué tal te va?",
+      "siguiente": "menu"
+    },
+    {
+      "id": "menu",
+      "texto": "Cuéntame, ¿de qué quieres hablar?",
+      "opciones": [
+        {
+          "texto": "¿Qué tal se vive por aquí?",
+          "dice": "¿Qué tal se vive por aquí?",
+          "ir": "pueblo"
+        },
+        {
+          "texto": "¿Qué se puede hacer por la zona?",
+          "dice": "¿Qué se puede hacer por la zona?",
+          "ir": "plan"
+        },
+        {
+          "texto": "¿A qué te dedicas?",
+          "dice": "¿Y tú, a qué te dedicas?",
+          "ir": "trabajo"
+        },
+        {
+          "texto": "Oye, ¿qué pasa con ese edificio abandonado?",
+          "dice": "Oye, ¿qué pasa con ese edificio abandonado?",
+          "ir": "edificio",
+          "condiciones": ["flag:pregunto_pueblo"]
+        },
+        {
+          "texto": "Nada, solo pasaba a saludar",
+          "dice": "Nada, solo pasaba a saludar.",
+          "ir": "despedida"
+        }
+      ]
+    },
+    {
+      "id": "pueblo",
+      "texto": "Pues muy tranquilo. Todo el mundo se conoce, y eso tiene sus cosas buenas y sus cosas malas. Los cotilleos vuelan.",
+      "efectos": ["flag:pregunto_pueblo"],
+      "opciones": [
+        { "texto": "Cuéntame otra cosa", "ir": "menu" },
+        { "texto": "Tengo que irme", "dice": "Tengo que irme, ¡hablamos!", "ir": "despedida" }
+      ]
+    },
+    {
+      "id": "plan",
+      "texto": "Si te gusta caminar, el sendero del río es precioso al atardecer. Y si prefieres algo más tranquilo, siempre hay gente charlando en la plaza.",
+      "opciones": [
+        { "texto": "Cuéntame otra cosa", "ir": "menu" },
+        { "texto": "Tengo que irme", "dice": "Tengo que irme, ¡hablamos!", "ir": "despedida" }
+      ]
+    },
+    {
+      "id": "trabajo",
+      "texto": "Arreglo cosas: bicis, relojes, lo que me traigan. Lo que no sé arreglar, lo desmonto igualmente para ver cómo funciona.",
+      "opciones": [
+        { "texto": "Cuéntame otra cosa", "ir": "menu" },
+        { "texto": "Tengo que irme", "dice": "Tengo que irme, ¡hablamos!", "ir": "despedida" }
+      ]
+    },
+    {
+      "id": "edificio",
+      "texto": "Ah, ese... Dicen que hace años era una fábrica de cerámica. Cerró de un día para otro y nadie sabe muy bien por qué.",
+      "siguiente": "edificio2"
+    },
+    {
+      "id": "edificio2",
+      "texto": "Yo que tú no me acercaría de noche. No es que crea en fantasmas, pero tampoco pienso comprobarlo.",
+      "opciones": [
+        { "texto": "Cuéntame otra cosa", "ir": "menu" },
+        { "texto": "Tengo que irme", "dice": "Tengo que irme, ¡hablamos!", "ir": "despedida" }
+      ]
+    },
+    {
+      "id": "despedida",
+      "texto": "Pues nada, ¡a cuidarse! Vuelve cuando quieras.",
+      "siguiente": ""
+    }
+  ]
+}
