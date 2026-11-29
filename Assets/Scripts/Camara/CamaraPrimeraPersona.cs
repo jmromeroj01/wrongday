@@ -90,11 +90,13 @@ public class CamaraPrimeraPersona : MonoBehaviour
     readonly RaycastHit[] impactosCamaraMascara = new RaycastHit[24];
     public bool EnInteraccionMascara => ponerMascara != null && ponerMascara.EnCurso;
     public bool MovilEnUso { get; private set; }
+    public bool InventarioEnUso { get; private set; }
     public bool PuedeUsarMovil => controller != null && controller.isGrounded && !crouching
         && !EnInteraccionMascara && animator != null && animator.layerCount > 0
         && animator.GetCurrentAnimatorStateInfo(0).IsName("Base Layer.Movimiento");
 
     public void BloquearParaMovil(bool bloquear) => MovilEnUso = bloquear;
+    public void BloquearParaInventario(bool bloquear) => InventarioEnUso = bloquear;
     
     void OnEnable()
     {
@@ -234,7 +236,8 @@ public class CamaraPrimeraPersona : MonoBehaviour
     {
         RestaurarCamaraMascara();
         RestaurarPosicionCabeza();
-        if (MovilEnUso)
+        if (PausaJuego.Activa || TransicionEscena.EnCurso) return;
+        if (MovilEnUso || InventarioEnUso)
         {
             yVelocity = controller.isGrounded ? -2f : yVelocity + gravity * Time.deltaTime;
             controller.Move(Vector3.up * (yVelocity * Time.deltaTime));
@@ -250,8 +253,8 @@ public class CamaraPrimeraPersona : MonoBehaviour
             return;
         }
 
-        // 1. CURSOR: Escape o Tab para mostrar/ocultar
-        if (kb.escapeKey.wasPressedThisFrame || kb.tabKey.wasPressedThisFrame)
+        // Tab alterna el cursor. Escape lo gestiona el menú de pausa.
+        if (kb.tabKey.wasPressedThisFrame)
         {
             SetCursor(!cursorLocked);
         }
@@ -445,6 +448,8 @@ public class CamaraPrimeraPersona : MonoBehaviour
         Transform zonaElegida = null;
 
         if (cursorLocked && !interaccionMascara && ponerMascara != null && controller.isGrounded
+            && !InventarioJugador.ReservaInteraccion(this)
+            && !InventarioJugador.TieneObjetoEnMano
             && !crouching && kb.eKey.wasPressedThisFrame)
         {
             if (mascaraPuesta)

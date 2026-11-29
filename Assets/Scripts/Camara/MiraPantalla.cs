@@ -33,7 +33,7 @@ public class MiraPantalla : MonoBehaviour
     void Update()
     {
         // 1. ¿Se tiene que ver la mira?
-        bool mostrar = jugador == null || !jugador.MovilEnUso;
+        bool mostrar = jugador == null || (!jugador.MovilEnUso && !jugador.InventarioEnUso);
 
         if (ocultarConCursorLibre && Cursor.lockState != CursorLockMode.Locked)
         {

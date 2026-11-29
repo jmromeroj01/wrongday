@@ -247,6 +247,7 @@ public sealed class PresentacionMovil : MonoBehaviour
     void Pieza(string nombre, Vector3 dimensiones, Vector3 posicion, Material material)
     {
         var pieza = new GameObject(nombre, typeof(MeshFilter), typeof(MeshRenderer));
+        pieza.layer = 2;
         pieza.transform.SetParent(telefono, false);
         pieza.transform.localScale = dimensiones;
         pieza.transform.localPosition = posicion;

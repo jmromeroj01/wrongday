@@ -20,6 +20,9 @@ public sealed class PoseMovil : MonoBehaviour
     readonly Dictionary<Transform, (Quaternion antes, Quaternion despues)> cambios = new();
     Vector3 pechoAntes, pechoDespues;
     bool pechoDesplazado;
+    Transform cadera;
+    Vector3 caderaAntes, caderaDespues;
+    bool caderaDesplazada;
 
     public Transform Mano => mano;
 
@@ -35,6 +38,7 @@ public sealed class PoseMovil : MonoBehaviour
         manoLibre = animator.GetBoneTransform(HumanBodyBones.LeftHand);
         cabeza = animator.GetBoneTransform(HumanBodyBones.Head);
         pechoRig = animator.GetBoneTransform(HumanBodyBones.Chest);
+        cadera = animator.GetBoneTransform(HumanBodyBones.Hips);
         musloDerecho = animator.GetBoneTransform(HumanBodyBones.RightUpperLeg);
         rodillaDerecha = animator.GetBoneTransform(HumanBodyBones.RightLowerLeg);
         pieDerecho = animator.GetBoneTransform(HumanBodyBones.RightFoot);
@@ -80,6 +84,9 @@ public sealed class PoseMovil : MonoBehaviour
 
     public void Restaurar()
     {
+        if (caderaDesplazada && cadera != null && cadera.localPosition.Equals(caderaDespues))
+            cadera.localPosition = caderaAntes;
+        caderaDesplazada = false;
         if (pechoDesplazado && pechoRig != null && pechoRig.localPosition.Equals(pechoDespues))
             pechoRig.localPosition = pechoAntes;
         pechoDesplazado = false;
@@ -87,6 +94,18 @@ public sealed class PoseMovil : MonoBehaviour
             if (cambio.Key != null && Quaternion.Angle(cambio.Key.localRotation, cambio.Value.despues) < 0.01f)
                 cambio.Key.localRotation = cambio.Value.antes;
         cambios.Clear();
+    }
+
+    public void AgacharseParaObjeto(Transform jugador, float altura)
+    {
+        if (cadera == null || pieDerecho == null || pieIzquierdo == null || altura <= 0.001f) return;
+        caderaAntes = cadera.localPosition;
+        Vector3 desplazamiento = -jugador.up * altura - jugador.forward * (altura * .12f);
+        cadera.position += desplazamiento;
+        caderaDespues = cadera.localPosition;
+        caderaDesplazada = true;
+        ColocarPie(musloDerecho, rodillaDerecha, pieDerecho, -desplazamiento, jugador.forward, jugador.up, 0f);
+        ColocarPie(musloIzquierdo, rodillaIzquierda, pieIzquierdo, -desplazamiento, jugador.forward, jugador.up, 0f);
     }
 
     public float DistanciaDeAlcance(Vector3 objetivo)
