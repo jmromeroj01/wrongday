@@ -22,6 +22,7 @@ public class PonerMascara : MonoBehaviour
     public bool EnCurso { get; private set; }
     public float Avance { get; private set; }
     public Vector3 PuntoAccion => mascara != null ? mascara.position : transform.position;
+    public bool Guardada { get; private set; }
 
     const float Contacto = 0.33f;
     const float Despegue = 0.39f;
@@ -31,6 +32,9 @@ public class PonerMascara : MonoBehaviour
     PoseMovil pose;
     Transform destino, padreInicial;
     bool quitando, sujeta, colocada;
+    bool guardarEnInventario, sacandoDelInventario;
+    Transform bolsillo;
+    string ClaveInventario => "mascara-guardada:" + gameObject.scene.path;
     int capaOriginal;
     Vector3 escalaSuelo, posicionInicial, escalaInicial;
     Quaternion giroInicial, giroManoEnMascara, rotacionLocalEnCara;
@@ -53,8 +57,56 @@ public class PonerMascara : MonoBehaviour
             colisionesOriginales[i] = colisiones[i].enabled;
     }
 
-    public bool IniciarCoger() => Comenzar(false, puntoCara);
+    void Start()
+    {
+        if (mascara == null || jugador == null || !Progreso.Instancia.Flag(ClaveInventario)) return;
+        Guardada = true;
+        Alojamiento();
+        OcultarEnBolsillo();
+    }
+
+    public bool IniciarCoger() => !Guardada && Comenzar(false, puntoCara);
     public bool IniciarDejar(Transform zona) => Comenzar(true, zona);
+
+    public bool AlternarInventario()
+    {
+        if (EnCurso || jugador == null || mascara == null) return false;
+        if (jugador.mascaraPuesta)
+        {
+            if (!Comenzar(true, Alojamiento())) return false;
+            guardarEnInventario = true;
+        }
+        else if (Guardada)
+        {
+            if (!Comenzar(false, puntoCara)) return false;
+            sacandoDelInventario = true;
+            mascara.gameObject.SetActive(true);
+        }
+        else return false;
+
+        // El bolsillo está en el jugador, así que se omite el paso hacia la mesa.
+        distanciaPaso = 0f;
+        tiempoPaso = duracionPaso;
+        return true;
+    }
+
+    Transform Alojamiento()
+    {
+        if (bolsillo != null) return bolsillo;
+        bolsillo = new GameObject("Bolsillo de la máscara").transform;
+        bolsillo.SetParent(jugador.transform, false);
+        bolsillo.localPosition = new Vector3(.20f, .93f, .06f);
+        bolsillo.localRotation = Quaternion.Euler(24f, -18f, 8f);
+        return bolsillo;
+    }
+
+    void OcultarEnBolsillo()
+    {
+        mascara.SetParent(bolsillo, true);
+        mascara.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+        CambiarColisiones(false);
+        mascara.gameObject.SetActive(false);
+    }
 
     bool Comenzar(bool quitar, Transform objetivo)
     {
@@ -69,6 +121,7 @@ public class PonerMascara : MonoBehaviour
 
         destino = objetivo;
         quitando = quitar;
+        guardarEnInventario = sacandoDelInventario = false;
         padreInicial = mascara.parent;
         posicionInicial = mascara.localPosition;
         giroInicial = mascara.localRotation;
@@ -274,6 +327,8 @@ public class PonerMascara : MonoBehaviour
             if (jugador != null) jugador.mascaraPuesta = quitando;
         }
         if (pose != null) pose.Restaurar();
+        if (sacandoDelInventario && Guardada && mascara != null)
+            OcultarEnBolsillo();
         EnCurso = false;
         Avance = 0f;
         RetirarAvanceVisual();
@@ -291,6 +346,14 @@ public class PonerMascara : MonoBehaviour
         colocada = true;
         if (quitando)
         {
+            if (guardarEnInventario)
+            {
+                Guardada = true;
+                OcultarEnBolsillo();
+                Progreso.Instancia.PonerFlag(ClaveInventario, true);
+                Progreso.Instancia.Guardar();
+                return;
+            }
             mascara.SetPositionAndRotation(destino.position, destino.rotation);
             mascara.localScale = escalaSuelo;
             CambiarColisiones(true);
@@ -302,6 +365,12 @@ public class PonerMascara : MonoBehaviour
         int capa = LayerMask.NameToLayer("MascaraJugador");
         if (capa >= 0) CambiarCapa(mascara, capa);
         jugador.mascaraPuesta = true;
+        if (Guardada)
+        {
+            Guardada = false;
+            Progreso.Instancia.PonerFlag(ClaveInventario, false);
+            Progreso.Instancia.Guardar();
+        }
     }
 
     void CambiarColisiones(bool activas)

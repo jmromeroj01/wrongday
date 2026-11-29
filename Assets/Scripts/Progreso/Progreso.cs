@@ -24,6 +24,7 @@ public class MisionDef
     public string id;
     public string titulo;
     public string descripcion;
+    public List<string> objetivos = new List<string>();
     public string tipo;        // "trabajo", "secundaria", "historia"... (solo informativo)
     public int pago;           // Monedas que se cobran al completarla
 }
@@ -165,6 +166,15 @@ public class Progreso : MonoBehaviour
             return estado;
         }
         return "nunca";
+    }
+
+    public bool ObjetivoCompletado(string id, int indice) =>
+        EstadoMision(id) == "completada" || Flag("mision-objetivo:" + id + ":" + indice);
+
+    public void CompletarObjetivo(string id, int indice)
+    {
+        if (!string.IsNullOrWhiteSpace(id) && indice >= 0)
+            PonerFlag("mision-objetivo:" + id + ":" + indice, true);
     }
 
     public MisionDef BuscarMision(string id)

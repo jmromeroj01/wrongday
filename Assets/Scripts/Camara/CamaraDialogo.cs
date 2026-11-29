@@ -114,8 +114,13 @@ public class CamaraDialogo : MonoBehaviour
 
     void Update()
     {
-        if (jugador != null && (jugador.MovilEnUso || jugador.EnInteraccionMascara))
+        if (InterfazBloqueada())
+        {
+            puedeInteractuar = false;
+            animAviso = 0f;
+            temporizadorBusqueda = 0f;
             return;
+        }
 
         Keyboard kb = Keyboard.current;
 
@@ -175,6 +180,9 @@ public class CamaraDialogo : MonoBehaviour
         animAviso = Mathf.MoveTowards(animAviso, objetivo, velocidadAparicion * Time.unscaledDeltaTime);
     }
 
+    bool InterfazBloqueada() => TransicionEscena.EnCurso || PausaJuego.Activa
+        || (jugador != null && (jugador.MovilEnUso || jugador.InventarioEnUso || jugador.EnInteraccionMascara));
+
     // ---------- AVISO EN PANTALLA ----------
     void OnGUI()
     {
@@ -187,7 +195,8 @@ public class CamaraDialogo : MonoBehaviour
             GUI.color = Color.white;
         }
 
-        if (animAviso <= 0.001f)
+        if (animAviso <= 0.001f || !PuedeInteractuar || InterfazBloqueada()
+            || Cursor.lockState != CursorLockMode.Locked)
         {
             return;
         }
@@ -452,7 +461,19 @@ public class CamaraDialogo : MonoBehaviour
 
         for (int i = 0; i < npcs.Length; i++)
         {
-            float distancia = Vector3.Distance(transform.position, npcs[i].transform.position);
+            GameObject candidato = npcs[i];
+            if (!candidato.TryGetComponent(out NpcDialogo dialogo) || !dialogo.isActiveAndEnabled || !dialogo.TieneDialogo)
+                continue;
+
+            float distancia = Vector3.Distance(transform.position, candidato.transform.position);
+            Vector3 punto = candidato.transform.position + Vector3.up * alturaPecho;
+            if (candidato.TryGetComponent(out Collider cuerpo)) punto = cuerpo.bounds.center;
+            Vector3 direccion = punto - camara.position;
+            if (Vector3.Dot(camara.forward, direccion.normalized) < .7f) continue;
+            if (Physics.Linecast(camara.position, punto, out RaycastHit impacto, Physics.DefaultRaycastLayers,
+                    QueryTriggerInteraction.Ignore)
+                && !impacto.transform.IsChildOf(candidato.transform) && !impacto.transform.IsChildOf(transform))
+                continue;
 
             if (distancia <= mejorDistancia)
             {

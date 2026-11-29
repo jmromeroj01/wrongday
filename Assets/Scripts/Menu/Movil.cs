@@ -13,7 +13,7 @@ using UnityEngine.UI;
 //
 // Controles: A/D/W/S moverte, F abrir/enviar, Retroceso volver, M cerrar. También funciona con el ratón.
 [DefaultExecutionOrder(100)]
-public class Movil : MonoBehaviour
+public partial class Movil : MonoBehaviour
 {
     static Movil instancia;
 
@@ -56,17 +56,19 @@ public class Movil : MonoBehaviour
         if (panelMovil != null) panelMovil.SetActive(false);
         if (presentacion != null) presentacion.Cancelar();
         SoltarTeclado();
+        CerrarAplicacion();
     }
 
     void OnDisable() => ForzarCerrado();
 
-    enum Pantalla { Inicio, Chats, Chat, Contactos, Ajustes }
+    enum Pantalla { Inicio, Chats, Chat, Contactos, Ajustes, Aplicacion }
 
     PresentacionMovil presentacion;
     Canvas canvasTelefono;
     GameObject paginaContactos, paginaAjustes;
     Text horaInicio, textoBusqueda, textoTema;
     RectTransform inicioFisico, campoBusqueda, borrarContacto, cambiarTema;
+    RectTransform altaContacto;
     readonly RectTransform[] zonasContacto = new RectTransform[6];
     readonly Text[] nombresContacto = new Text[6];
     readonly AvatarUI[] fotosContacto = new AvatarUI[6];
@@ -98,6 +100,9 @@ public class Movil : MonoBehaviour
 
     [Header("Mensajes")]
     public string mensajePreguntar = "¿Tienes algo que hacer?";
+    [SerializeField] string[] respuestasAlternativas;
+    int respuestaElegida;
+    RectTransform cambiarRespuesta;
     public float esperaMinima = 1f;                       // Lo que tarda el NPC en contestar (segundos)
     public float esperaMaxima = 3f;
     public float esperaEntreMensajes = 1.4f;              // Entre dos mensajes seguidos del mismo NPC
@@ -110,23 +115,23 @@ public class Movil : MonoBehaviour
     const float W = 1024f;
     const float H = 1536f;
 
-    const int AppsPorFila = 4;
+    const int AppsPorFila = 3;
     const int FilasVisibles = 6;
     const float AltoFila = 140f;
     const int MaxMensajes = 80;
 
     static readonly string[] nombresApp =
     {
-        "Mensajes", "Contactos", "Fotos", "Cámara",
-        "Calendario", "Reloj", "Tiempo", "Configuración",
-        "Llamadas", "Mensajes", "Fotos", "Correo"
+        "Mensajes", "Contactos", "Mapa",
+        "Misiones", "Notas", "Ajustes",
+        "Avisos", "Música", "Llamadas"
     };
 
     static readonly Rect[] zonasApp =
     {
-        new Rect(197f, 210f, 124f, 124f), new Rect(370f, 210f, 124f, 124f), new Rect(537f, 210f, 124f, 124f), new Rect(708f, 210f, 124f, 124f),
-        new Rect(197f, 408f, 124f, 124f), new Rect(370f, 408f, 124f, 124f), new Rect(537f, 408f, 124f, 124f), new Rect(708f, 408f, 124f, 124f),
-        new Rect(210f, 1274f, 120f, 120f), new Rect(370f, 1274f, 120f, 120f), new Rect(535f, 1274f, 120f, 120f), new Rect(697f, 1274f, 120f, 120f)
+        new(203, 348, 172, 138), new(426, 348, 172, 138), new(649, 348, 172, 138),
+        new(203, 613, 172, 138), new(426, 613, 172, 138), new(649, 613, 172, 138),
+        new(203, 878, 172, 138), new(426, 878, 172, 138), new(649, 878, 172, 138)
     };
 
     static readonly Rect zonaListaChats = new Rect(161f, 334f, 705f, 960f);      // Parte blanca de la pantalla de chats
@@ -299,6 +304,7 @@ public class Movil : MonoBehaviour
         if (presentacion == null) presentacion = gameObject.AddComponent<PresentacionMovil>();
         CrearInterfaz();
         CargarPartida();
+        CargarAplicaciones();
         abierto = false;                                   // Nunca se guarda ni se carga "abierto"
     }
 
@@ -779,7 +785,7 @@ public class Movil : MonoBehaviour
 
         Keyboard kb = Keyboard.current;
 
-        if (kb == null)
+        if (kb == null || TransicionEscena.EnCurso)
         {
             return;
         }
@@ -790,13 +796,14 @@ public class Movil : MonoBehaviour
             return;
         }
 
-        if (kb.escapeKey.wasPressedThisFrame || (!editandoBusqueda && kb[teclaMovil].wasPressedThisFrame))
+        if (kb.escapeKey.wasPressedThisFrame || (!editandoBusqueda && textoAplicacion == null && kb[teclaMovil].wasPressedThisFrame))
         {
             Cerrar();
             return;
         }
 
         if (!presentacion.Interactivo) return;
+        if (pantalla == Pantalla.Aplicacion && kb.backspaceKey.wasPressedThisFrame && textoAplicacion == null) { VolverApp(); return; }
         if (editandoBusqueda && kb.enterKey.wasPressedThisFrame)
         {
             SoltarTeclado();
@@ -857,10 +864,12 @@ public class Movil : MonoBehaviour
         {
             canvasObj.transform.SetPositionAndRotation(presentacion.Pantalla.position, presentacion.Pantalla.rotation);
             if (pantalla == Pantalla.Inicio) ActualizarHora();
+            ActualizarAplicacion();
         }
         if (presentacion.Estado == PresentacionMovil.Fase.Cerrado)
         {
             abierto = false;
+            CerrarAplicacion();
             actual = null;
             SoltarTeclado();
         }
@@ -1024,6 +1033,7 @@ public class Movil : MonoBehaviour
             return false;
         }
 
+        if (pantalla == Pantalla.Aplicacion && PulsarAplicacion(p)) return true;
         if (Dentro(inicioFisico, p))
         {
             presentacion.Tocar();
@@ -1032,6 +1042,11 @@ public class Movil : MonoBehaviour
         }
         if (pantalla == Pantalla.Contactos)
         {
+            if (Dentro(altaContacto, p))
+            {
+                AbrirAplicacion(App.Alta);
+                return true;
+            }
             if (Dentro(campoBusqueda, p))
             {
                 if (!editandoBusqueda)
@@ -1106,6 +1121,12 @@ public class Movil : MonoBehaviour
                     VolverAChats();
                     return true;
                 }
+                if (Dentro(cambiarRespuesta, p) && respuestasAlternativas != null && respuestasAlternativas.Length > 0)
+                {
+                    respuestaElegida = (respuestaElegida + 1) % (respuestasAlternativas.Length + 1);
+                    RefrescarChat();
+                    return true;
+                }
                 if (Dentro(zonaEnviar, p))
                 {
                     if (!esperando)
@@ -1129,7 +1150,7 @@ public class Movil : MonoBehaviour
 
     bool PuedeAbrir()
     {
-        if (Time.timeScale <= 0f)
+        if (InventarioJugador.Ocupado || Time.timeScale <= 0f)
         {
             return false;                                  // Juego en pausa
         }
@@ -1169,16 +1190,23 @@ public class Movil : MonoBehaviour
 
     void Abrir()
     {
+        if (!InventarioJugador.ParaMovil()) return;
         if (!presentacion.Abrir(jugador)) return;
         abierto = true;
         actual = null;
         seleccion = Mathf.Clamp(seleccion, 0, Mathf.Max(0, contactos.Count - 1));
         canvasTelefono.worldCamera = presentacion.Camara;
-        IrA(Pantalla.Inicio);
+        AbrirAplicacion(App.Bloqueo);
+    }
+
+    internal void AbrirTrasGuardarEquipo()
+    {
+        if (!Abierto && PuedeAbrir()) Abrir();
     }
 
     void Cerrar()
     {
+        CerrarAplicacion();
         presentacion.SolicitarCierre();
         SoltarTeclado();
     }
@@ -1186,6 +1214,7 @@ public class Movil : MonoBehaviour
     // ---------- NAVEGAR ----------
     void IrA(Pantalla nueva)
     {
+        if (nueva != Pantalla.Aplicacion) CerrarAplicacion();
         pantalla = nueva;
 
         paginaInicio.SetActive(nueva == Pantalla.Inicio);
@@ -1193,7 +1222,8 @@ public class Movil : MonoBehaviour
         paginaChat.SetActive(nueva == Pantalla.Chat);
         paginaContactos.SetActive(nueva == Pantalla.Contactos);
         paginaAjustes.SetActive(nueva == Pantalla.Ajustes);
-        inicioFisico.gameObject.SetActive(nueva != Pantalla.Inicio);
+        paginaAplicacion.SetActive(nueva == Pantalla.Aplicacion);
+        inicioFisico.gameObject.SetActive(nueva != Pantalla.Inicio && nueva != Pantalla.Aplicacion);
         SoltarTeclado();
         if (nueva == Pantalla.Contactos)
         {
@@ -1209,8 +1239,7 @@ public class Movil : MonoBehaviour
         switch (nueva)
         {
             case Pantalla.Inicio:
-                s = imagenInicio;
-                color = new Color(0.05f, 0.12f, 0.35f);
+                color = Color.Lerp(new Color(.045f,.08f,.12f), tonosInicio[tema], tema == 0 ? .022f : .11f);
                 break;
             case Pantalla.Chats:
                 s = imagenChats;
@@ -1230,15 +1259,17 @@ public class Movil : MonoBehaviour
 
     void AbrirApp(int i)
     {
-        if (i == 0 || i == 9)
+        switch (i)
         {
-            IrA(Pantalla.Chats);
-        }
-        else
-        {
-            if (i == 1 || i == 8) IrA(Pantalla.Contactos);
-            else if (i == 7) IrA(Pantalla.Ajustes);
-            else MostrarToast(nombresApp[i] + " todavía no está disponible");
+            case 0: IrA(Pantalla.Chats); break;
+            case 1: IrA(Pantalla.Contactos); break;
+            case 2: AbrirAplicacion(App.Mapa); break;
+            case 3: AbrirAplicacion(App.Misiones); break;
+            case 4: AbrirAplicacion(App.Notas); break;
+            case 5: AbrirAplicacion(App.Ajustes); break;
+            case 6: AbrirAplicacion(App.Avisos); break;
+            case 7: AbrirAplicacion(App.Musica); break;
+            case 8: AbrirAplicacion(App.Llamadas); break;
         }
     }
 
@@ -1288,7 +1319,7 @@ public class Movil : MonoBehaviour
             return;
         }
 
-        contacto.mensajes.Add(new Mensaje(true, mensajePreguntar));
+        contacto.mensajes.Add(new Mensaje(true, RespuestaActual()));
         MoverArriba(contacto);
         MarcarCambio();
 
@@ -1436,7 +1467,7 @@ public class Movil : MonoBehaviour
     {
         if (sonidoNotificacion != null && audioFuente != null)
         {
-            audioFuente.PlayOneShot(sonidoNotificacion, volumenNotificacion);
+            if (datosApps.sonidos) audioFuente.PlayOneShot(sonidoNotificacion, volumenNotificacion * datosApps.volumen);
         }
     }
 
@@ -1447,6 +1478,7 @@ public class Movil : MonoBehaviour
             return;
         }
 
+        if (!datosApps.notificaciones) return;
         avisoMostrado = true;
         GestorDialogo.Instancia.Aviso("Te ha llegado un mensaje. Pulsa " + teclaMovil + " para abrir el móvil");
     }
@@ -1553,7 +1585,7 @@ public class Movil : MonoBehaviour
         }
         else
         {
-            barraTxt.text = mensajePreguntar;
+            barraTxt.text = RespuestaActual();
             barraTxt.color = new Color(0.25f, 0.30f, 0.34f);
         }
 
@@ -1588,6 +1620,9 @@ public class Movil : MonoBehaviour
         contenidoChat.sizeDelta = new Vector2(0f, alturaContenido);
         MoverScroll(0f);                                   // Recoloca y respeta los límites
     }
+
+    string RespuestaActual() => respuestaElegida > 0 && respuestasAlternativas != null
+        && respuestaElegida <= respuestasAlternativas.Length ? respuestasAlternativas[respuestaElegida - 1] : mensajePreguntar;
 
     // Una burbuja de WhatsApp: verde y a la derecha si es tuya, blanca y a la izquierda si es del NPC
     void CrearBurbuja(Transform padre, Mensaje m, float y, out float alto)
@@ -1740,6 +1775,7 @@ public class Movil : MonoBehaviour
         maxBurbuja = anchoVista * 0.80f;
 
         canvasObj = new GameObject("Pantalla del teléfono", typeof(RectTransform), typeof(Canvas), typeof(RectMask2D));
+        canvasObj.layer = 2;
         canvasObj.transform.SetParent(transform, false);
         canvasTelefono = canvasObj.GetComponent<Canvas>();
         canvasTelefono.renderMode = RenderMode.WorldSpace;
@@ -1749,6 +1785,7 @@ public class Movil : MonoBehaviour
         ventana.localScale = new Vector3(0.075f / ventana.sizeDelta.x, 0.145f / ventana.sizeDelta.y, 0.0001f);
 
         GameObject marcoObj = new GameObject("Interfaz", typeof(RectTransform));
+        marcoObj.layer = canvasObj.layer;
         marcoObj.transform.SetParent(canvasObj.transform, false);
         RectTransform marco = marcoObj.GetComponent<RectTransform>();
         marco.anchorMin = marco.anchorMax = marco.pivot = new Vector2(0.5f, 0.5f);
@@ -1769,6 +1806,8 @@ public class Movil : MonoBehaviour
         paginaContactos = Zona(marco, "Contactos", new Rect(0, 0, W, H)).gameObject;
         paginaAjustes = Zona(marco, "Ajustes", new Rect(0, 0, W, H)).gameObject;
         ConstruirOpciones();
+        paginaAplicacion = Zona(marco, "Aplicaciones", new Rect(0, 0, W, H)).gameObject;
+        paginaAplicacion.SetActive(false);
         inicioFisico = CrearImagen("Inicio", marco, new Rect(380, 1410, 264, 44), new Color(0.07f, 0.11f, 0.18f)).rectTransform;
         NuevoTexto("Inicio", inicioFisico, new Rect(0, 0, W, H), 30, TextAnchor.MiddleCenter, Color.white, true).text = "Inicio";
         paginaContactos.SetActive(false);
@@ -1796,8 +1835,8 @@ public class Movil : MonoBehaviour
         }
         borrarContacto = CrearImagen("Eliminar", lista, new Rect(190, 1180, 645, 92), new Color(0.38f, 0.16f, 0.2f)).rectTransform;
         NuevoTexto("Eliminar", borrarContacto, new Rect(0, 0, W, H), 35, TextAnchor.MiddleCenter, Color.white, true);
-        NuevoTexto("Ayuda", lista, new Rect(190, 1288, 645, 90), 29, TextAnchor.MiddleLeft, Color.white, false).text =
-            "Busca por nombre o número.\nConsigue nuevos contactos al hablar con los NPC.";
+        altaContacto = CrearImagen("Añadir contacto", lista, new Rect(190, 1290, 645, 93), new Color(.16f,.25f,.35f)).rectTransform;
+        NuevoTexto("Añadir", altaContacto, new Rect(0, 0, W, H), 35, TextAnchor.MiddleCenter, Color.white, true).text = "+ Añadir contacto";
 
         Transform ajustes = paginaAjustes.transform;
         NuevoTexto("Ajustes", ajustes, new Rect(190, 146, 645, 88), 60, TextAnchor.MiddleLeft, Color.white, true).text = "Ajustes";
@@ -1933,8 +1972,11 @@ public class Movil : MonoBehaviour
         horaInicio = NuevoTexto("Hora", pagina, new Rect(188, 98, 135, 60), 37, TextAnchor.MiddleLeft, Color.white, true);
         NuevoTexto("Cerrar", pagina, new Rect(190, 1120, 644, 56), 29, TextAnchor.MiddleCenter, Color.white, false)
             .text = teclaMovil + " / Esc · Guardar teléfono";
-        CrearImagen("Etiqueta Contactos", pagina, new Rect(360, 338, 148, 51), new Color(0.035f, 0.13f, 0.29f));
-        NuevoTexto("Contactos", pagina, new Rect(355, 337, 154, 50), 28, TextAnchor.MiddleCenter, Color.white, false).text = "Contactos";
+        NuevoTexto("Inicio", pagina, new Rect(198, 172, 620, 88), 68, TextAnchor.MiddleLeft, Color.white, true)
+            .text = "Inicio";
+        NuevoTexto("Estado", pagina, new Rect(620, 98, 194, 60), 30, TextAnchor.MiddleRight, Color.white, false)
+            .text = "▮▮▮   100%";
+        string[] signos = { "••", "C", "◇", "✓", "≡", "⚙", "!", "♪", "☎" };
         selApp = CrearImagen("Seleccion", pagina, zonasApp[0], new Color(1f, 1f, 1f, 0.28f));
         Redondear(selApp, 20f * k);
         selApp.gameObject.SetActive(false);                // Sin cuadrado gris sobre el icono
@@ -1943,12 +1985,19 @@ public class Movil : MonoBehaviour
         for (int i = 0; i < zonasApp.Length; i++)
         {
             Rect z = zonasApp[i];
-            float extra = i < 8 ? 55f : 8f;                // Los de arriba incluyen el nombre de la app
+            const float extra = 55f;
+            var baldosa = CrearImagen(nombresApp[i], pagina, new Rect(z.x - 8, z.y - 5, z.width + 16, z.height + 49),
+                new Color(.075f + (i % 3) * .025f, .17f, .24f, 1f));
+            Redondear(baldosa, 15f);
+            NuevoTexto("Icono", pagina, new Rect(z.x, z.y + 6, z.width, 88), 57, TextAnchor.MiddleCenter,
+                new Color(.92f,.78f,.52f), true).text = signos[i];
+            NuevoTexto("Nombre", pagina, new Rect(z.x - 8, z.y + 92, z.width + 16, 54), 27,
+                TextAnchor.MiddleCenter, Color.white, true).text = nombresApp[i];
             zonaApp[i] = Zona(pagina, "App" + i, new Rect(z.x - 10f, z.y - 5f, z.width + 20f, z.height + extra));
         }
 
         // Globito rojo con los mensajes sin leer (en el icono de arriba y en el del dock)
-        int[] conBadge = { 0, 9 };
+        int[] conBadge = { 0, 6 };
         for (int b = 0; b < conBadge.Length; b++)
         {
             Rect z = zonasApp[conBadge[b]];
@@ -2029,6 +2078,13 @@ public class Movil : MonoBehaviour
 
         zonaAtras = Zona(pagina, "ZonaAtras", zonaFlechaAtras);
         zonaEnviar = Zona(pagina, "ZonaEnviar", zonaBarraEnviar);
+        if (respuestasAlternativas != null && respuestasAlternativas.Length > 0)
+        {
+            var opciones = CrearImagen("Cambiar respuesta", pagina, new Rect(705, 1215, 141, 88), new Color(.12f,.35f,.28f));
+            cambiarRespuesta = opciones.rectTransform;
+            NuevoTexto("Etiqueta", opciones.transform, new Rect(0, 0, W, H), 24,
+                TextAnchor.MiddleCenter, Color.white, true).text = "Otra frase";
+        }
     }
 
     AvatarUI CrearAvatar(Transform padre, Rect r)
@@ -2083,6 +2139,7 @@ public class Movil : MonoBehaviour
     RectTransform Zona(Transform padre, string nombre, Rect r)
     {
         GameObject obj = new GameObject(nombre, typeof(RectTransform));
+        obj.layer = padre.gameObject.layer;
         obj.transform.SetParent(padre, false);
         RectTransform rt = obj.GetComponent<RectTransform>();
         Colocar(rt, r);
@@ -2092,6 +2149,7 @@ public class Movil : MonoBehaviour
     Image CrearImagen(string nombre, Transform padre, Rect r, Color color)
     {
         GameObject obj = new GameObject(nombre, typeof(RectTransform), typeof(Image));
+        obj.layer = padre.gameObject.layer;
         obj.transform.SetParent(padre, false);
 
         Image imagen = obj.GetComponent<Image>();
@@ -2113,6 +2171,7 @@ public class Movil : MonoBehaviour
     Text TextoLibre(string nombre, Transform padre, float tam, TextAnchor alineacion, Color color, bool negrita)
     {
         GameObject obj = new GameObject(nombre, typeof(RectTransform), typeof(Text));
+        obj.layer = padre.gameObject.layer;
         obj.transform.SetParent(padre, false);
 
         Text texto = obj.GetComponent<Text>();
