@@ -59,6 +59,7 @@ public partial class Progreso
         UnityEngine.SceneManagement.SceneManager.GetActiveScene().path != TransicionEscena.Partida));
 
     public DateTime FechaMundo => InicioMundo.AddMinutes((long)minutosMundo);
+    public float HoraSolar => (float)((InicioMundo.TimeOfDay.TotalMinutes + minutosMundo) % MinutosDia / 60.0);
     public long MinutoActual => (long)minutosMundo;
     public DateTime FechaLimite => new DateTime(InicioMundo.Year, InicioMundo.Month, 1).AddMonths(1);
     public int DiasRestantes => Math.Max(0, (int)Math.Ceiling((FechaLimite - FechaMundo).TotalDays));
