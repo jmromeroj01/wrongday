@@ -16,9 +16,14 @@ public sealed class AmbientacionMapa : MonoBehaviour
         SceneManager.sceneLoaded += Entrar;
     }
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    static void EscenaInicial() => Entrar(SceneManager.GetActiveScene(), LoadSceneMode.Single);
+
     static void Entrar(Scene escena, LoadSceneMode modo)
     {
         if (escena.path != Mapa) return;
+        foreach (var objeto in escena.GetRootGameObjects())
+            if (objeto.TryGetComponent<AmbientacionMapa>(out _)) return;
         var raiz = new GameObject("AmbientacionMapa");
         SceneManager.MoveGameObjectToScene(raiz, escena);
         raiz.AddComponent<AmbientacionMapa>().zonas = Resources.LoadAll<ZonaAmbientada>(Carpeta);

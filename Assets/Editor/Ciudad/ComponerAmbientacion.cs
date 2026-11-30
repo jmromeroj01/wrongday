@@ -21,7 +21,7 @@ public sealed class ComponerAmbientacion
         new(-108,76), new(-172,76), new(328,79), new(412,-66), new(232,216), new(82,8),
         new(66,25), new(92,66), new(333,45), new(331,88)
     };
-    enum Tipo { Hierba, Espiga, Flor, FlorClara, Mata, Guijarros, Roca, Arbol, Banco, Papelera, Maceta }
+    enum Tipo { Hierba, Espiga, Flor, FlorClara, Mata, Guijarros, Roca, Arbol, Banco, Papelera, Maceta, Losa }
     sealed class Pieza
     {
         public Mesh malla;
@@ -84,6 +84,8 @@ public sealed class ComponerAmbientacion
         {
             case Zona.Casa:
                 // Dos borduras interrumpidas alrededor del acceso y un jardín de sombra al fondo.
+                BuscarHueco(Tipo.Maceta,new(194,255),.7f,0,2,out _);
+                Sendero(new(187,292),new(199,302),10);
                 Bordura(new(183,254),new(197,254),13,1.25f);
                 Bordura(new(207,254),new(217,254),9,.85f);
                 Bordura(new(183,262),new(183,294),19,1.25f);
@@ -106,28 +108,30 @@ public sealed class ComponerAmbientacion
                 foreach (float x in new[]{60f,180f})
                 {
                     // El eje de bancos en Z=140 queda abierto como paseo.
+                    Descanso(new(x-9,150),180);
+                    BuscarHueco(Tipo.Arbol,new(x+11,150),3.4f,35,5,out _);
+                    Sendero(new(x-12,148),new(x+9,151),17);
                     Bordura(new(x-15,132),new(x+15,132),21,1.65f);
                     Bordura(new(x-15,149),new(x+15,149),20,2);
                     Macizo(new(x-8,153),4,45);
                     Macizo(new(x+10,128),3.8f,38);
-                    Colocar(Tipo.Arbol,new(x+11,150),3.4f,35);
-                    Descanso(new(x-9,151),180);
                 }
                 AlrededorDeArboles(new Rect(-30,117,246,76),80);
                 break;
             case Zona.Centro:
+                Descanso(new(-132,61),90);
+                BuscarHueco(Tipo.Maceta,new(-133,55),.85f,0,5,out _);
                 AlrededorDeArboles(new Rect(-156,-18,275,132),48);
                 Bordura(new(-132,49),new(-132,70),12,1);
-                Descanso(new(-132,61),90);
                 break;
             case Zona.Comercios:
+                MobiliarioComercial();
                 foreach (float x in new[]{255f,305f})
                 {
                     Bordura(new(x-2,97),new(x-2,108),10,.95f);
                     Macizo(new(x+2,106),2,16);
                 }
                 // Los flancos del supermercado miran hacia el aparcamiento.
-                MobiliarioComercial();
                 AlrededorDeArboles(new Rect(230,83,89,38),30);
                 break;
             case Zona.Industria:
@@ -197,16 +201,39 @@ public sealed class ComponerAmbientacion
     }
     void Descanso(Vector2 punto,float giro)
     {
-        if(!Colocar(Tipo.Banco,punto,.87f,giro)) return;
+        if(!BuscarHueco(Tipo.Banco,punto,.87f,giro,6,out var asiento)) return;
         Vector2 lado=XZ(Quaternion.Euler(0,giro,0)*Vector3.right);
-        Colocar(Tipo.Papelera,punto+lado*2.1f,.8f,giro);
-        Macizo(punto-lado*2,1.1f,12);
+        BuscarHueco(Tipo.Papelera,asiento+lado*2.1f,.8f,giro,1.5f,out _);
+        Macizo(asiento-lado*2,1.1f,12);
+    }
+    bool BuscarHueco(Tipo tipo,Vector2 centro,float alto,float giro,float alcance,out Vector2 punto)
+    {
+        punto=centro;
+        if(Colocar(tipo,punto,alto,giro)) return true;
+        for(float radio=.75f;radio<=alcance;radio+=.75f)
+            for(int lado=0;lado<12;lado++)
+            {
+                float angulo=lado*Mathf.PI/6;
+                punto=centro+new Vector2(Mathf.Cos(angulo),Mathf.Sin(angulo))*radio;
+                if(Colocar(tipo,punto,alto,giro)) return true;
+            }
+        return false;
+    }
+    void Sendero(Vector2 inicio,Vector2 fin,int pasos)
+    {
+        Vector2 lado=Vector2.Perpendicular((fin-inicio).normalized);
+        for(int i=0;i<pasos;i++)
+        {
+            float t=(float)i/(pasos-1);
+            Vector2 p=Vector2.Lerp(inicio,fin,t)+lado*(Mathf.Sin(t*Mathf.PI)*.9f+(i%2-.5f)*.2f);
+            Colocar(Tipo.Losa,p,.075f,Rango(-30,30));
+        }
     }
     void MobiliarioComercial()
     {
         foreach(float x in new[]{250f,311f})
         {
-            Colocar(Tipo.Maceta,new(x,94),.95f,0);
+            BuscarHueco(Tipo.Maceta,new(x,94),.95f,0,5,out _);
             Descanso(new(x,101),x<280 ? 90 : 270);
         }
     }
@@ -256,7 +283,13 @@ public sealed class ComponerAmbientacion
     {
         Modelo modelo=ObtenerModelo(tipo);
         float escala=alto/Mathf.Max(.01f,modelo.caja.size.y);
-        float radio=Mathf.Max(modelo.caja.extents.x,modelo.caja.extents.z)*escala;
+        Vector3 tamano=Vector3.one*escala;
+        if(tipo==Tipo.Losa)
+        {
+            tamano.x=.78f/modelo.caja.size.x;
+            tamano.z=.59f/modelo.caja.size.z;
+        }
+        float radio=Mathf.Max(modelo.caja.extents.x*tamano.x,modelo.caja.extents.z*tamano.z);
         if(Reservado(punto,radio) || !Apoyo(punto,out float y) || !Libre(punto,radio,y,alto)) return false;
         if(radio>.45f)
             foreach(var lado in new[]{Vector2.right,Vector2.left,Vector2.up,Vector2.down})
@@ -266,7 +299,7 @@ public sealed class ComponerAmbientacion
         lista.Add((punto,radio));
         var baseModelo=new Vector3(modelo.caja.center.x,modelo.caja.min.y,modelo.caja.center.z);
         var pose=Matrix4x4.TRS(new Vector3(punto.x,y-(tipo==Tipo.Roca?.09f:0),punto.y),
-            Quaternion.Euler(0,giro,0),Vector3.one*escala)*Matrix4x4.Translate(-baseModelo);
+            Quaternion.Euler(0,giro,0),tamano)*Matrix4x4.Translate(-baseModelo);
         foreach(var pieza in modelo.piezas)
         {
             var clave=(Mathf.FloorToInt(punto.x/32),Mathf.FloorToInt(punto.y/32),pieza.malla,pieza.submalla,pieza.material);
@@ -293,13 +326,14 @@ public sealed class ComponerAmbientacion
     {
         if(modelos.TryGetValue(tipo,out Modelo modelo)) return modelo;
         (string ruta,string textura, Color tinte) = tipo switch {
-            Tipo.Hierba => ("Grass01A","Grass01",new Color(.76f,.86f,.68f)),
-            Tipo.Espiga => ("Grass01B","Grass01",new Color(.95f,.89f,.62f)),
-            Tipo.Flor => ("Flowers01A","Flower01",Color.white),
-            Tipo.FlorClara => ("Flower01B","Flower01",new Color(1,.78f,.89f)),
-            Tipo.Mata => ("Bush01","Bush01",new Color(.82f,.92f,.73f)),
+            Tipo.Hierba => ("Grass01A","Grass01",new Color(.37f,.52f,.18f)),
+            Tipo.Espiga => ("Grass01B","Grass01",new Color(.48f,.54f,.21f)),
+            Tipo.Flor => ("Flowers01A","Flower01",new Color(.35f,.49f,.20f)),
+            Tipo.FlorClara => ("Flower01B","Flower01",new Color(.35f,.49f,.20f)),
+            Tipo.Mata => ("Bush01","Bush01",new Color(.28f,.45f,.19f)),
             Tipo.Guijarros => ("Pebbles01","Rock01",new Color(.81f,.85f,.84f)),
             Tipo.Roca => ("Rock02","Rock01",Color.white),
+            Tipo.Losa => ("Natures/Natures_Rock_small",null,Color.white),
             Tipo.Arbol => ("Natures/Natures_Cube Tree",null,Color.white),
             Tipo.Banco => ("Props/Props_Bench_2",null,Color.white),
             Tipo.Papelera => ("Props/Props_Dustbin",null,Color.white),
@@ -334,28 +368,32 @@ public sealed class ComponerAmbientacion
     {
         string ruta=Materiales+"/"+(textura!=null?tipo.ToString():original.name)+".mat";
         var mat=AssetDatabase.LoadAssetAtPath<Material>(ruta);
-        if(mat) return mat;
+        bool follaje=textura!=null && textura!="Rock01";
+        var shader=textura==null?original.shader:Shader.Find(follaje?"Wrongday/Follaje urbano":"Universal Render Pipeline/Lit");
+        if(!shader) throw new InvalidOperationException("Falta el shader para "+tipo);
+        if(mat && mat.shader==shader) return mat;
+        bool nuevo=!mat;
         if(textura==null) mat=new Material(original);
         else
         {
-            mat=new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            if(nuevo) mat=new Material(shader);
+            else mat.shader=shader;
             var albedo=AssetDatabase.LoadAssetAtPath<Texture2D>(Montana+"Textures/Colored/"+textura+"_ALB.png");
             if(!albedo) throw new InvalidOperationException("Falta la textura "+textura);
             mat.SetTexture("_BaseMap",albedo);
             mat.SetColor("_BaseColor",tinte);
-            mat.SetFloat("_Smoothness",.12f);
-            if(textura!="Rock01")
+            if(follaje)
             {
-                mat.SetFloat("_Cull",0);
-                mat.SetFloat("_AlphaClip",1);
-                mat.SetFloat("_Cutoff",.4f);
-                mat.EnableKeyword("_ALPHATEST_ON");
-                mat.SetOverrideTag("RenderType","TransparentCutout");
-                mat.renderQueue=(int)RenderQueue.AlphaTest;
+                mat.SetColor("_Punta",Color.Lerp(tinte,new Color(.86f,.83f,.44f),.43f));
+                mat.SetFloat("_EsFlor",textura=="Flower01"?1:0);
+                mat.SetColor("_Petalo",tipo==Tipo.Flor?new Color(.98f,.77f,.48f):new Color(.87f,.72f,.96f));
+                mat.SetFloat("_Viento",tipo==Tipo.Mata?.009f:.019f);
             }
+            else mat.SetFloat("_Smoothness",.12f);
         }
         mat.enableInstancing=true;
-        AssetDatabase.CreateAsset(mat,ruta);
+        if(nuevo) AssetDatabase.CreateAsset(mat,ruta);
+        else { EditorUtility.SetDirty(mat); AssetDatabase.SaveAssetIfDirty(mat); }
         return mat;
     }
     void Guardar()
