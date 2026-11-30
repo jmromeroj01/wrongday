@@ -43,6 +43,21 @@ public sealed class InventarioJugador : MonoBehaviour
         Progreso.Instancia.Guardar();
         return objeto.nombre + " · comprado";
     }
+#if UNITY_EDITOR
+    public static bool PrepararEquipoPruebaBanco()
+    {
+        if (instancia == null) return false;
+        var pistola = instancia.catalogo["m1911_oscura"];
+        var mascara = instancia.catalogo["mascara_oso"];
+        bool faltaPistola = !TieneCategoria(CategoriaObjeto.Armas);
+        bool faltaMascara = !TieneCategoria(CategoriaObjeto.Mascaras);
+        int huecos = instancia.datos.espacios.GetRange(0, Capacidad).FindAll(e => e.cantidad == 0).Count;
+        if (huecos < (faltaPistola ? 1 : 0) + (faltaMascara ? 1 : 0)) return false;
+        if (faltaPistola) instancia.Añadir(pistola, 1);
+        if (faltaMascara) instancia.Añadir(mascara, 1);
+        return true;
+    }
+#endif
     public static bool ParaMovil() => instancia == null || instancia.GuardarAntesDeMovil();
 
     readonly Dictionary<string, ObjetoInventario> catalogo = new();
@@ -282,7 +297,7 @@ public sealed class InventarioJugador : MonoBehaviour
         jugador.BloquearParaInventario(true);
     }
 
-    bool PuedeUsar() => jugador.enabled && !PausaJuego.Activa && !jugador.MovilEnUso && !jugador.EnInteraccionMascara
+    bool PuedeUsar() => jugador.enabled && !jugador.EnEscenaDirigida && !PausaJuego.Activa && !jugador.MovilEnUso && !jugador.EnInteraccionMascara
         && !GestorDialogo.Instancia.Activo && Cursor.lockState == CursorLockMode.Locked;
 
     RecogibleInventario Cercano()
@@ -511,7 +526,7 @@ public sealed class InventarioJugador : MonoBehaviour
         Vector3 orientacion = cuerpo.forward;
         bool arma = equipo != null && equipo.categoria == CategoriaObjeto.Armas;
         bool puedeDisparar=arma && !guardando && objetoEnMano.activeSelf && Cursor.lockState==CursorLockMode.Locked
-            && !PausaJuego.Activa && Mouse.current!=null && jugador.enabled;
+            && !PausaJuego.Activa && Mouse.current!=null && jugador.enabled && !jugador.EnEscenaDirigida;
         bool tiro=puedeDisparar && Mouse.current.leftButton.wasPressedThisFrame && Time.time>=siguienteTiro;
         if(tiro)
         {

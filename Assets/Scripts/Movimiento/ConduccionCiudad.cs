@@ -12,7 +12,7 @@ public sealed class ConduccionCiudad : MonoBehaviour
     static readonly Vector3[] Plazas =
     {
         new(65.8f,.08f,25f), new(92f,.08f,66.1f),
-        new(329.2f,.08f,26f), new(330.8f,.08f,88f)
+        new(332.6626f,.08f,44.99067f), new(330.8f,.08f,88f)
     };
 
     sealed class Coche
@@ -122,7 +122,7 @@ public sealed class ConduccionCiudad : MonoBehaviour
             return;
         }
         cerca = null;
-        if (PausaJuego.Activa || TransicionEscena.EnCurso || !jugador.enabled || jugador.MovilEnUso
+        if (PausaJuego.Activa || TransicionEscena.EnCurso || !jugador.enabled || jugador.EnEscenaDirigida || jugador.MovilEnUso
             || jugador.InventarioEnUso || jugador.EnInteraccionMascara || Cursor.lockState!=CursorLockMode.Locked)
             return;
         float mejor = 3.5f;

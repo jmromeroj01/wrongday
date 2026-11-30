@@ -182,7 +182,7 @@ public class CamaraDialogo : MonoBehaviour
     }
 
     bool InterfazBloqueada() => TransicionEscena.EnCurso || PausaJuego.Activa
-        || (jugador != null && (jugador.MovilEnUso || jugador.InventarioEnUso || jugador.EnInteraccionMascara));
+        || (jugador != null && (jugador.EnEscenaDirigida || jugador.MovilEnUso || jugador.InventarioEnUso || jugador.EnInteraccionMascara));
 
     // ---------- AVISO EN PANTALLA ----------
     void OnGUI()

@@ -38,6 +38,8 @@ public sealed class OperacionesCiudad : MonoBehaviour
     string estado, mensaje;
     float mensajeHasta, mantener, mostrarClaveHasta;
     MisionDef activa;
+    EscenaTerminal escenaTerminal;
+    string misionPuzzle;
 
     public void Inicializar(CamaraPrimeraPersona control,Transform vestíbulo)
     {
@@ -46,6 +48,7 @@ public sealed class OperacionesCiudad : MonoBehaviour
         ojos=control.cameraHolder.GetComponentInChildren<Camera>();
         cuerpo=control.GetComponent<CharacterController>();
         progreso=Progreso.Instancia;
+        escenaTerminal=gameObject.AddComponent<EscenaTerminal>();
         banco=vestíbulo.position;
         var shader=Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
         muro=new Material(shader){color=new Color(.43f,.46f,.47f)};
@@ -211,7 +214,7 @@ public sealed class OperacionesCiudad : MonoBehaviour
             if(!SistemaApagado(0,etapaGolpe))
                 camara.localRotation=Quaternion.Euler(24,(i%2==0?70:-70)+Mathf.Sin(Time.time*1.2f+i)*35,0);
         }
-        if(!enBanco || etapaGolpe!=1 || Time.time<avisoBancoHasta || IntroduccionCiudad.EnCinematica)
+        if(!enBanco || etapaGolpe!=1 || Time.time<avisoBancoHasta || IntroduccionCiudad.EnHistoriaDirigida)
         {
             exposicionCamaras=0;
             return;
@@ -250,7 +253,7 @@ public sealed class OperacionesCiudad : MonoBehaviour
 
     void PersonalBanco(bool dentro,bool atraco,Vector3 jugadorPunto)
     {
-        if(!dentro || IntroduccionCiudad.EnCinematica)
+        if(!dentro || IntroduccionCiudad.EnHistoriaDirigida)
         {
             if(alarmaInterior) SeguridadCiudad.ConfirmarAlarma();
             alarmaInterior=false;
@@ -421,6 +424,7 @@ public sealed class OperacionesCiudad : MonoBehaviour
     {
         if(jugador==null) return;
         if(activa!=null && progreso.EstadoMision(activa.id)!="activa") BuscarActiva();
+        if (puzzle && misionPuzzle != activa?.id) CerrarPuzzle();
         Vector3 posicion=jugador.transform.position;
         interiorFabrica=EnFabrica(posicion);
         int etapa=activa!=null ? Etapa(activa) : -1;
@@ -441,7 +445,7 @@ public sealed class OperacionesCiudad : MonoBehaviour
         if(kb==null || PausaJuego.Activa || TransicionEscena.EnCurso || IntroduccionCiudad.EnCinematica) return;
         if(puzzle)
         {
-            if(kb.escapeKey.wasPressedThisFrame) CerrarPuzzle();
+            if (kb.escapeKey.wasPressedThisFrame) CerrarPuzzle();
             return;
         }
         if(!jugador.enabled || jugador.MovilEnUso || jugador.InventarioEnUso || jugador.EnInteraccionMascara
@@ -514,7 +518,7 @@ public sealed class OperacionesCiudad : MonoBehaviour
         }
         else if(kb.eKey.wasPressedThisFrame)
         {
-            if(etapa==2) AbrirPuzzle();
+            if(etapa==2) PresentarTerminal(punto,golpe);
             else Completar(etapa);
         }
     }
@@ -591,8 +595,29 @@ public sealed class OperacionesCiudad : MonoBehaviour
         if(etapa!=4) RutaCiudad.Quitar();
     }
 
+    void PresentarTerminal(Vector3 punto, bool banco)
+    {
+        string id = activa.id;
+        string visto = "cinematica-terminal-" + id;
+        bool SigueActiva() => progreso.EstadoMision(id) == "activa"
+            && activa?.id == id && Etapa(activa) == 2;
+        void Continuar()
+        {
+            if (!SigueActiva()) return;
+            progreso.PonerFlag(visto, true);
+            AbrirPuzzle();
+        }
+
+        bool PuedeContinuar() => SigueActiva() && !alarmaInterior && !SeguridadCiudad.HayBusqueda;
+
+        if (progreso.Flag(visto) || !PuedeContinuar() ||
+            !escenaTerminal.Reproducir(jugador, ojos, punto, id, banco, PuedeContinuar, Continuar))
+            AbrirPuzzle();
+    }
+
     void AbrirPuzzle()
     {
+        misionPuzzle = activa.id;
         secuencia=0;
         foreach(char c in activa.id) secuencia=(secuencia*31+c) & 1023;
         etapaPuzzle=0;
@@ -605,6 +630,7 @@ public sealed class OperacionesCiudad : MonoBehaviour
     void CerrarPuzzle()
     {
         puzzle=false;
+        misionPuzzle = null;
         jugador.BloquearParaInventario(false);
         jugador.SetCursor(true);
     }
@@ -713,6 +739,24 @@ public sealed class OperacionesCiudad : MonoBehaviour
         if(GUILayout.Button("Planificar el gran golpe · 30.000 €",GUILayout.Height(35))) Aceptar(progreso.BuscarMision(GranGolpe));
     }
 
+#if UNITY_EDITOR
+    public static bool PrepararPruebaBanco()
+    {
+        if (actual == null || !InventarioJugador.PrepararEquipoPruebaBanco()) return false;
+        var progreso = actual.progreso;
+        var golpe = progreso.BuscarMision(GranGolpe);
+        if (golpe == null) return false;
+        progreso.PrepararProgresoPruebaBanco();
+        for (int i = 0; i < golpe.objetivos.Count; i++)
+            progreso.PonerFlag("mision-objetivo:" + GranGolpe + ":" + i, false);
+        for (int i = 0; i < Sistemas.Length; i++)
+            progreso.PonerFlag("golpe-sistema-apagado-" + i, false);
+        actual.Aceptar(golpe);
+        actual.Mover(actual.banco + new Vector3(0, 1.08f, -4.25f), 0);
+        return true;
+    }
+#endif
+
     void Aceptar(MisionDef m)
     {
         if(m==null) return;
@@ -773,5 +817,11 @@ public sealed class OperacionesCiudad : MonoBehaviour
         Destroy(alarmaBanco);
         Destroy(seguroBanco);
         foreach(var material in indicadorBanco) Destroy(material);
+    }
+
+    void OnDisable()
+    {
+        if (escenaTerminal != null) escenaTerminal.Cancelar();
+        if (puzzle && jugador != null) CerrarPuzzle();
     }
 }

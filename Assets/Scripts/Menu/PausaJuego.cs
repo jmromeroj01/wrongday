@@ -72,7 +72,7 @@ public sealed class PausaJuego : MonoBehaviour
         }
 
         // Cada interfaz conserva su propio Escape para cerrarse antes de que se pueda pausar.
-        if (jugador.MovilEnUso || jugador.InventarioEnUso || InventarioJugador.Ocupado
+        if (jugador.EnEscenaDirigida || jugador.MovilEnUso || jugador.InventarioEnUso || InventarioJugador.Ocupado
             || jugador.EnInteraccionMascara || (!jugador.enabled && !ConduccionCiudad.AlVolante) || GestorDialogo.Instancia.Activo
             || Time.timeScale <= 0f) return;
         Abrir();

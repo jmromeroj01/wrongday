@@ -7,7 +7,9 @@ public sealed class IntroduccionCiudad : MonoBehaviour
     const string Vista = "historia-introduccion-vista";
     public const string IntroVista = "wrongday-introduccion-vista";
     public const string ReiniciarAlJugar = "wrongday-historia-terminada";
-    public static bool EnCinematica { get; private set; }
+    static bool historiaEnCurso;
+    public static bool EnHistoriaDirigida => historiaEnCurso;
+    public static bool EnCinematica => historiaEnCurso || EscenaTerminal.EnCurso;
     const string Numero = "historia-numero-oculto";
     const string Primero = "Tenemos a tu familia. Está viva.";
     const string Segundo = "100.000 euros antes de que termine el mes. Te diremos dónde entregarlos.";
@@ -53,7 +55,7 @@ public sealed class IntroduccionCiudad : MonoBehaviour
         posicion=camara.transform.localPosition;
         rotacion=camara.transform.localRotation;
         fov=camara.fieldOfView;
-        activa=EnCinematica=true;
+        activa=historiaEnCurso=true;
         TocarMusica(false,false);
         jugador.enabled=false;
         jugador.SetCursor(true);
@@ -145,7 +147,7 @@ public sealed class IntroduccionCiudad : MonoBehaviour
         }
         while(mensajes<Avisos.Length) EntregarMensaje(false);
         Movil.Instancia.GuardarPartida();
-        activa=EnCinematica=false;
+        activa=historiaEnCurso=false;
         if(fuenteMusica!=null) fuenteMusica.Stop();
         camara.transform.SetLocalPositionAndRotation(posicion,rotacion);
         camara.fieldOfView=fov;
@@ -219,7 +221,7 @@ public sealed class IntroduccionCiudad : MonoBehaviour
 
     void Update()
     {
-        if(activa || finalActivo || acabada || (!jugador.enabled && !ConduccionCiudad.AlVolante)
+        if(EnCinematica || acabada || (!jugador.enabled && !ConduccionCiudad.AlVolante)
             || jugador.MovilEnUso || jugador.InventarioEnUso || jugador.EnInteraccionMascara
             || PausaJuego.Activa || TransicionEscena.EnCurso) return;
         var p=Progreso.Instancia;
@@ -231,7 +233,7 @@ public sealed class IntroduccionCiudad : MonoBehaviour
 
     IEnumerator Desenlace()
     {
-        acabada=finalActivo=EnCinematica=true;
+        acabada=finalActivo=historiaEnCurso=true;
         RutaCiudad.Quitar();
         SeguridadCiudad.RestaurarCalma();
         if(ConduccionCiudad.AlVolante)
@@ -266,7 +268,7 @@ public sealed class IntroduccionCiudad : MonoBehaviour
         }
         else
             while(TransicionEscena.EnCurso) yield return null;
-        finalActivo=EnCinematica=false;
+        finalActivo=historiaEnCurso=false;
     }
 
     void LateUpdate()
@@ -318,7 +320,7 @@ public sealed class IntroduccionCiudad : MonoBehaviour
 
     void OnDestroy()
     {
-        if(activa || finalActivo) EnCinematica=false;
+        if(activa || finalActivo) historiaEnCurso=false;
         if(musica!=null) Destroy(musica);
         secuenciaFinal?.Dispose();
         Destroy(marcoEntrada);

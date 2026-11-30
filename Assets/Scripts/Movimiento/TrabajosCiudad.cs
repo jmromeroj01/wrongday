@@ -101,7 +101,7 @@ public sealed class TrabajosCiudad : MonoBehaviour
         cerca=false;
         if(trabajo==null || objeto==null || ojos==null) return;
         var kb=Keyboard.current;
-        bool puede=kb!=null && jugador.enabled && !jugador.MovilEnUso && !jugador.InventarioEnUso
+        bool puede=kb!=null && jugador.enabled && !jugador.EnEscenaDirigida && !jugador.MovilEnUso && !jugador.InventarioEnUso
             && !jugador.EnInteraccionMascara && !TransicionEscena.EnCurso && !PausaJuego.Activa;
         if(carga!=null) carga.gameObject.SetActive(puede);
         if(!puede) { avance=0; return; }

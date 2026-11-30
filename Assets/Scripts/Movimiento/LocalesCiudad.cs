@@ -262,7 +262,7 @@ public sealed class LocalesCiudad : MonoBehaviour
             return;
         }
         cerca = -1;
-        if (!jugador.enabled || jugador.MovilEnUso || jugador.InventarioEnUso || jugador.EnInteraccionMascara
+        if (!jugador.enabled || jugador.EnEscenaDirigida || jugador.MovilEnUso || jugador.InventarioEnUso || jugador.EnInteraccionMascara
             || PausaJuego.Activa || TransicionEscena.EnCurso || Cursor.lockState != CursorLockMode.Locked) return;
         if (dentro < 0)
         {

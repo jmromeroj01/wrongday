@@ -39,8 +39,24 @@ public partial class Progreso
     static string SeñalDesenlace(string final) =>
         System.IO.Path.Combine(System.IO.Path.GetTempPath(), "wrongday-prueba-final-"+final);
 #endif
-    public bool PuedeEscribirPartida => guardandoNoche || (!jornadaEnCiudad &&
-        UnityEngine.SceneManagement.SceneManager.GetActiveScene().path != TransicionEscena.Partida);
+#if UNITY_EDITOR
+    public const string PruebaBancoPendiente = "WrongDay.PruebaBancoPendiente";
+    public const string PruebaBancoActiva = "WrongDay.PruebaBancoActiva";
+
+    public void PrepararProgresoPruebaBanco()
+    {
+        foreach (var mision in Catalogo)
+            if (mision.tipoOperacion == "fabrica") misiones[mision.id] = "completada";
+        minutosMundo = (FechaMundo.Date.AddHours(21) - InicioMundo).TotalMinutes;
+    }
+#endif
+
+    public bool PuedeEscribirPartida =>
+#if UNITY_EDITOR
+        !UnityEditor.SessionState.GetBool(PruebaBancoActiva, false) &&
+#endif
+        (guardandoNoche || (!jornadaEnCiudad &&
+        UnityEngine.SceneManagement.SceneManager.GetActiveScene().path != TransicionEscena.Partida));
 
     public DateTime FechaMundo => InicioMundo.AddMinutes((long)minutosMundo);
     public long MinutoActual => (long)minutosMundo;

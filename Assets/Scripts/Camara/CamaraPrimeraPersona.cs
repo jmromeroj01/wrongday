@@ -91,7 +91,15 @@ public class CamaraPrimeraPersona : MonoBehaviour
     public bool EnInteraccionMascara => ponerMascara != null && ponerMascara.EnCurso;
     public bool MovilEnUso { get; private set; }
     public bool InventarioEnUso { get; private set; }
-    public bool PuedeUsarMovil => controller != null && controller.isGrounded && !crouching
+    public bool EnEscenaDirigida { get; private set; }
+
+    public void FijarEscenaDirigida(bool activa)
+    {
+        RestaurarCamaraMascara();
+        RestaurarPosicionCabeza();
+        EnEscenaDirigida = activa;
+    }
+    public bool PuedeUsarMovil => !EnEscenaDirigida && controller != null && controller.isGrounded && !crouching
         && !EnInteraccionMascara && animator != null && animator.layerCount > 0
         && animator.GetCurrentAnimatorStateInfo(0).IsName("Base Layer.Movimiento");
 
@@ -209,7 +217,7 @@ public class CamaraPrimeraPersona : MonoBehaviour
 
         // Un reflejo puede renderizar su cámara mientras se está dibujando la del jugador.
         renderizados.Push((camara, modeloPrimeraPersona.sharedMesh));
-        modeloPrimeraPersona.sharedMesh = camara == camaraConModeloOculto && !modeloVisibleEnCinematica
+        modeloPrimeraPersona.sharedMesh = camara == camaraConModeloOculto && !modeloVisibleEnCinematica && !EnEscenaDirigida
             ? mallaSinCabeza
             : mallaCompleta;
     }
@@ -244,7 +252,7 @@ public class CamaraPrimeraPersona : MonoBehaviour
     {
         RestaurarCamaraMascara();
         RestaurarPosicionCabeza();
-        if (PausaJuego.Activa || TransicionEscena.EnCurso) return;
+        if (EnEscenaDirigida || PausaJuego.Activa || TransicionEscena.EnCurso) return;
         if (MovilEnUso || InventarioEnUso)
         {
             yVelocity = controller.isGrounded ? -2f : yVelocity + gravity * Time.deltaTime;
@@ -494,6 +502,7 @@ public class CamaraPrimeraPersona : MonoBehaviour
     
     void LateUpdate()
     {
+        if (EnEscenaDirigida) return;
         AplicarCamaraMascara();
         if (headBone == null) return;
 
