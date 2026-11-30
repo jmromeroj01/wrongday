@@ -23,6 +23,9 @@ public class PonerMascara : MonoBehaviour
     public float Avance { get; private set; }
     public Vector3 PuntoAccion => mascara != null ? mascara.position : transform.position;
     public bool Guardada { get; private set; }
+    public bool Comprada { get; private set; }
+    public event System.Action<bool> AlColocarComprada;
+    Transform referenciaOriginal;
 
     const float Contacto = 0.33f;
     const float Despegue = 0.39f;
@@ -48,6 +51,12 @@ public class PonerMascara : MonoBehaviour
 
     void Awake()
     {
+        referenciaOriginal=mascara;
+        PrepararModelo();
+    }
+
+    void PrepararModelo()
+    {
         if (mascara == null) return;
         escalaSuelo = mascara.localScale;
         capaOriginal = mascara.gameObject.layer;
@@ -55,6 +64,27 @@ public class PonerMascara : MonoBehaviour
         colisionesOriginales = new bool[colisiones.Length];
         for (int i = 0; i < colisiones.Length; i++)
             colisionesOriginales[i] = colisiones[i].enabled;
+    }
+
+    public bool UsarComprada(Transform modelo,bool puesta)
+    {
+        if(modelo==null || EnCurso || jugador.mascaraPuesta) return false;
+        if(Comprada && mascara!=null) Destroy(mascara.gameObject);
+        else if(referenciaOriginal!=null) referenciaOriginal.gameObject.SetActive(false);
+        mascara=modelo;
+        Comprada=true;
+        PrepararModelo();
+        Alojamiento();
+        OcultarEnBolsillo();
+        Guardada=!puesta;
+        if(puesta)
+        {
+            rotacionLocalEnCara=CalcularRotacionEnCara(jugador.transform);
+            mascara.gameObject.SetActive(true);
+            quitando=false;
+            Colocar();
+        }
+        return true;
     }
 
     void Start()
@@ -66,7 +96,7 @@ public class PonerMascara : MonoBehaviour
     }
 
     public bool IniciarCoger() => !Guardada && Comenzar(false, puntoCara);
-    public bool IniciarDejar(Transform zona) => Comenzar(true, zona);
+    public bool IniciarDejar(Transform zona) => !Comprada && Comenzar(true, zona);
 
     public bool AlternarInventario()
     {
@@ -350,7 +380,8 @@ public class PonerMascara : MonoBehaviour
             {
                 Guardada = true;
                 OcultarEnBolsillo();
-                Progreso.Instancia.PonerFlag(ClaveInventario, true);
+                if(Comprada) AlColocarComprada?.Invoke(false);
+                else Progreso.Instancia.PonerFlag(ClaveInventario, true);
                 Progreso.Instancia.Guardar();
                 return;
             }
@@ -368,9 +399,10 @@ public class PonerMascara : MonoBehaviour
         if (Guardada)
         {
             Guardada = false;
-            Progreso.Instancia.PonerFlag(ClaveInventario, false);
+            if(!Comprada) Progreso.Instancia.PonerFlag(ClaveInventario, false);
             Progreso.Instancia.Guardar();
         }
+        if(Comprada) AlColocarComprada?.Invoke(true);
     }
 
     void CambiarColisiones(bool activas)

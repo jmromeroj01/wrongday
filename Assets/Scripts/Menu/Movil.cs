@@ -59,6 +59,11 @@ public partial class Movil : MonoBehaviour
         CerrarAplicacion();
     }
 
+    public static void CerrarPorJornada()
+    {
+        if(instancia!=null) instancia.ForzarCerrado();
+    }
+
     void OnDisable() => ForzarCerrado();
 
     enum Pantalla { Inicio, Chats, Chat, Contactos, Ajustes, Aplicacion }
@@ -303,7 +308,7 @@ public partial class Movil : MonoBehaviour
         presentacion = GetComponent<PresentacionMovil>();
         if (presentacion == null) presentacion = gameObject.AddComponent<PresentacionMovil>();
         CrearInterfaz();
-        CargarPartida();
+        if(PlayerPrefs.GetInt(IntroduccionCiudad.ReiniciarAlJugar)!=1) CargarPartida();
         CargarAplicaciones();
         abierto = false;                                   // Nunca se guarda ni se carga "abierto"
     }
@@ -394,6 +399,7 @@ public partial class Movil : MonoBehaviour
 
     public void GuardarPartida()
     {
+        if (!Progreso.Instancia.PuedeEscribirPartida) return;
         sucio = false;
 
         DatosMovil datos = new DatosMovil();
@@ -469,6 +475,22 @@ public partial class Movil : MonoBehaviour
         {
             Debug.LogError("[Movil] No se pudo guardar el móvil: " + e.Message);
         }
+    }
+
+    public static void RecuperarJornada(bool desdeCero=false)
+    {
+        if(instancia==null) return;
+        instancia.contactos.Clear();
+        instancia.entregas.Clear();
+        instancia.conversacionesGuardadas.Clear();
+        instancia.sucio=false;
+        instancia.candidatos.Clear();
+        instancia.avisoMostrado=false;
+        if(!desdeCero) instancia.CargarPartida();
+        instancia.datosApps=new DatosApps();
+        if(!desdeCero && System.IO.File.Exists(RutaApps))
+            try { instancia.datosApps=JsonUtility.FromJson<DatosApps>(System.IO.File.ReadAllText(RutaApps)) ?? new DatosApps(); }
+            catch(System.IO.IOException e) { Debug.LogWarning("[Móvil] "+e.Message); }
     }
 
     void CargarPartida()
@@ -692,6 +714,21 @@ public partial class Movil : MonoBehaviour
         entregas.Add(e);
     }
 
+    public void RecibirMensajeHistoria(string id, string nombre, string texto)
+    {
+        Contacto contacto = BuscarContactoPorId(id);
+        if (contacto == null)
+        {
+            contacto = new Contacto { id=id,nombre=nombre };
+            contactos.Add(contacto);
+        }
+        if (contacto.mensajes.Exists(m=>!m.mio && m.texto==texto)) return;
+        contacto.mensajes.Add(new Mensaje(false,texto,Progreso.Instancia.FechaMundo.ToString("HH:mm")));
+        contacto.sinLeer++;
+        MoverArriba(contacto);
+        MarcarCambio();
+    }
+
     Contacto CrearContacto(NpcMovil npc)
     {
         Contacto nuevo = new Contacto();
@@ -877,9 +914,10 @@ public partial class Movil : MonoBehaviour
 
     void ActualizarHora()
     {
-        var ahora = System.DateTime.Now;
-        if (minutoMostrado == ahora.Minute) return;
-        minutoMostrado = ahora.Minute;
+        var ahora = Progreso.Instancia.FechaMundo;
+        int minuto = ahora.Hour * 60 + ahora.Minute;
+        if (minutoMostrado == minuto) return;
+        minutoMostrado = minuto;
         horaInicio.text = ahora.ToString("HH:mm");
     }
 
@@ -1007,6 +1045,7 @@ public partial class Movil : MonoBehaviour
     bool LeerRaton(Mouse raton)
     {
         Vector2 p = raton.position.ReadValue();
+        if (LeerArrastreMapa(raton,p)) return true;
 
         if (pantalla == Pantalla.Chat)
         {

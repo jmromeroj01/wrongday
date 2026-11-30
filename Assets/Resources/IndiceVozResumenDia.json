@@ -1,0 +1,354 @@
+{
+  "pistas": [
+    {
+      "id": "abril",
+      "inicio": 0,
+      "largo": 27656
+    },
+    {
+      "id": "agosto",
+      "inicio": 27656,
+      "largo": 29971
+    },
+    {
+      "id": "ciento",
+      "inicio": 57627,
+      "largo": 29861
+    },
+    {
+      "id": "de",
+      "inicio": 87488,
+      "largo": 24793
+    },
+    {
+      "id": "dia",
+      "inicio": 112281,
+      "largo": 25893
+    },
+    {
+      "id": "dias",
+      "inicio": 138174,
+      "largo": 27877
+    },
+    {
+      "id": "diciembre",
+      "inicio": 166051,
+      "largo": 31183
+    },
+    {
+      "id": "enero",
+      "inicio": 197234,
+      "largo": 27878
+    },
+    {
+      "id": "faltan",
+      "inicio": 225112,
+      "largo": 35704
+    },
+    {
+      "id": "febrero",
+      "inicio": 260816,
+      "largo": 29751
+    },
+    {
+      "id": "julio",
+      "inicio": 290567,
+      "largo": 28208
+    },
+    {
+      "id": "junio",
+      "inicio": 318775,
+      "largo": 28320
+    },
+    {
+      "id": "marzo",
+      "inicio": 347095,
+      "largo": 28539
+    },
+    {
+      "id": "mayo",
+      "inicio": 375634,
+      "largo": 27327
+    },
+    {
+      "id": "menos",
+      "inicio": 402961,
+      "largo": 28538
+    },
+    {
+      "id": "mil",
+      "inicio": 431499,
+      "largo": 25893
+    },
+    {
+      "id": "moneda",
+      "inicio": 457392,
+      "largo": 28759
+    },
+    {
+      "id": "n0",
+      "inicio": 486151,
+      "largo": 26997
+    },
+    {
+      "id": "n1",
+      "inicio": 513148,
+      "largo": 25233
+    },
+    {
+      "id": "n10",
+      "inicio": 538381,
+      "largo": 27657
+    },
+    {
+      "id": "n100",
+      "inicio": 566038,
+      "largo": 28318
+    },
+    {
+      "id": "n11",
+      "inicio": 594356,
+      "largo": 26444
+    },
+    {
+      "id": "n12",
+      "inicio": 620800,
+      "largo": 26884
+    },
+    {
+      "id": "n13",
+      "inicio": 647684,
+      "largo": 30412
+    },
+    {
+      "id": "n14",
+      "inicio": 678096,
+      "largo": 33388
+    },
+    {
+      "id": "n15",
+      "inicio": 711484,
+      "largo": 30744
+    },
+    {
+      "id": "n16",
+      "inicio": 742228,
+      "largo": 34157
+    },
+    {
+      "id": "n17",
+      "inicio": 776385,
+      "largo": 34486
+    },
+    {
+      "id": "n18",
+      "inicio": 810871,
+      "largo": 34049
+    },
+    {
+      "id": "n19",
+      "inicio": 844920,
+      "largo": 32944
+    },
+    {
+      "id": "n2",
+      "inicio": 877864,
+      "largo": 25895
+    },
+    {
+      "id": "n20",
+      "inicio": 903759,
+      "largo": 28868
+    },
+    {
+      "id": "n200",
+      "inicio": 932627,
+      "largo": 35149
+    },
+    {
+      "id": "n21",
+      "inicio": 967776,
+      "largo": 32838
+    },
+    {
+      "id": "n22",
+      "inicio": 1000614,
+      "largo": 33717
+    },
+    {
+      "id": "n23",
+      "inicio": 1034331,
+      "largo": 34601
+    },
+    {
+      "id": "n24",
+      "inicio": 1068932,
+      "largo": 35811
+    },
+    {
+      "id": "n25",
+      "inicio": 1104743,
+      "largo": 35923
+    },
+    {
+      "id": "n26",
+      "inicio": 1140666,
+      "largo": 34820
+    },
+    {
+      "id": "n27",
+      "inicio": 1175486,
+      "largo": 35149
+    },
+    {
+      "id": "n28",
+      "inicio": 1210635,
+      "largo": 34490
+    },
+    {
+      "id": "n29",
+      "inicio": 1245125,
+      "largo": 33717
+    },
+    {
+      "id": "n3",
+      "inicio": 1278842,
+      "largo": 26336
+    },
+    {
+      "id": "n30",
+      "inicio": 1305178,
+      "largo": 32065
+    },
+    {
+      "id": "n300",
+      "inicio": 1337243,
+      "largo": 38457
+    },
+    {
+      "id": "n4",
+      "inicio": 1375700,
+      "largo": 31624
+    },
+    {
+      "id": "n40",
+      "inicio": 1407324,
+      "largo": 33165
+    },
+    {
+      "id": "n400",
+      "inicio": 1440489,
+      "largo": 40772
+    },
+    {
+      "id": "n5",
+      "inicio": 1481261,
+      "largo": 29089
+    },
+    {
+      "id": "n50",
+      "inicio": 1510350,
+      "largo": 33276
+    },
+    {
+      "id": "n500",
+      "inicio": 1543626,
+      "largo": 36364
+    },
+    {
+      "id": "n6",
+      "inicio": 1579990,
+      "largo": 26884
+    },
+    {
+      "id": "n60",
+      "inicio": 1606874,
+      "largo": 32067
+    },
+    {
+      "id": "n600",
+      "inicio": 1638941,
+      "largo": 37023
+    },
+    {
+      "id": "n7",
+      "inicio": 1675964,
+      "largo": 27986
+    },
+    {
+      "id": "n70",
+      "inicio": 1703950,
+      "largo": 31624
+    },
+    {
+      "id": "n700",
+      "inicio": 1735574,
+      "largo": 37355
+    },
+    {
+      "id": "n8",
+      "inicio": 1772929,
+      "largo": 26445
+    },
+    {
+      "id": "n80",
+      "inicio": 1799374,
+      "largo": 30964
+    },
+    {
+      "id": "n800",
+      "inicio": 1830338,
+      "largo": 36584
+    },
+    {
+      "id": "n9",
+      "inicio": 1866922,
+      "largo": 27104
+    },
+    {
+      "id": "n90",
+      "inicio": 1894026,
+      "largo": 30522
+    },
+    {
+      "id": "n900",
+      "inicio": 1924548,
+      "largo": 36584
+    },
+    {
+      "id": "noviembre",
+      "inicio": 1961132,
+      "largo": 30852
+    },
+    {
+      "id": "objetivo",
+      "inicio": 1991984,
+      "largo": 41213
+    },
+    {
+      "id": "octubre",
+      "inicio": 2033197,
+      "largo": 30192
+    },
+    {
+      "id": "plazo",
+      "inicio": 2063389,
+      "largo": 33497
+    },
+    {
+      "id": "saldo",
+      "inicio": 2096886,
+      "largo": 32175
+    },
+    {
+      "id": "septiembre",
+      "inicio": 2129061,
+      "largo": 33167
+    },
+    {
+      "id": "y",
+      "inicio": 2162228,
+      "largo": 22698
+    }
+  ]
+}

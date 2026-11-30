@@ -29,6 +29,20 @@ public sealed class InventarioJugador : MonoBehaviour
     static string Ruta => Path.Combine(Application.persistentDataPath, "inventario.json");
     public static bool Ocupado => instancia != null && (instancia.abierto || instancia.gestoRecogida || instancia.guardando);
     public static bool TieneObjetoEnMano => instancia != null && instancia.objetoEnMano != null;
+    public static bool TieneCategoria(CategoriaObjeto categoria) => instancia != null &&
+        instancia.datos.espacios.Exists(e => e.cantidad > 0 && e.id != null
+            && instancia.catalogo.TryGetValue(e.id, out var objeto) && objeto.categoria == categoria);
+
+    public static string Comprar(ObjetoInventario objeto, int precio)
+    {
+        if (instancia == null || objeto == null) return "Producto no disponible";
+        if (instancia.Disponible(objeto) < 1) return "Inventario lleno";
+        if (!Progreso.Instancia.IntentarPagar(precio, "Compra: " + objeto.nombre))
+            return "Efectivo insuficiente";
+        instancia.Añadir(objeto, 1);
+        Progreso.Instancia.Guardar();
+        return objeto.nombre + " · comprado";
+    }
     public static bool ParaMovil() => instancia == null || instancia.GuardarAntesDeMovil();
 
     readonly Dictionary<string, ObjetoInventario> catalogo = new();
@@ -85,7 +99,7 @@ public sealed class InventarioJugador : MonoBehaviour
             prop.propPistola = true;
             catalogo.Add(prop.id, prop);
         }
-        if (File.Exists(Ruta))
+        if (PlayerPrefs.GetInt(IntroduccionCiudad.ReiniciarAlJugar)!=1 && File.Exists(Ruta))
             try { datos = JsonUtility.FromJson<Datos>(File.ReadAllText(Ruta)) ?? new Datos(); }
             catch (Exception e) { Debug.LogWarning("[Inventario] " + e.Message); }
         datos.estrenados ??= new List<string>();
@@ -157,6 +171,7 @@ public sealed class InventarioJugador : MonoBehaviour
 
     void Guardar()
     {
+        if (!Progreso.Instancia.PuedeEscribirPartida) return;
         try
         {
             string temporal = Ruta + ".tmp";
@@ -165,6 +180,18 @@ public sealed class InventarioJugador : MonoBehaviour
             else File.Move(temporal, Ruta);
         }
         catch (IOException e) { Debug.LogWarning("[Inventario] " + e.Message); }
+    }
+
+    public static void RecuperarJornada(bool desdeCero=false)
+    {
+        if(instancia==null) return;
+        var inventario=instancia;
+        inventario.datos=new Datos();
+        if(!desdeCero && File.Exists(Ruta))
+            try { inventario.datos=JsonUtility.FromJson<Datos>(File.ReadAllText(Ruta)) ?? new Datos(); }
+            catch(Exception e) { Debug.LogWarning("[Inventario] "+e.Message); }
+        inventario.datos.estrenados ??= new List<string>();
+        while(inventario.datos.espacios.Count<Capacidad) inventario.datos.espacios.Add(new Espacio());
     }
 
     int Disponible(ObjetoInventario objeto)
@@ -313,11 +340,46 @@ public sealed class InventarioJugador : MonoBehaviour
     bool Equipar(ObjetoInventario objeto)
     {
         if (objeto == null || !objeto.equipable || objeto.propPistola || mano == null) return false;
+        if(jugador.mascaraPuesta && (objeto.categoria==CategoriaObjeto.Mascaras || jugador.ponerMascara?.Comprada==true))
+        {
+            Avisar("Guarda la máscara antes de cambiar de equipo.");
+            return false;
+        }
+        if(objeto.categoria==CategoriaObjeto.Mascaras)
+        {
+            if(objetoEnMano!=null) { Avisar("Guarda lo que llevas en la mano primero."); return false; }
+            if(!CargarMascaraComprada(objeto,false)) return false;
+            datos.rapido=objeto.id;
+            return jugador.ponerMascara.AlternarInventario();
+        }
         datos.equipo = datos.rapido = objeto.id;
         datos.recienteMascara = false;
         MostrarEquipo();
         Guardar();
         return true;
+    }
+
+    string idMascaraComprada;
+
+    bool CargarMascaraComprada(ObjetoInventario objeto,bool puesta)
+    {
+        var mascara=jugador.ponerMascara;
+        if(mascara==null || mascara.EnCurso || jugador.mascaraPuesta) return false;
+        var instanciaModelo=Modelo(objeto);
+        idMascaraComprada=objeto.id;
+        mascara.AlColocarComprada-=RegistrarMascaraComprada;
+        mascara.AlColocarComprada+=RegistrarMascaraComprada;
+        if(mascara.UsarComprada(instanciaModelo.transform,puesta)) return true;
+        Destroy(instanciaModelo);
+        return false;
+    }
+
+    void RegistrarMascaraComprada(bool puesta)
+    {
+        datos.equipo=puesta ? idMascaraComprada : null;
+        datos.rapido=idMascaraComprada;
+        datos.recienteMascara=false;
+        Guardar();
     }
 
     bool AlternarRapido()
@@ -336,14 +398,14 @@ public sealed class InventarioJugador : MonoBehaviour
         if (mascara != null && (jugador.mascaraPuesta || (datos.recienteMascara && mascara.Guardada))
             && mascara.AlternarInventario())
         {
-            datos.recienteMascara = true;
+            datos.recienteMascara = !mascara.Comprada;
             Guardar();
             return true;
         }
         if (!string.IsNullOrEmpty(datos.rapido) && datos.espacios.Exists(e => e.id == datos.rapido && e.cantidad > 0)
             && catalogo.TryGetValue(datos.rapido, out var rapido) && Equipar(rapido))
             return true;
-        if (mascara != null && mascara.Guardada && mascara.AlternarInventario())
+        if (mascara != null && !mascara.Comprada && mascara.Guardada && mascara.AlternarInventario())
         {
             datos.recienteMascara = true;
             Guardar();
@@ -439,13 +501,102 @@ public sealed class InventarioJugador : MonoBehaviour
         var pecho = animador.GetBoneTransform(HumanBodyBones.Chest);
         if (pecho == null) return;
         float lado = Vector3.Dot(mano.position - pecho.position, cuerpo.right) < 0 ? -1 : 1;
+        if (catalogo.TryGetValue(datos.equipo ?? "", out var equipo) && equipo.categoria == CategoriaObjeto.Mascaras)
+            return;
         float velocidad = Mathf.Clamp01(animador.GetFloat("Speed") / 7f);
         float fase = Time.time * Mathf.Lerp(2.2f, 14f, velocidad);
         float balanceo = Mathf.Sin(fase) * Mathf.Lerp(.003f, .022f, velocidad);
         Vector3 objetivo = pecho.position + cuerpo.forward * (.11f + .15f*peso) + cuerpo.right * (.18f*lado)
             - cuerpo.up * (.31f - .11f*peso - balanceo) + cuerpo.right * (balanceo * .65f);
-        pose.PosarMascara(cuerpo, objetivo, objetivo, pose.OrientarAgarre(cuerpo.forward, cuerpo.up),
-            lado, 1f, 0f, peso, objetivo);
+        Vector3 orientacion = cuerpo.forward;
+        bool arma = equipo != null && equipo.categoria == CategoriaObjeto.Armas;
+        bool puedeDisparar=arma && !guardando && objetoEnMano.activeSelf && Cursor.lockState==CursorLockMode.Locked
+            && !PausaJuego.Activa && Mouse.current!=null && jugador.enabled;
+        bool tiro=puedeDisparar && Mouse.current.leftButton.wasPressedThisFrame && Time.time>=siguienteTiro;
+        if(tiro)
+        {
+            siguienteTiro=Time.time+.17f;
+            gestoArma=1f;
+        }
+        float hacia = puedeDisparar && (Mouse.current.rightButton.isPressed || gestoArma>.08f) ? 1f : 0f;
+        posturaArma = Mathf.MoveTowards(posturaArma, hacia, Time.deltaTime * 5f);
+        float retroceso=0;
+        if (arma && camaraInteraccion != null)
+        {
+            retroceso = Mathf.Sqrt(gestoArma) * .062f;
+            gestoArma = Mathf.MoveTowards(gestoArma, 0, Time.deltaTime * 6f);
+            orientacion = Vector3.Slerp(cuerpo.forward, camaraInteraccion.transform.forward, posturaArma);
+            objetivo = Vector3.Lerp(pecho.position+cuerpo.forward*.27f+cuerpo.right*.20f-cuerpo.up*.095f,
+                pecho.position+orientacion*.44f+cuerpo.right*.16f+cuerpo.up*.145f,posturaArma*peso);
+            objetivo-=orientacion*retroceso;
+        }
+        var muñeca=arma ? pose.OrientarAgarre((orientacion*.43f-cuerpo.up*.87f).normalized,-cuerpo.right)
+            : pose.OrientarAgarre(orientacion,cuerpo.up);
+        pose.PosarMascara(cuerpo, objetivo, objetivo, muñeca,
+            lado, 1f, 0f, peso, objetivo+orientacion*.04f);
+        if(arma)
+        {
+            Quaternion rotacion=Quaternion.LookRotation(orientacion,cuerpo.up)*Quaternion.Euler(-retroceso*146f,0,0);
+            Transform indice=animador.GetBoneTransform(HumanBodyBones.RightIndexProximal);
+            Transform medio=animador.GetBoneTransform(HumanBodyBones.RightMiddleProximal);
+            Vector3 agarre=indice!=null && medio!=null ? Vector3.Lerp(mano.position,(indice.position+medio.position)*.5f,.64f)
+                : mano.position;
+            objetoEnMano.transform.SetPositionAndRotation(agarre-cuerpo.right*.008f-rotacion*new Vector3(0,.025f,.01f),rotacion);
+            if(tiro) DispararArma();
+        }
+    }
+
+    float posturaArma, gestoArma, siguienteTiro;
+    Transform bocaArma;
+    AudioClip sonidoArma;
+    readonly RaycastHit[] impactosArma=new RaycastHit[18];
+
+    void DispararArma()
+    {
+        if(camaraInteraccion==null) return;
+        SeguridadCiudad.Incidente(1,jugador.transform.position);
+        Vector3 boca=bocaArma!=null ? bocaArma.position : objetoEnMano.transform.TransformPoint(0,.1f,.19f);
+        if(sonidoArma==null)
+        {
+            const int frecuencia=22050;
+            var muestras=new float[5072];
+            var azar=new System.Random(1703);
+            for(int i=0;i<muestras.Length;i++)
+            {
+                float t=(float)i/frecuencia;
+                float ruido=(float)(azar.NextDouble()*2-1);
+                muestras[i]=(.49f*ruido+.31f*Mathf.Sin(t*620f))*Mathf.Exp(-t*39f);
+            }
+            sonidoArma=AudioClip.Create("Disparo virtual breve",muestras.Length,1,frecuencia,false);
+            sonidoArma.SetData(muestras,0);
+        }
+        AudioSource.PlayClipAtPoint(sonidoArma,boca,.65f);
+        var efecto=new GameObject("Destello breve");
+        efecto.transform.position=boca;
+        var luz=efecto.AddComponent<Light>();
+        luz.color=new Color(1,.59f,.22f);
+        luz.intensity=3f;
+        luz.range=4f;
+        Destroy(efecto,.055f);
+        Transform ojos=camaraInteraccion.transform;
+        int total=Physics.RaycastNonAlloc(ojos.position,ojos.forward,impactosArma,90,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+        RaycastHit impacto=default;
+        for(int i=0;i<total;i++)
+        {
+            var hit=impactosArma[i];
+            if(hit.transform.IsChildOf(jugador.transform) || (impacto.collider!=null && impacto.distance<hit.distance)) continue;
+            impacto=hit;
+        }
+        if(impacto.collider==null) return;
+        SeguridadCiudad.ImpactoPatrulla(impacto.collider,jugador.transform.position);
+        SeguridadCiudad.ImpactoCivil(impacto.collider,100,jugador.transform.position);
+        var marca=GameObject.CreatePrimitive(PrimitiveType.Quad);
+        marca.name="Impacto visual";
+        marca.GetComponent<Collider>().enabled=false;
+        marca.transform.SetPositionAndRotation(impacto.point+impacto.normal*.008f,Quaternion.LookRotation(-impacto.normal));
+        marca.transform.localScale=Vector3.one*.035f;
+        marca.GetComponent<Renderer>().material.color=new Color(.14f,.12f,.105f);
+        Destroy(marca,4f);
     }
 
     void MostrarEquipo()
@@ -454,12 +605,27 @@ public sealed class InventarioJugador : MonoBehaviour
         objetoEnMano = null;
         if (mano == null || string.IsNullOrEmpty(datos.equipo) || !catalogo.TryGetValue(datos.equipo, out var objeto)
             || objeto.propPistola || !objeto.equipable) return;
+        if (objeto.categoria==CategoriaObjeto.Mascaras)
+        {
+            CargarMascaraComprada(objeto,true);
+            return;
+        }
         PrepararPose();
         if (pose == null) return;
         objetoEnMano = Modelo(objeto);
+        bocaArma=null;
+        posturaArma=gestoArma=0;
+        if(objeto.categoria==CategoriaObjeto.Armas)
+            foreach(var pieza in objetoEnMano.GetComponentsInChildren<Transform>())
+                if(pieza.name=="Barrel_Location") { bocaArma=pieza; break; }
         objetoEnMano.transform.SetParent(mano, false);
         objetoEnMano.transform.SetLocalPositionAndRotation(objeto.posicionMano,Quaternion.Euler(objeto.giroMano));
         foreach (var colision in objetoEnMano.GetComponentsInChildren<Collider>()) colision.enabled = false;
+        foreach (var cuerpo in objetoEnMano.GetComponentsInChildren<Rigidbody>())
+        {
+            cuerpo.isKinematic = true;
+            cuerpo.useGravity = false;
+        }
         objetoEnMano.SetActive(false);
         tiempoEquipo = 0f;
     }
@@ -503,6 +669,8 @@ public sealed class InventarioJugador : MonoBehaviour
     void Eliminar(int indice, int cantidad, bool soltar)
     {
         var s = datos.espacios[indice];
+        if(jugador!=null && jugador.mascaraPuesta && datos.equipo==s.id && s.id==idMascaraComprada)
+        { Avisar("Guarda la máscara antes de sacarla del inventario."); return; }
         if (s.cantidad <= 0 || !catalogo.TryGetValue(s.id,out var objeto) || (soltar && !objeto.sePuedeSoltar)) return;
         cantidad = Mathf.Min(cantidad,s.cantidad);
         if (soltar)
@@ -643,7 +811,7 @@ public sealed class InventarioJugador : MonoBehaviour
         Fondo(new Rect(680,189,334,1),new Color(.22f,.26f,.28f));
 
         var mascara = jugador.ponerMascara;
-        bool tieneMascara = mascara != null && (mascara.Guardada || jugador.mascaraPuesta);
+        bool tieneMascara = mascara != null && !mascara.Comprada && (mascara.Guardada || jugador.mascaraPuesta);
         if (!tieneMascara && seleccionado == EspacioMascara) seleccionado = -1;
         int encima=-1, visible=0;
         for (int posicion=-1;posicion<Capacidad;posicion++)
@@ -718,7 +886,12 @@ public sealed class InventarioJugador : MonoBehaviour
             GUI.Label(new Rect(682,372,324,77),detalle.descripcion,texto);
             if (detalle.equipable && !detalle.propPistola && Boton(new Rect(681,449,332,43),datos.equipo==detalle.id?"Guardar   ·   Q":"Equipar"))
             {
-                if (datos.equipo==detalle.id) { guardando=true; tiempoEquipo=0; Cerrar(); jugador.BloquearParaInventario(true); }
+                if(datos.equipo==detalle.id && detalle.categoria==CategoriaObjeto.Mascaras)
+                {
+                    Cerrar();
+                    jugador.ponerMascara?.AlternarInventario();
+                }
+                else if (datos.equipo==detalle.id) { guardando=true; tiempoEquipo=0; Cerrar(); jugador.BloquearParaInventario(true); }
                 else if (Equipar(detalle)) Cerrar();
             }
             if (detalle.sePuedeSoltar && Boton(new Rect(681,503,160,39),"Soltar uno")) Eliminar(i,1,true);

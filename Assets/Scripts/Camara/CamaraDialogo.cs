@@ -63,6 +63,7 @@ public class CamaraDialogo : MonoBehaviour
     Camera cam;
     Transform camara;
     Transform npcActual;
+    public Transform NpcEnConversacion => npcActual;
 
     Vector3 posLocalOriginal;        // Dónde está la cámara dentro del CameraHolder
     Quaternion rotLocalOriginal;

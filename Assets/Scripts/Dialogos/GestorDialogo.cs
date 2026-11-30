@@ -194,6 +194,11 @@ public class GestorDialogo : MonoBehaviour
         MostrarNodo();
     }
 
+    public void InterrumpirJornada()
+    {
+        if(Activo) Terminar();
+    }
+
     void Terminar()
     {
         activo = false;

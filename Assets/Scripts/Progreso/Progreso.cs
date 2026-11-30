@@ -27,6 +27,12 @@ public class MisionDef
     public List<string> objetivos = new List<string>();
     public string tipo;        // "trabajo", "secundaria", "historia"... (solo informativo)
     public int pago;           // Monedas que se cobran al completarla
+    public string contacto, anterior, encargo;
+    public List<string> destinos = new List<string>();
+    public List<string> respuestas = new List<string>();
+    public List<int> puestosTrabajo = new List<int>();
+    public string claseTrabajo;
+    public string tipoOperacion, confianzaOperacion;
 }
 
 [Serializable]
@@ -44,12 +50,15 @@ class DatosPartida
     public bool tienePosicion;
     public Vector3 posicion;
     public float giroY;
+    public string escenaPosicion;
     public string fecha;
+    public double minutosMundo;
+    public List<MovimientoEconomico> movimientos;
 }
 
 // Guarda TODO el progreso: misiones, trabajos, dinero, cosas que has hecho y dónde estás.
 // Se crea solo al empezar el juego. No hay que ponerlo en ninguna escena.
-public class Progreso : MonoBehaviour
+public partial class Progreso : MonoBehaviour
 {
     static Progreso instancia;
 
@@ -86,6 +95,7 @@ public class Progreso : MonoBehaviour
     public bool tienePosicion;
     public Vector3 posicionGuardada;
     public float giroGuardado;
+    public string escenaPosicionGuardada;
 
     HashSet<string> flags = new HashSet<string>();
     Dictionary<string, string> misiones = new Dictionary<string, string>();
@@ -110,6 +120,7 @@ public class Progreso : MonoBehaviour
 
         CargarCatalogo();
         Cargar();
+        IniciarMundo();
     }
 
     void OnApplicationQuit()
@@ -148,12 +159,15 @@ public class Progreso : MonoBehaviour
 
     public void PonerContador(string nombre, int valor)
     {
+        int anterior = Contador(nombre);
         contadores[nombre] = valor;
+        if (nombre == "dinero" || nombre == "dinero_banco")
+            RegistrarMovimiento(nombre, (long)valor - anterior, "Ajuste");
     }
 
     public void SumarContador(string nombre, int cantidad)
     {
-        contadores[nombre] = Contador(nombre) + cantidad;
+        PonerContador(nombre, (int)Math.Clamp((long)Contador(nombre) + cantidad, int.MinValue, int.MaxValue));
     }
 
     // ---------- MISIONES ----------
@@ -176,6 +190,8 @@ public class Progreso : MonoBehaviour
         if (!string.IsNullOrWhiteSpace(id) && indice >= 0)
             PonerFlag("mision-objetivo:" + id + ":" + indice, true);
     }
+
+    public IReadOnlyList<MisionDef> Catalogo => catalogo;
 
     public MisionDef BuscarMision(string id)
     {
@@ -247,9 +263,13 @@ public class Progreso : MonoBehaviour
             def.titulo = id;
         }
 
-        if (estado == "completada" && def.pago != 0)
+        if (estado == "completada" && def.pago != 0 && !Flag("mision-cobrada:" + id))
         {
-            SumarContador("dinero", def.pago);
+            int anteriorSaldo = Efectivo;
+            int saldo = (int)Math.Clamp((long)anteriorSaldo + def.pago, int.MinValue, int.MaxValue);
+            contadores["dinero"] = saldo;
+            RegistrarMovimiento("dinero", (long)saldo - anteriorSaldo, def.titulo);
+            PonerFlag("mision-cobrada:" + id, true);
         }
 
         if (AlCambiarMision != null)
@@ -398,6 +418,11 @@ public class Progreso : MonoBehaviour
                 Debug.LogWarning("[Progreso] Acción de misión no válida: " + efecto);
             }
         }
+        else if (p[0] == "objetivo" && p.Length == 3 && int.TryParse(p[2], out numero)
+            && EstadoMision(p[1]) == "activa")
+        {
+            CompletarObjetivo(p[1], numero);
+        }
         else if (p[0] == "sumar" && p.Length >= 3 && int.TryParse(p[2], out numero))
         {
             SumarContador(p[1], numero);
@@ -444,6 +469,7 @@ public class Progreso : MonoBehaviour
     // ---------- GUARDAR / CARGAR ----------
     public void Guardar()
     {
+        if (!PuedeEscribirPartida) return;
         if (AntesDeGuardar != null)
         {
             AntesDeGuardar();
@@ -472,7 +498,10 @@ public class Progreso : MonoBehaviour
         d.tienePosicion = tienePosicion;
         d.posicion = posicionGuardada;
         d.giroY = giroGuardado;
+        d.escenaPosicion = escenaPosicionGuardada;
         d.fecha = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
+        d.minutosMundo = minutosMundo;
+        d.movimientos = movimientos;
 
         try
         {
@@ -481,10 +510,9 @@ public class Progreso : MonoBehaviour
             File.WriteAllText(temporal, JsonUtility.ToJson(d, true));
 
             if (File.Exists(RutaGuardado))
-            {
-                File.Delete(RutaGuardado);
-            }
-            File.Move(temporal, RutaGuardado);
+                File.Replace(temporal, RutaGuardado, null);
+            else
+                File.Move(temporal, RutaGuardado);
         }
         catch (Exception e)
         {
@@ -492,11 +520,45 @@ public class Progreso : MonoBehaviour
         }
     }
 
+    public void ReanudarJornada() => Cargar();
+    public bool TieneGuardado => File.Exists(RutaGuardado);
+
+    public bool BorrarCampañaGuardada()
+    {
+        try
+        {
+            foreach (string archivo in new[] { "partida.json", "inventario.json", "movil.json", "movil-apps.json" })
+                File.Delete(Path.Combine(Application.persistentDataPath,archivo));
+        }
+        catch (IOException error)
+        {
+            Debug.LogError("[Progreso] No se pudo reiniciar la campaña: "+error.Message);
+            return false;
+        }
+        catch (UnauthorizedAccessException error)
+        {
+            Debug.LogError("[Progreso] No se pudo reiniciar la campaña: "+error.Message);
+            return false;
+        }
+        ReiniciarHistoria();
+        return true;
+    }
+
+    public void ReiniciarHistoria()
+    {
+        flags.Clear();
+        misiones.Clear();
+        contadores.Clear();
+        ReiniciarMundo();
+        tienePosicion=false;
+    }
+
     void Cargar()
     {
         flags.Clear();
         misiones.Clear();
         contadores.Clear();
+        ReiniciarMundo();
         tienePosicion = false;
 
         if (!File.Exists(RutaGuardado))
@@ -519,6 +581,8 @@ public class Progreso : MonoBehaviour
             for (int i = 0; i < d.misiones.Count; i++)
             {
                 misiones[d.misiones[i].id] = d.misiones[i].estado;
+                if (d.misiones[i].estado == "completada")
+                    flags.Add("mision-cobrada:" + d.misiones[i].id);
             }
             for (int i = 0; i < d.contadores.Count; i++)
             {
@@ -528,6 +592,10 @@ public class Progreso : MonoBehaviour
             tienePosicion = d.tienePosicion;
             posicionGuardada = d.posicion;
             giroGuardado = d.giroY;
+            escenaPosicionGuardada = string.IsNullOrEmpty(d.escenaPosicion)
+                ? "Assets/Scenes/PruebaCamara.unity" : d.escenaPosicion;
+            minutosMundo = double.IsNaN(d.minutosMundo) ? 0 : Math.Clamp(d.minutosMundo, 0, MinutosMaximos);
+            if (d.movimientos != null) movimientos.AddRange(d.movimientos);
         }
         catch (Exception e)
         {
@@ -542,6 +610,7 @@ public class Progreso : MonoBehaviour
         flags.Clear();
         misiones.Clear();
         contadores.Clear();
+        ReiniciarMundo();
         tienePosicion = false;
 
         if (File.Exists(RutaGuardado))

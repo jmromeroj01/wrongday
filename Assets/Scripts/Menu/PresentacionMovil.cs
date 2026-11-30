@@ -255,7 +255,7 @@ public sealed class PresentacionMovil : MonoBehaviour
         pieza.GetComponent<MeshRenderer>().sharedMaterial = material;
     }
 
-    static Mesh CrearPlacaRedondeada()
+    internal static Mesh CrearPlacaRedondeada()
     {
         const int puntosEsquina = 8;
         const int puntos = 4 * puntosEsquina;

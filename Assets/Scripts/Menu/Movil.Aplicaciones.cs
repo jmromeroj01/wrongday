@@ -31,6 +31,24 @@ public partial class Movil
     readonly List<(RectTransform zona, Action accion)> botonesApp = new();
     readonly Dictionary<string, Texture2D> cacheFotos = new();
     readonly List<(RectTransform icono, Vector3 posicion)> marcasVisibles = new();
+    RectTransform iconoObjetivo;
+    RectTransform iconoJugador;
+    int localMapa = -1;
+    bool verTrabajos;
+    bool pulsandoMapa, arrastrandoMapa, mapaLibre;
+    Vector2 inicioPunteroMapa, inicioLocalMapa;
+    Vector3 inicioCentroMapa, centroLibreMapa;
+    public static void LimpiarRutaLlegada(Vector3 destino)
+    {
+        if(instancia==null) return;
+        instancia.localMapa=-1;
+        string escena=SceneManager.GetActiveScene().path;
+        instancia.datosApps.marcas.RemoveAll(m=>m.escena==escena &&
+            (new Vector2(m.posicion.x,m.posicion.z)-new Vector2(destino.x,destino.z)).sqrMagnitude<1f);
+        if(instancia.pantalla==Pantalla.Aplicacion && instancia.app==App.Mapa) instancia.DibujarApp();
+    }
+    readonly List<RectTransform> lineasRuta=new();
+    Text nombreObjetivo;
     Camera visor;
     RenderTexture captura;
     RawImage vista;
@@ -51,7 +69,7 @@ public partial class Movil
 
     void CargarAplicaciones()
     {
-        if (File.Exists(RutaApps))
+        if (PlayerPrefs.GetInt(IntroduccionCiudad.ReiniciarAlJugar)!=1 && File.Exists(RutaApps))
             try { datosApps = JsonUtility.FromJson<DatosApps>(File.ReadAllText(RutaApps)) ?? new DatosApps(); }
             catch (Exception e) { Debug.LogWarning("[Móvil] Ajustes: " + e.Message); }
         if (canciones == null || canciones.Length == 0) canciones = Resources.LoadAll<AudioClip>("Movil/Musica");
@@ -67,6 +85,7 @@ public partial class Movil
     void GuardarAplicaciones()
     {
         guardarNotaEn = 0f;
+        if (!Progreso.Instancia.PuedeEscribirPartida) return;
         try
         {
             string temporal = RutaApps + ".tmp";
@@ -137,6 +156,7 @@ public partial class Movil
 
     void CerrarAplicacion()
     {
+        pulsandoMapa = arrastrandoMapa = mapaLibre = false;
         salidaApp = null;
         DejarTextoApp();
         if (visor != null) visor.enabled = false;
@@ -171,24 +191,78 @@ public partial class Movil
                 boton.accion();
                 return true;
             }
-        if (app == App.Mapa && vista != null && Dentro(vista.rectTransform, posicion) &&
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(vista.rectTransform, posicion, presentacion.Camara, out var local))
-        {
-            var rect = vista.rectTransform.rect;
-            var rayo = visor.ViewportPointToRay(new Vector3(Mathf.InverseLerp(rect.xMin, rect.xMax, local.x),
-                Mathf.InverseLerp(rect.yMin, rect.yMax, local.y), 0f));
-            var punto = Physics.Raycast(rayo, out var impacto, 400f) ? impacto.point : rayo.origin;
-            string escena = SceneManager.GetActiveScene().path;
-            int cercana = datosApps.marcas.FindIndex(m => m.escena == escena &&
-                Vector2.Distance(new Vector2(m.posicion.x,m.posicion.z),new Vector2(punto.x,punto.z)) < zoomMapa * .07f);
-            if (cercana >= 0) datosApps.marcas.RemoveAt(cercana);
-            else datosApps.marcas.Add(new MarcaTelefono { escena = escena, posicion = punto });
-            GuardarAplicaciones();
-            DibujarApp();
-            return true;
-        }
         DejarTextoApp();
         return false;
+    }
+
+    bool LeerArrastreMapa(Mouse raton, Vector2 posicion)
+    {
+        if (pantalla != Pantalla.Aplicacion || app != App.Mapa || vista == null || salidaApp != null)
+        {
+            pulsandoMapa = false;
+            return false;
+        }
+        var panel = vista.rectTransform;
+        bool sobreMapa = Dentro(panel,posicion);
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(panel,posicion,presentacion.Camara,out var local))
+            return pulsandoMapa;
+        if (raton.leftButton.wasPressedThisFrame && sobreMapa)
+        {
+            pulsandoMapa=true;
+            arrastrandoMapa=false;
+            inicioPunteroMapa=posicion;
+            inicioLocalMapa=local;
+            inicioCentroMapa=visor.transform.position;
+            inicioCentroMapa.y=0;
+            return true;
+        }
+        if (!pulsandoMapa) return false;
+        if (raton.leftButton.wasReleasedThisFrame || !raton.leftButton.isPressed)
+        {
+            pulsandoMapa=false;
+            if (!arrastrandoMapa && sobreMapa) AlternarMarcaMapa(local);
+            return true;
+        }
+        if ((posicion-inicioPunteroMapa).sqrMagnitude<25f && !arrastrandoMapa) return true;
+        arrastrandoMapa=mapaLibre=true;
+        Vector2 delta=local-inicioLocalMapa;
+        var rect=panel.rect;
+        centroLibreMapa=LimitarMapa(inicioCentroMapa-new Vector3(delta.x/rect.width*zoomMapa*2f*visor.aspect,
+            0,delta.y/rect.height*zoomMapa*2f));
+        return true;
+    }
+
+    Vector3 LimitarMapa(Vector3 centro)
+    {
+        if (SceneManager.GetActiveScene().path!=TransicionEscena.Partida) return centro;
+        float ancho=zoomMapa*visor.aspect, alto=zoomMapa;
+        centro.x=Mathf.Clamp(centro.x,-191f+ancho,431f-ancho);
+        centro.z=Mathf.Clamp(centro.z,-131f+alto,291f-alto);
+        centro.y=0;
+        return centro;
+    }
+
+    void AlternarMarcaMapa(Vector2 local)
+    {
+        var rect=vista.rectTransform.rect;
+        var rayo=visor.ViewportPointToRay(new Vector3(Mathf.InverseLerp(rect.xMin,rect.xMax,local.x),
+            Mathf.InverseLerp(rect.yMin,rect.yMax,local.y)));
+        var punto=Physics.Raycast(rayo,out var impacto,400f) ? impacto.point : new Vector3(rayo.origin.x,0,rayo.origin.z);
+        string escena=SceneManager.GetActiveScene().path;
+        int cercana=datosApps.marcas.FindIndex(m=>m.escena==escena &&
+            Vector2.Distance(new Vector2(m.posicion.x,m.posicion.z),new Vector2(punto.x,punto.z))<zoomMapa*.07f);
+        if (cercana>=0)
+        {
+            datosApps.marcas.RemoveAt(cercana);
+            RutaCiudad.Quitar();
+        }
+        else
+        {
+            datosApps.marcas.Add(new MarcaTelefono { escena=escena,posicion=punto });
+            RutaCiudad.Marcar(punto);
+        }
+        GuardarAplicaciones();
+        DibujarApp();
     }
 
     void ActualizarAplicacion()
@@ -207,7 +281,7 @@ public partial class Movil
         }
         if (relojApp != null && Time.unscaledTime >= siguienteReloj)
         {
-            relojApp.text = DateTime.Now.ToString("HH:mm   ·   d MMM");
+            relojApp.text = Progreso.Instancia.FechaMundo.ToString("HH:mm   ·   d MMM");
             siguienteReloj = Time.unscaledTime + 1f;
         }
         if (destello != null) destello.color = new Color(1, 1, 1, Mathf.Clamp01((flashHasta - Time.unscaledTime) * 6f));
@@ -221,13 +295,32 @@ public partial class Movil
         }
         else if (app == App.Mapa)
         {
-            visor.transform.SetPositionAndRotation(jugador.transform.position + Vector3.up * 80f,
+            Vector3 jugadorMapa = LocalesCiudad.PosicionDeMapa(jugador.transform.position);
+            bool hayObjetivo = ObtenerObjetivoMapa(out var destino, out var nombre);
+            bool enCiudad = SceneManager.GetActiveScene().path == TransicionEscena.Partida;
+            Vector3 centroMapa = enCiudad && localMapa >= 0
+                ? Vector3.Lerp(jugadorMapa,LocalesCiudad.PuntoLocal(localMapa),.5f)
+                : hayObjetivo ? Vector3.Lerp(jugadorMapa,destino,.5f)
+                : enCiudad ? Vector3.Lerp(new Vector3(77f,0f,52f),jugadorMapa,.5f) : jugadorMapa;
+            if (enCiudad)
+                visor.orthographicSize=zoomMapa=Mathf.Clamp(zoomMapa,8f,Mathf.Min(211f,311f/visor.aspect));
+            centroMapa=LimitarMapa(mapaLibre ? centroLibreMapa : centroMapa);
+            visor.transform.SetPositionAndRotation(centroMapa + Vector3.up * 130f,
                 Quaternion.LookRotation(Vector3.down, Vector3.forward));
+            MostrarRutaMapa();
             foreach (var marca in marcasVisibles)
             {
-                Vector3 uv = visor.WorldToViewportPoint(marca.posicion);
+                Vector3 uv = visor.WorldToViewportPoint(marca.icono == iconoJugador ? jugadorMapa : marca.posicion);
                 marca.icono.gameObject.SetActive(uv.x >= 0 && uv.x <= 1 && uv.y >= 0 && uv.y <= 1);
                 marca.icono.anchorMin = marca.icono.anchorMax = new Vector2(uv.x, uv.y);
+            }
+            if (iconoObjetivo != null)
+            {
+                Vector3 uv = visor.WorldToViewportPoint(destino);
+                iconoObjetivo.gameObject.SetActive(hayObjetivo && uv.z>0 && uv.x>=0 && uv.x<=1 && uv.y>=0 && uv.y<=1);
+                iconoObjetivo.anchorMin = iconoObjetivo.anchorMax = new Vector2(uv.x,uv.y);
+                nombreObjetivo.text = enCiudad && localMapa >= 0
+                    ? "Destino · " + LocalesCiudad.NombreLocal(localMapa) : hayObjetivo ? "Misión · " + nombre : "";
             }
         }
     }
@@ -238,18 +331,22 @@ public partial class Movil
         foreach (Transform hijo in paginaAplicacion.transform) { hijo.gameObject.SetActive(false); Destroy(hijo.gameObject); }
         botonesApp.Clear();
         marcasVisibles.Clear();
+        lineasRuta.Clear();
+        iconoObjetivo = null;
+        iconoJugador = null;
+        nombreObjetivo = null;
         vista = null;
         destello = null;
         Transform raiz = paginaAplicacion.transform;
         relojApp = NuevoTexto("Estado", raiz, new Rect(194, 92, 396, 65), 34, TextAnchor.MiddleLeft, Color.white, true);
-        relojApp.text = DateTime.Now.ToString("HH:mm   ·   d MMM");
+        relojApp.text = Progreso.Instancia.FechaMundo.ToString("HH:mm   ·   d MMM");
         NuevoTexto("Indicadores", raiz, new Rect(605, 92, 220, 65), 31, TextAnchor.MiddleRight, Color.white, false).text = "▮▮▮   100%";
         string titulo = app switch { App.Bloqueo => "Wrong Day", App.Alta => "Nuevo contacto", App.Detalle => "Nota",
             App.Foto => "Fotografía", App.Camara => "Cámara", App.Musica => "Música", _ => app.ToString() };
         TextoApp(titulo, 166, 75, 59);
         if (app == App.Bloqueo)
         {
-            TextoApp(DateTime.Now.ToString("dddd, d MMMM"), 425, 95, 46);
+            TextoApp(Progreso.Instancia.FechaMundo.ToString("dddd, d MMMM"), 425, 95, 46);
             BotonApp("Desbloquear", 1150, () => SalirConTransicion(() => IrA(Pantalla.Inicio)));
             if (!string.IsNullOrEmpty(llamada)) BotonApp("Ver llamada", 1010, () => AbrirAplicacion(App.Llamadas));
             return;
@@ -274,9 +371,38 @@ public partial class Movil
                 break;
             case App.Llamadas: DibujarLlamadas(); break;
             case App.Misiones:
-                var misiones = Progreso.Instancia.MisionesConEstado("activa").Select(m => (m, "Activa"))
-                    .Concat(Progreso.Instancia.MisionesConEstado("completada").Select(m => (m, "Completada"))).ToList();
-                ListaApp(misiones.Count, 4, (i, y) => {
+                var progreso = Progreso.Instancia;
+                var euros = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
+                string plazo = progreso.DiasRestantes > 0 ? $"{progreso.DiasRestantes} días restantes" : "Plazo vencido";
+                TextoApp($"Faltan {progreso.DineroPendiente.ToString("N0", euros)} €  ·  {plazo}", 258, 62, 33);
+                TextoApp($"Efectivo {progreso.Efectivo.ToString("N0", euros)} €   Banco {progreso.Banco.ToString("N0", euros)} €", 317, 62, 30);
+                if(TrabajosCiudad.Disponible)
+                    BotonApp(verTrabajos?"Volver a misiones":"Ver trabajos de la ciudad",
+                        new Rect(193,378,635,68),()=>{ verTrabajos=!verTrabajos; paginaApp=0; DibujarApp(); });
+                if(verTrabajos && TrabajosCiudad.Disponible)
+                {
+                    var disponibles=progreso.Catalogo.Where(m=>TrabajosCiudad.EsTrabajo(m) &&
+                        progreso.EstadoMision(m.id)=="nunca").ToList();
+                    ListaApp(disponibles.Count,3,(i,y)=>
+                    {
+                        var trabajo=disponibles[i];
+                        string accion=TrabajosCiudad.HayTrabajo ? "Termina el trabajo activo" : "Aceptar";
+                        BotonApp(trabajo.titulo+" · "+trabajo.pago.ToString("N0",euros)+" €\n"+accion,
+                            new Rect(190,y,640,185),()=>
+                        {
+                            if(!TrabajosCiudad.Aceptar(trabajo)) return;
+                            datosApps.mision=trabajo.id;
+                            if(TrabajosCiudad.Objetivo(trabajo.id,out var punto,out _)) RutaCiudad.Marcar(punto);
+                            verTrabajos=false;
+                            paginaApp=0;
+                            DibujarApp();
+                        });
+                    },"Todos los trabajos están completos",466);
+                    break;
+                }
+                var misiones = progreso.MisionesConEstado("activa").Select(m => (m, "Activa"))
+                    .Concat(progreso.MisionesConEstado("completada").Select(m => (m, "Completada"))).ToList();
+                ListaApp(misiones.Count, 3, (i, y) => {
                     var (m, estado) = misiones[i];
                     string objetivos = m.objetivos != null && m.objetivos.Count > 0
                         ? string.Join("\n", m.objetivos.Select((o, j) =>
@@ -284,7 +410,7 @@ public partial class Movil
                         : m.descripcion;
                     BotonApp((datosApps.mision == m.id ? "• " : "") + m.titulo + "\n" + estado + " · " + objetivos,
                         new Rect(190, y, 640, 202), () => { datosApps.mision = datosApps.mision == m.id ? null : m.id; GuardarAplicaciones(); DibujarApp(); });
-                }, "Sin misiones registradas");
+                }, "Sin misiones registradas", TrabajosCiudad.Disponible ? 466 : 400);
                 break;
             case App.Avisos:
                 var avisos = contactos.Where(c => c.sinLeer > 0).ToList();
@@ -477,21 +603,130 @@ public partial class Movil
     void DibujarMapa()
     {
         AbrirVisor(true);
-        AgregarMarcaVisual(jugador.transform.position, new Color(.38f,.81f,1));
+        if(vista.GetComponent<RectMask2D>()==null) vista.gameObject.AddComponent<RectMask2D>();
+        iconoJugador = AgregarMarcaVisual(LocalesCiudad.PosicionDeMapa(jugador.transform.position), new Color(.38f,.81f,1));
         string escena = SceneManager.GetActiveScene().path;
         foreach (var marca in datosApps.marcas)
             if (marca.escena == escena) AgregarMarcaVisual(marca.posicion, new Color(1f,.71f,.32f));
-        BotonApp("− Zoom", new Rect(191,965,300,84), () => { zoomMapa=Mathf.Min(100,zoomMapa+5); visor.orthographicSize=zoomMapa; });
+        if (escena == TransicionEscena.Partida)
+        {
+            for (int i=0;i<LocalesCiudad.CantidadLocales;i++)
+            {
+                int local = i;
+                bool elegido = localMapa == i;
+                Color color = elegido ? new Color(.62f,1f,.72f) : new Color(.27f,.8f,.68f);
+                RectTransform marca = AgregarMarcaVisual(LocalesCiudad.PuntoLocal(i),color);
+                marca.sizeDelta = Vector2.one * (elegido ? 37f : 29f) * k;
+                var numero = NuevoTexto("Local",marca,new Rect(0,0,26,26),22,TextAnchor.MiddleCenter,Color.black,true);
+                numero.rectTransform.anchorMin=Vector2.zero;
+                numero.rectTransform.anchorMax=Vector2.one;
+                numero.rectTransform.offsetMin=numero.rectTransform.offsetMax=Vector2.zero;
+                numero.text=(i+1).ToString();
+                BotonApp((i+1)+"  "+LocalesCiudad.NombreLocal(i),
+                    new Rect(191+219*(i%3),1050+45*(i/3),206,41),() =>
+                    {
+                        localMapa = localMapa == local ? -1 : local;
+                        mapaLibre = false;
+                        if(localMapa>=0) RutaCiudad.Marcar(LocalesCiudad.PuntoLocal(localMapa));
+                        else RutaCiudad.Quitar();
+                        if (localMapa>=0)
+                        {
+                            float distancia = Vector3.Distance(LocalesCiudad.PosicionDeMapa(jugador.transform.position),
+                                LocalesCiudad.PuntoLocal(local));
+                            zoomMapa = Mathf.Clamp(distancia*.67f+16f,42f,260f);
+                        }
+                        DibujarApp();
+                    },27);
+            }
+            if (localMapa < 0)
+            {
+                float distanciaCentro = Vector3.Distance(new Vector3(77,0,52),
+                    LocalesCiudad.PosicionDeMapa(jugador.transform.position));
+                visor.orthographicSize = zoomMapa = Mathf.Max(zoomMapa,distanciaCentro*.65f+48f);
+            }
+        }
+        BotonApp("− Zoom", new Rect(191,965,300,84), () => { zoomMapa=Mathf.Min(260,zoomMapa+5); visor.orthographicSize=zoomMapa; });
         BotonApp("+ Zoom", new Rect(523,965,304,84), () => { zoomMapa=Mathf.Max(8,zoomMapa-5); visor.orthographicSize=zoomMapa; });
-        TextoApp("Pulsa en el mapa para marcar", 1070, 57, 31);
-        BotonApp("Quitar última marca", 1180, () => {
+        nombreObjetivo = TextoApp("", escena == TransicionEscena.Partida ? 1190 : 1070, 50, 29);
+        iconoObjetivo = CrearImagen("Objetivo de misión", vista.transform, new Rect(0,0,34,34),new Color(1f,.48f,.16f)).rectTransform;
+        iconoObjetivo.sizeDelta = Vector2.one * 34f * k;
+        iconoObjetivo.anchoredPosition = Vector2.zero;
+        var señal = NuevoTexto("Señal",iconoObjetivo,new Rect(0,0,34,34),28,TextAnchor.MiddleCenter,Color.black,true);
+        señal.rectTransform.anchorMin=Vector2.zero;
+        señal.rectTransform.anchorMax=Vector2.one;
+        señal.rectTransform.offsetMin=señal.rectTransform.offsetMax=Vector2.zero;
+        señal.text="!";
+        if ((escena != TransicionEscena.Partida || localMapa < 0) && ObtenerObjetivoMapa(out var objetivo, out _))
+        {
+            float distancia = Vector3.Distance(LocalesCiudad.PosicionDeMapa(jugador.transform.position),objetivo);
+            zoomMapa = Mathf.Max(zoomMapa,distancia*.62f+8f);
+            visor.orthographicSize=zoomMapa;
+        }
+        BotonApp("Quitar última marca", new Rect(191,1250,635,65), () => {
             int i=datosApps.marcas.FindLastIndex(m=>m.escena==escena);
             if (i>=0) datosApps.marcas.RemoveAt(i);
+            localMapa=-1;
+            RutaCiudad.Quitar();
             GuardarAplicaciones(); DibujarApp();
         });
     }
 
-    void AgregarMarcaVisual(Vector3 posicion, Color color)
+    void MostrarRutaMapa()
+    {
+        var puntos=RutaCiudad.Puntos;
+        while(lineasRuta.Count<puntos.Count-1)
+        {
+            var segmento=CrearImagen("Ruta",vista.transform,Rect.zero,new Color(.24f,.91f,.74f,.94f));
+            segmento.raycastTarget=false;
+            var tr=segmento.rectTransform;
+            tr.anchorMin=tr.anchorMax=Vector2.zero;
+            tr.pivot=new Vector2(0,.5f);
+            tr.SetAsFirstSibling();
+            lineasRuta.Add(tr);
+        }
+        var tamaño=vista.rectTransform.rect.size;
+        for(int i=0;i<lineasRuta.Count;i++)
+        {
+            var tr=lineasRuta[i];
+            bool visible=i+1<puntos.Count;
+            tr.gameObject.SetActive(visible);
+            if(!visible) continue;
+            Vector2 a=Vector2.Scale(visor.WorldToViewportPoint(puntos[i]),tamaño);
+            Vector2 b=Vector2.Scale(visor.WorldToViewportPoint(puntos[i+1]),tamaño);
+            Vector2 d=b-a;
+            tr.anchoredPosition=a;
+            tr.sizeDelta=new Vector2(d.magnitude,4f*k);
+            tr.localRotation=Quaternion.Euler(0,0,Mathf.Atan2(d.y,d.x)*Mathf.Rad2Deg);
+        }
+    }
+
+    bool ObtenerObjetivoMapa(out Vector3 posicion,out string nombre)
+    {
+        posicion=default; nombre=null;
+        if(SceneManager.GetActiveScene().path!=TransicionEscena.Partida) return false;
+        var progreso=Progreso.Instancia;
+        var mision=progreso.EstadoMision(datosApps.mision ?? "")=="activa"
+            ? progreso.BuscarMision(datosApps.mision) : progreso.MisionesConEstado("activa").FirstOrDefault();
+        if(mision==null) return false;
+        if(OperacionesCiudad.Objetivo(mision.id,out posicion,out nombre)) return true;
+        if(TrabajosCiudad.Objetivo(mision.id,out posicion,out nombre)) return true;
+        if(LocalesCiudad.Objetivo(mision.id,out posicion,out nombre)) return true;
+        for(int i=0;i<mision.objetivos.Count;i++)
+        {
+            if(progreso.ObjetivoCompletado(mision.id,i)) continue;
+            string texto=mision.objetivos[i];
+            string destino=texto.StartsWith("Habla con ") ? texto.Substring(10)
+                : texto.StartsWith("Vuelve con ") ? texto.Substring(11) : "";
+            if(mision.destinos!=null && i<mision.destinos.Count) destino=mision.destinos[i];
+            if(PoblacionCiudad.Actual==null || !PoblacionCiudad.Actual.BuscarVecino(destino,out var vecino)) return false;
+            posicion=vecino.position;
+            nombre=destino;
+            return true;
+        }
+        return false;
+    }
+
+    RectTransform AgregarMarcaVisual(Vector3 posicion, Color color)
     {
         var marca = CrearImagen("Marcador", vista.transform, new Rect(0,0,16,16), color);
         marca.sprite = spriteCirculo;
@@ -499,6 +734,7 @@ public partial class Movil
         marca.rectTransform.sizeDelta = new Vector2(18,18) * k;
         marca.rectTransform.anchoredPosition = Vector2.zero;
         marcasVisibles.Add((marca.rectTransform, posicion));
+        return marca.rectTransform;
     }
 
     RawImage MostrarFoto(Transform padre, Rect region, Texture textura)
@@ -510,12 +746,12 @@ public partial class Movil
         return vista;
     }
 
-    void ListaApp(int cantidad, int porPagina, Action<int,int> fila, string vacio)
+    void ListaApp(int cantidad, int porPagina, Action<int,int> fila, string vacio, int inicio = 285)
     {
         if (cantidad == 0) { TextoApp(vacio, 390, 90, 36); return; }
         paginaApp = Mathf.Clamp(paginaApp,0,(cantidad-1)/porPagina);
-        int salto = 865 / porPagina;
-        for(int i=0;i<porPagina && paginaApp*porPagina+i<cantidad;i++) fila(paginaApp*porPagina+i,285+i*salto);
+        int salto = (1150 - inicio) / porPagina;
+        for(int i=0;i<porPagina && paginaApp*porPagina+i<cantidad;i++) fila(paginaApp*porPagina+i,inicio+i*salto);
         PaginacionApp(cantidad,porPagina);
     }
 
@@ -548,17 +784,19 @@ public partial class Movil
         }));
     }
 
-    void TextoApp(string texto, int y, int alto, int tamaño)
+    Text TextoApp(string texto, int y, int alto, int tamaño)
     {
-        NuevoTexto(texto,paginaAplicacion.transform,new Rect(190,y,640,alto),tamaño,TextAnchor.MiddleLeft,Color.white,true).text=texto;
+        var etiqueta = NuevoTexto(texto,paginaAplicacion.transform,new Rect(190,y,640,alto),tamaño,TextAnchor.MiddleLeft,Color.white,true);
+        etiqueta.text=texto;
+        return etiqueta;
     }
 
     void BotonApp(string texto, int y, Action accion) => BotonApp(texto,new Rect(190,y,640,100),accion);
-    void BotonApp(string texto, Rect rect, Action accion)
+    void BotonApp(string texto, Rect rect, Action accion, float tamaño=35)
     {
         var fondoBoton = CrearImagen(texto,paginaAplicacion.transform,rect,new Color(.16f,.25f,.35f));
         Redondear(fondoBoton,14);
-        var rotulo = NuevoTexto("Etiqueta",fondoBoton.transform,new Rect(25,0,974,H),35,TextAnchor.MiddleCenter,Color.white,true);
+        var rotulo = NuevoTexto("Etiqueta",fondoBoton.transform,new Rect(25,0,974,H),tamaño,TextAnchor.MiddleCenter,Color.white,true);
         rotulo.horizontalOverflow = HorizontalWrapMode.Wrap;
         rotulo.text=texto;
         botonesApp.Add((fondoBoton.rectTransform,accion));

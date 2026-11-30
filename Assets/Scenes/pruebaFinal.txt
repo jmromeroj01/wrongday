@@ -1,0 +1,6 @@
+$final = 'bueno'
+$temporal = [System.IO.Path]::GetTempPath()
+foreach ($tipo in 'bueno', 'malo') {
+    [System.IO.File]::Delete((Join-Path $temporal "wrongday-prueba-final-$tipo"))
+}
+New-Item -ItemType File -Path (Join-Path $temporal "wrongday-prueba-final-$final") -Force

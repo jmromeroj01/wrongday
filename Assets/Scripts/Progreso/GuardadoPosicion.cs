@@ -14,7 +14,7 @@ public class GuardadoPosicion : MonoBehaviour
         Progreso progreso = Progreso.Instancia;
         progreso.AntesDeGuardar += ApuntarPosicion;
 
-        if (progreso.tienePosicion)
+        if (progreso.tienePosicion && progreso.escenaPosicionGuardada == gameObject.scene.path)
         {
             // El CharacterController hay que apagarlo para poder teletransportarlo
             controller.enabled = false;
@@ -28,8 +28,9 @@ public class GuardadoPosicion : MonoBehaviour
     {
         Progreso progreso = Progreso.Instancia;
         progreso.tienePosicion = true;
-        progreso.posicionGuardada = transform.position;
+        progreso.posicionGuardada = ConduccionCiudad.PosicionSegura(transform.position);
         progreso.giroGuardado = transform.eulerAngles.y;
+        progreso.escenaPosicionGuardada = gameObject.scene.path;
     }
 
     void OnDestroy()

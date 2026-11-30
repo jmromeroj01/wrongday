@@ -73,7 +73,7 @@ public sealed class PausaJuego : MonoBehaviour
 
         // Cada interfaz conserva su propio Escape para cerrarse antes de que se pueda pausar.
         if (jugador.MovilEnUso || jugador.InventarioEnUso || InventarioJugador.Ocupado
-            || jugador.EnInteraccionMascara || !jugador.enabled || GestorDialogo.Instancia.Activo
+            || jugador.EnInteraccionMascara || (!jugador.enabled && !ConduccionCiudad.AlVolante) || GestorDialogo.Instancia.Activo
             || Time.timeScale <= 0f) return;
         Abrir();
     }
@@ -176,7 +176,12 @@ public sealed class PausaJuego : MonoBehaviour
         {
             if (Accion(new Rect(42,171,476,58),"Continuar")) Continuar();
             if (Accion(new Rect(42,239,476,58),"Opciones")) vista=Vista.Opciones;
-            if (Accion(new Rect(42,307,476,58),"Guardar partida")) { Progreso.Instancia.Guardar(); avisoHasta=Time.unscaledTime+2f; }
+            if (Progreso.Instancia.PuedeEscribirPartida)
+            {
+                if (Accion(new Rect(42,307,476,58),"Guardar partida"))
+                { Progreso.Instancia.Guardar(); avisoHasta=Time.unscaledTime+2f; }
+            }
+            else GUI.Label(new Rect(47,321,476,38),"La partida se guarda al dormir en casa",detalle);
             if (menuDisponible && Accion(new Rect(42,375,476,58),"Volver al menú principal")) IrMenu();
             if (Accion(new Rect(42,443,476,58),"Salir del juego")) vista=Vista.ConfirmarSalida;
             if (Time.unscaledTime<avisoHasta) GUI.Label(new Rect(410,325,96,30),"Guardada",etiqueta);

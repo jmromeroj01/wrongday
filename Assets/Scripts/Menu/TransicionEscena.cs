@@ -6,7 +6,7 @@ using UnityEngine.UI;
 public sealed class TransicionEscena : MonoBehaviour
 {
     public const string Menu = "Assets/Scenes/MenuPrincipal.unity";
-    public const string Partida = "Assets/Scenes/PruebaCamara.unity";
+    public const string Partida = "Assets/Scenes/MapaV1.unity";
     const float Entrada = .3f, Viaje = 2.8f, Salida = .65f;
     static TransicionEscena instancia;
     public static bool EnCurso => instancia != null;
@@ -27,13 +27,13 @@ public sealed class TransicionEscena : MonoBehaviour
 #endif
     }
 
-    public static bool Cargar(string ruta)
+    public static bool Cargar(string ruta, bool nuevaPartida = false)
     {
         if (EnCurso || !Disponible(ruta)) return false;
         var objeto = new GameObject("Transición de carretera");
         instancia = objeto.AddComponent<TransicionEscena>();
         DontDestroyOnLoad(objeto);
-        instancia.StartCoroutine(instancia.Viajar(ruta));
+        instancia.StartCoroutine(instancia.Viajar(ruta,nuevaPartida));
         return true;
     }
 
@@ -42,7 +42,7 @@ public sealed class TransicionEscena : MonoBehaviour
         if (instancia == this) instancia = null;
     }
 
-    IEnumerator Viajar(string ruta)
+    IEnumerator Viajar(string ruta,bool nuevaPartida)
     {
         CrearPantalla();
         fundido.alpha = 0f;
@@ -55,6 +55,25 @@ public sealed class TransicionEscena : MonoBehaviour
             yield return null;
         }
         fundido.alpha = 1f;
+        if(ruta==Partida)
+        {
+            bool nueva=nuevaPartida || (PlayerPrefs.GetInt(IntroduccionCiudad.ReiniciarAlJugar)==1
+                && !Progreso.PruebaDesenlacePendiente);
+            if(nueva)
+            {
+                if (!Progreso.Instancia.BorrarCampañaGuardada())
+                {
+                    Destroy(gameObject);
+                    yield break;
+                }
+                PlayerPrefs.DeleteKey(IntroduccionCiudad.ReiniciarAlJugar);
+                PlayerPrefs.DeleteKey(IntroduccionCiudad.IntroVista);
+                PlayerPrefs.Save();
+            }
+            else Progreso.Instancia.ReanudarJornada();
+            InventarioJugador.RecuperarJornada(nueva);
+            Movil.RecuperarJornada(nueva);
+        }
 
 #if UNITY_EDITOR
         var carga = UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(ruta,

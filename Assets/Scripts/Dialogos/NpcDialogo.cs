@@ -58,6 +58,20 @@ public class NpcDialogo : MonoBehaviour
             return;
         }
 
+        IndexarNodos();
+    }
+
+    public void Configurar(string nombreVisible, DialogoDatos dialogo)
+    {
+        nombre = nombreVisible;
+        cargado = true;
+        datos = dialogo;
+        nodos.Clear();
+        IndexarNodos();
+    }
+
+    void IndexarNodos()
+    {
         if (datos == null || datos.nodos == null)
         {
             return;
@@ -77,6 +91,8 @@ public class NpcDialogo : MonoBehaviour
     public string NodoInicial()
     {
         Asegurar();
+        if(nodos.ContainsKey("reaccion-incidente") && SeguridadCiudad.EstaAlterado(this))
+            return "reaccion-incidente";
 
         if (datos == null || datos.nodos == null || datos.nodos.Count == 0)
         {

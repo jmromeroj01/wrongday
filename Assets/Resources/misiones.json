@@ -1,1 +1,3980 @@
-{ "misiones": [] }
+{
+  "misiones": [
+    {
+      "id": "nota-vecinal",
+      "titulo": "Una nota para Mateo",
+      "descripcion": "Inés te pide entregar una nota a Mateo.",
+      "tipo": "favor",
+      "pago": 80,
+      "objetivos": [
+        "Habla con Mateo",
+        "Vuelve con Inés"
+      ]
+    },
+    {
+      "id": "llaves-bruno",
+      "titulo": "Las llaves de Bruno",
+      "descripcion": "Vera ha encontrado las llaves de Bruno.",
+      "tipo": "favor",
+      "pago": 110,
+      "objetivos": [
+        "Habla con Bruno",
+        "Vuelve con Vera"
+      ]
+    },
+    {
+      "id": "aviso-hugo",
+      "titulo": "Un aviso para Hugo",
+      "descripcion": "Nora quiere avisar a Hugo de que ya puede recoger su encargo.",
+      "tipo": "favor",
+      "pago": 70,
+      "objetivos": [
+        "Habla con Hugo",
+        "Vuelve con Nora"
+      ]
+    },
+    {
+      "id": "pedido-del-bar",
+      "titulo": "El pedido de El Cruce",
+      "descripcion": "Recoge el pedido en la tienda de máscaras y llévalo al bar.",
+      "tipo": "favor",
+      "pago": 160,
+      "objetivos": [
+        "Recoge el pedido en la tienda de máscaras",
+        "Lleva el pedido al bar"
+      ]
+    },
+    {
+      "id": "noche-de-ensayo",
+      "titulo": "Golpe al banco",
+      "descripcion": "Reúne el equipo, completa el desafío del banco y vuelve a El Cruce. La policía responderá cuando se active la alarma.",
+      "tipo": "desafío",
+      "pago": 750,
+      "objetivos": [
+        "Consigue una máscara y una pistola de las tiendas",
+        "Completa el desafío del banco",
+        "Vuelve al bar"
+      ]
+    },
+    {
+      "id": "barrio-00-1",
+      "titulo": "Un reloj sin agujas",
+      "descripcion": "Busco un reloj sin agujas. Mateo se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "tipo": "encargo de barrio",
+      "pago": 320,
+      "contacto": "Inés",
+      "anterior": "",
+      "encargo": "Busco un reloj sin agujas. Mateo se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "objetivos": [
+        "Pregunta a Mateo por un reloj sin agujas",
+        "Vuelve con Inés"
+      ],
+      "destinos": [
+        "Mateo",
+        "Inés"
+      ],
+      "respuestas": [
+        "Recuerdo un reloj sin agujas. Lo dejaron aquí a plena luz y, aun así, nadie supo decirme de dónde venía.",
+        "Justo eso quería saber sobre un reloj sin agujas. Gracias por preguntar."
+      ]
+    },
+    {
+      "id": "barrio-00-2",
+      "titulo": "Una postal con fecha de mañana",
+      "descripcion": "Quiero pasar a Hugo una nota sobre una postal con fecha de mañana. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "tipo": "encargo de barrio",
+      "pago": 800,
+      "contacto": "Inés",
+      "anterior": "barrio-00-1",
+      "encargo": "Quiero pasar a Hugo una nota sobre una postal con fecha de mañana. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "objetivos": [
+        "Entrega el aviso a Hugo",
+        "Confirma la entrega con Inés"
+      ],
+      "destinos": [
+        "Hugo",
+        "Inés"
+      ],
+      "respuestas": [
+        "De acuerdo. Guardaré el aviso sobre una postal con fecha de mañana con mis cosas.",
+        "Bien. Ahora sé que el aviso sobre una postal con fecha de mañana llegó a su destino."
+      ]
+    },
+    {
+      "id": "barrio-00-3",
+      "titulo": "El inventario de sombras",
+      "descripcion": "Hay dos versiones sobre el inventario de sombras. Escucha primero a Simón; después contrasta lo que diga con Elena y cuéntame qué coincide.",
+      "tipo": "encargo de barrio",
+      "pago": 2150,
+      "contacto": "Inés",
+      "anterior": "barrio-00-2",
+      "encargo": "Hay dos versiones sobre el inventario de sombras. Escucha primero a Simón; después contrasta lo que diga con Elena y cuéntame qué coincide.",
+      "objetivos": [
+        "Consigue una descripción de Simón",
+        "Contrasta los datos con Elena",
+        "Informa a Inés"
+      ],
+      "destinos": [
+        "Simón",
+        "Elena",
+        "Inés"
+      ],
+      "respuestas": [
+        "Yo vi el inventario de sombras cerca de la acera. Parecía recién colocado.",
+        "También vi el inventario de sombras, pero ya estaba allí de madrugada. Transmite las dos versiones.",
+        "Las dos versiones sobre el inventario de sombras nos sirven. Apuntaré la diferencia."
+      ]
+    },
+    {
+      "id": "barrio-00-4",
+      "titulo": "La caja del relojero",
+      "descripcion": "Es el último recado de la serie. Damián conserva una pista sobre la caja del relojero. Llévala a Aitana para cerrar el expediente y vuelve cuando acabes.",
+      "tipo": "encargo de barrio",
+      "pago": 4900,
+      "contacto": "Inés",
+      "anterior": "barrio-00-3",
+      "encargo": "Es el último recado de la serie. Damián conserva una pista sobre la caja del relojero. Llévala a Aitana para cerrar el expediente y vuelve cuando acabes.",
+      "objetivos": [
+        "Recoge la pista de Damián",
+        "Entrega el expediente a Aitana",
+        "Cierra el caso con Inés"
+      ],
+      "destinos": [
+        "Damián",
+        "Aitana",
+        "Inés"
+      ],
+      "respuestas": [
+        "Toma la anotación sobre la caja del relojero. No la saqué de oídas: la hice al verlo.",
+        "He incorporado tu prueba sobre la caja del relojero al expediente. Puedes avisar de que lo cierro.",
+        "Con esto queda resuelto lo de la caja del relojero. Te has ganado el dinero."
+      ]
+    },
+    {
+      "id": "barrio-01-1",
+      "titulo": "Un plano que dibuja calles viejas",
+      "descripcion": "Busco un plano que dibuja calles viejas. Bruno se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "tipo": "encargo de barrio",
+      "pago": 360,
+      "contacto": "Mateo",
+      "anterior": "",
+      "encargo": "Busco un plano que dibuja calles viejas. Bruno se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "objetivos": [
+        "Pregunta a Bruno por un plano que dibuja calles viejas",
+        "Vuelve con Mateo"
+      ],
+      "destinos": [
+        "Bruno",
+        "Mateo"
+      ],
+      "respuestas": [
+        "Recuerdo un plano que dibuja calles viejas. Lo dejaron aquí a plena luz y, aun así, nadie supo decirme de dónde venía.",
+        "Justo eso quería saber sobre un plano que dibuja calles viejas. Gracias por preguntar."
+      ]
+    },
+    {
+      "id": "barrio-01-2",
+      "titulo": "Un billete que no existe",
+      "descripcion": "Quiero pasar a Darío una nota sobre un billete que no existe. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "tipo": "encargo de barrio",
+      "pago": 880,
+      "contacto": "Mateo",
+      "anterior": "barrio-01-1",
+      "encargo": "Quiero pasar a Darío una nota sobre un billete que no existe. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "objetivos": [
+        "Entrega el aviso a Darío",
+        "Confirma la entrega con Mateo"
+      ],
+      "destinos": [
+        "Darío",
+        "Mateo"
+      ],
+      "respuestas": [
+        "De acuerdo. Guardaré el aviso sobre un billete que no existe con mis cosas.",
+        "Bien. Ahora sé que el aviso sobre un billete que no existe llegó a su destino."
+      ]
+    },
+    {
+      "id": "barrio-01-3",
+      "titulo": "El cuaderno de atajos",
+      "descripcion": "Hay dos versiones sobre el cuaderno de atajos. Escucha primero a León; después contrasta lo que diga con Olga y cuéntame qué coincide.",
+      "tipo": "encargo de barrio",
+      "pago": 2300,
+      "contacto": "Mateo",
+      "anterior": "barrio-01-2",
+      "encargo": "Hay dos versiones sobre el cuaderno de atajos. Escucha primero a León; después contrasta lo que diga con Olga y cuéntame qué coincide.",
+      "objetivos": [
+        "Consigue una descripción de León",
+        "Contrasta los datos con Olga",
+        "Informa a Mateo"
+      ],
+      "destinos": [
+        "León",
+        "Olga",
+        "Mateo"
+      ],
+      "respuestas": [
+        "Yo vi el cuaderno de atajos cerca de la acera. Parecía recién colocado.",
+        "También vi el cuaderno de atajos, pero ya estaba allí de madrugada. Transmite las dos versiones.",
+        "Las dos versiones sobre el cuaderno de atajos nos sirven. Apuntaré la diferencia."
+      ]
+    },
+    {
+      "id": "barrio-01-4",
+      "titulo": "El mapa de los tejados",
+      "descripcion": "Es el último recado de la serie. Ivo conserva una pista sobre el mapa de los tejados. Llévala a Ciro para cerrar el expediente y vuelve cuando acabes.",
+      "tipo": "encargo de barrio",
+      "pago": 5160,
+      "contacto": "Mateo",
+      "anterior": "barrio-01-3",
+      "encargo": "Es el último recado de la serie. Ivo conserva una pista sobre el mapa de los tejados. Llévala a Ciro para cerrar el expediente y vuelve cuando acabes.",
+      "objetivos": [
+        "Recoge la pista de Ivo",
+        "Entrega el expediente a Ciro",
+        "Cierra el caso con Mateo"
+      ],
+      "destinos": [
+        "Ivo",
+        "Ciro",
+        "Mateo"
+      ],
+      "respuestas": [
+        "Toma la anotación sobre el mapa de los tejados. No la saqué de oídas: la hice al verlo.",
+        "He incorporado tu prueba sobre el mapa de los tejados al expediente. Puedes avisar de que lo cierro.",
+        "Con esto queda resuelto lo de el mapa de los tejados. Te has ganado el dinero."
+      ]
+    },
+    {
+      "id": "barrio-02-1",
+      "titulo": "Una muestra de pintura azul",
+      "descripcion": "Busco una muestra de pintura azul. Hugo se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "tipo": "encargo de barrio",
+      "pago": 400,
+      "contacto": "Vera",
+      "anterior": "",
+      "encargo": "Busco una muestra de pintura azul. Hugo se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "objetivos": [
+        "Pregunta a Hugo por una muestra de pintura azul",
+        "Vuelve con Vera"
+      ],
+      "destinos": [
+        "Hugo",
+        "Vera"
+      ],
+      "respuestas": [
+        "Recuerdo una muestra de pintura azul. Lo dejaron aquí a plena luz y, aun así, nadie supo decirme de dónde venía.",
+        "Justo eso quería saber sobre una muestra de pintura azul. Gracias por preguntar."
+      ]
+    },
+    {
+      "id": "barrio-02-2",
+      "titulo": "Un letrero sin nombre",
+      "descripcion": "Quiero pasar a Simón una nota sobre un letrero sin nombre. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "tipo": "encargo de barrio",
+      "pago": 960,
+      "contacto": "Vera",
+      "anterior": "barrio-02-1",
+      "encargo": "Quiero pasar a Simón una nota sobre un letrero sin nombre. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "objetivos": [
+        "Entrega el aviso a Simón",
+        "Confirma la entrega con Vera"
+      ],
+      "destinos": [
+        "Simón",
+        "Vera"
+      ],
+      "respuestas": [
+        "De acuerdo. Guardaré el aviso sobre un letrero sin nombre con mis cosas.",
+        "Bien. Ahora sé que el aviso sobre un letrero sin nombre llegó a su destino."
+      ]
+    },
+    {
+      "id": "barrio-02-3",
+      "titulo": "La lista de escaparates gemelos",
+      "descripcion": "Hay dos versiones sobre la lista de escaparates gemelos. Escucha primero a Damián; después contrasta lo que diga con Aitana y cuéntame qué coincide.",
+      "tipo": "encargo de barrio",
+      "pago": 2450,
+      "contacto": "Vera",
+      "anterior": "barrio-02-2",
+      "encargo": "Hay dos versiones sobre la lista de escaparates gemelos. Escucha primero a Damián; después contrasta lo que diga con Aitana y cuéntame qué coincide.",
+      "objetivos": [
+        "Consigue una descripción de Damián",
+        "Contrasta los datos con Aitana",
+        "Informa a Vera"
+      ],
+      "destinos": [
+        "Damián",
+        "Aitana",
+        "Vera"
+      ],
+      "respuestas": [
+        "Yo vi la lista de escaparates gemelos cerca de la acera. Parecía recién colocado.",
+        "También vi la lista de escaparates gemelos, pero ya estaba allí de madrugada. Transmite las dos versiones.",
+        "Las dos versiones sobre la lista de escaparates gemelos nos sirven. Apuntaré la diferencia."
+      ]
+    },
+    {
+      "id": "barrio-02-4",
+      "titulo": "El catálogo imposible",
+      "descripcion": "Es el último recado de la serie. Teo conserva una pista sobre el catálogo imposible. Llévala a Urbano para cerrar el expediente y vuelve cuando acabes.",
+      "tipo": "encargo de barrio",
+      "pago": 5420,
+      "contacto": "Vera",
+      "anterior": "barrio-02-3",
+      "encargo": "Es el último recado de la serie. Teo conserva una pista sobre el catálogo imposible. Llévala a Urbano para cerrar el expediente y vuelve cuando acabes.",
+      "objetivos": [
+        "Recoge la pista de Teo",
+        "Entrega el expediente a Urbano",
+        "Cierra el caso con Vera"
+      ],
+      "destinos": [
+        "Teo",
+        "Urbano",
+        "Vera"
+      ],
+      "respuestas": [
+        "Toma la anotación sobre el catálogo imposible. No la saqué de oídas: la hice al verlo.",
+        "He incorporado tu prueba sobre el catálogo imposible al expediente. Puedes avisar de que lo cierro.",
+        "Con esto queda resuelto lo de el catálogo imposible. Te has ganado el dinero."
+      ]
+    },
+    {
+      "id": "barrio-03-1",
+      "titulo": "Un paraguas que llegó seco",
+      "descripcion": "Busco un paraguas que llegó seco. Nora se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "tipo": "encargo de barrio",
+      "pago": 440,
+      "contacto": "Bruno",
+      "anterior": "",
+      "encargo": "Busco un paraguas que llegó seco. Nora se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "objetivos": [
+        "Pregunta a Nora por un paraguas que llegó seco",
+        "Vuelve con Bruno"
+      ],
+      "destinos": [
+        "Nora",
+        "Bruno"
+      ],
+      "respuestas": [
+        "Recuerdo un paraguas que llegó seco. Lo dejaron aquí a plena luz y, aun así, nadie supo decirme de dónde venía.",
+        "Justo eso quería saber sobre un paraguas que llegó seco. Gracias por preguntar."
+      ]
+    },
+    {
+      "id": "barrio-03-2",
+      "titulo": "Un recado grabado al revés",
+      "descripcion": "Quiero pasar a Alba una nota sobre un recado grabado al revés. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "tipo": "encargo de barrio",
+      "pago": 1040,
+      "contacto": "Bruno",
+      "anterior": "barrio-03-1",
+      "encargo": "Quiero pasar a Alba una nota sobre un recado grabado al revés. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "objetivos": [
+        "Entrega el aviso a Alba",
+        "Confirma la entrega con Bruno"
+      ],
+      "destinos": [
+        "Alba",
+        "Bruno"
+      ],
+      "respuestas": [
+        "De acuerdo. Guardaré el aviso sobre un recado grabado al revés con mis cosas.",
+        "Bien. Ahora sé que el aviso sobre un recado grabado al revés llegó a su destino."
+      ]
+    },
+    {
+      "id": "barrio-03-3",
+      "titulo": "La agenda de favores pendientes",
+      "descripcion": "Hay dos versiones sobre la agenda de favores pendientes. Escucha primero a Celia; después contrasta lo que diga con Gael y cuéntame qué coincide.",
+      "tipo": "encargo de barrio",
+      "pago": 2600,
+      "contacto": "Bruno",
+      "anterior": "barrio-03-2",
+      "encargo": "Hay dos versiones sobre la agenda de favores pendientes. Escucha primero a Celia; después contrasta lo que diga con Gael y cuéntame qué coincide.",
+      "objetivos": [
+        "Consigue una descripción de Celia",
+        "Contrasta los datos con Gael",
+        "Informa a Bruno"
+      ],
+      "destinos": [
+        "Celia",
+        "Gael",
+        "Bruno"
+      ],
+      "respuestas": [
+        "Yo vi la agenda de favores pendientes cerca de la acera. Parecía recién colocado.",
+        "También vi la agenda de favores pendientes, pero ya estaba allí de madrugada. Transmite las dos versiones.",
+        "Las dos versiones sobre la agenda de favores pendientes nos sirven. Apuntaré la diferencia."
+      ]
+    },
+    {
+      "id": "barrio-03-4",
+      "titulo": "El libro de las firmas",
+      "descripcion": "Es el último recado de la serie. Elena conserva una pista sobre el libro de las firmas. Llévala a Mar para cerrar el expediente y vuelve cuando acabes.",
+      "tipo": "encargo de barrio",
+      "pago": 5680,
+      "contacto": "Bruno",
+      "anterior": "barrio-03-3",
+      "encargo": "Es el último recado de la serie. Elena conserva una pista sobre el libro de las firmas. Llévala a Mar para cerrar el expediente y vuelve cuando acabes.",
+      "objetivos": [
+        "Recoge la pista de Elena",
+        "Entrega el expediente a Mar",
+        "Cierra el caso con Bruno"
+      ],
+      "destinos": [
+        "Elena",
+        "Mar",
+        "Bruno"
+      ],
+      "respuestas": [
+        "Toma la anotación sobre el libro de las firmas. No la saqué de oídas: la hice al verlo.",
+        "He incorporado tu prueba sobre el libro de las firmas al expediente. Puedes avisar de que lo cierro.",
+        "Con esto queda resuelto lo de el libro de las firmas. Te has ganado el dinero."
+      ]
+    },
+    {
+      "id": "barrio-04-1",
+      "titulo": "Una llave de un portal pintado",
+      "descripcion": "Busco una llave de un portal pintado. Lina se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "tipo": "encargo de barrio",
+      "pago": 480,
+      "contacto": "Nora",
+      "anterior": "",
+      "encargo": "Busco una llave de un portal pintado. Lina se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "objetivos": [
+        "Pregunta a Lina por una llave de un portal pintado",
+        "Vuelve con Nora"
+      ],
+      "destinos": [
+        "Lina",
+        "Nora"
+      ],
+      "respuestas": [
+        "Recuerdo una llave de un portal pintado. Lo dejaron aquí a plena luz y, aun así, nadie supo decirme de dónde venía.",
+        "Justo eso quería saber sobre una llave de un portal pintado. Gracias por preguntar."
+      ]
+    },
+    {
+      "id": "barrio-04-2",
+      "titulo": "Una cinta con voces del barrio",
+      "descripcion": "Quiero pasar a Mara una nota sobre una cinta con voces del barrio. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "tipo": "encargo de barrio",
+      "pago": 1120,
+      "contacto": "Nora",
+      "anterior": "barrio-04-1",
+      "encargo": "Quiero pasar a Mara una nota sobre una cinta con voces del barrio. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "objetivos": [
+        "Entrega el aviso a Mara",
+        "Confirma la entrega con Nora"
+      ],
+      "destinos": [
+        "Mara",
+        "Nora"
+      ],
+      "respuestas": [
+        "De acuerdo. Guardaré el aviso sobre una cinta con voces del barrio con mis cosas.",
+        "Bien. Ahora sé que el aviso sobre una cinta con voces del barrio llegó a su destino."
+      ]
+    },
+    {
+      "id": "barrio-04-3",
+      "titulo": "El listado de direcciones borradas",
+      "descripcion": "Hay dos versiones sobre el listado de direcciones borradas. Escucha primero a Rita; después contrasta lo que diga con Rocío y cuéntame qué coincide.",
+      "tipo": "encargo de barrio",
+      "pago": 2750,
+      "contacto": "Nora",
+      "anterior": "barrio-04-2",
+      "encargo": "Hay dos versiones sobre el listado de direcciones borradas. Escucha primero a Rita; después contrasta lo que diga con Rocío y cuéntame qué coincide.",
+      "objetivos": [
+        "Consigue una descripción de Rita",
+        "Contrasta los datos con Rocío",
+        "Informa a Nora"
+      ],
+      "destinos": [
+        "Rita",
+        "Rocío",
+        "Nora"
+      ],
+      "respuestas": [
+        "Yo vi el listado de direcciones borradas cerca de la acera. Parecía recién colocado.",
+        "También vi el listado de direcciones borradas, pero ya estaba allí de madrugada. Transmite las dos versiones.",
+        "Las dos versiones sobre el listado de direcciones borradas nos sirven. Apuntaré la diferencia."
+      ]
+    },
+    {
+      "id": "barrio-04-4",
+      "titulo": "El álbum de la primera semana",
+      "descripcion": "Es el último recado de la serie. Olga conserva una pista sobre el álbum de la primera semana. Llévala a Sira para cerrar el expediente y vuelve cuando acabes.",
+      "tipo": "encargo de barrio",
+      "pago": 5940,
+      "contacto": "Nora",
+      "anterior": "barrio-04-3",
+      "encargo": "Es el último recado de la serie. Olga conserva una pista sobre el álbum de la primera semana. Llévala a Sira para cerrar el expediente y vuelve cuando acabes.",
+      "objetivos": [
+        "Recoge la pista de Olga",
+        "Entrega el expediente a Sira",
+        "Cierra el caso con Nora"
+      ],
+      "destinos": [
+        "Olga",
+        "Sira",
+        "Nora"
+      ],
+      "respuestas": [
+        "Toma la anotación sobre el álbum de la primera semana. No la saqué de oídas: la hice al verlo.",
+        "He incorporado tu prueba sobre el álbum de la primera semana al expediente. Puedes avisar de que lo cierro.",
+        "Con esto queda resuelto lo de el álbum de la primera semana. Te has ganado el dinero."
+      ]
+    },
+    {
+      "id": "barrio-05-1",
+      "titulo": "Una etiqueta del encargo",
+      "descripcion": "Busco una etiqueta del encargo. Alba se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "tipo": "encargo de barrio",
+      "pago": 320,
+      "contacto": "Hugo",
+      "anterior": "",
+      "encargo": "Busco una etiqueta del encargo. Alba se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "objetivos": [
+        "Pregunta a Alba por una etiqueta del encargo",
+        "Vuelve con Hugo"
+      ],
+      "destinos": [
+        "Alba",
+        "Hugo"
+      ],
+      "respuestas": [
+        "Recuerdo una etiqueta del encargo. Lo dejaron aquí a plena luz y, aun así, nadie supo decirme de dónde venía.",
+        "Justo eso quería saber sobre una etiqueta del encargo. Gracias por preguntar."
+      ]
+    },
+    {
+      "id": "barrio-05-2",
+      "titulo": "Una cesta con remitente equivocado",
+      "descripcion": "Quiero pasar a Celia una nota sobre una cesta con remitente equivocado. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "tipo": "encargo de barrio",
+      "pago": 800,
+      "contacto": "Hugo",
+      "anterior": "barrio-05-1",
+      "encargo": "Quiero pasar a Celia una nota sobre una cesta con remitente equivocado. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "objetivos": [
+        "Entrega el aviso a Celia",
+        "Confirma la entrega con Hugo"
+      ],
+      "destinos": [
+        "Celia",
+        "Hugo"
+      ],
+      "respuestas": [
+        "De acuerdo. Guardaré el aviso sobre una cesta con remitente equivocado con mis cosas.",
+        "Bien. Ahora sé que el aviso sobre una cesta con remitente equivocado llegó a su destino."
+      ]
+    },
+    {
+      "id": "barrio-05-3",
+      "titulo": "El registro de paquetes sin dueño",
+      "descripcion": "Hay dos versiones sobre el registro de paquetes sin dueño. Escucha primero a Elena; después contrasta lo que diga con Mar y cuéntame qué coincide.",
+      "tipo": "encargo de barrio",
+      "pago": 2150,
+      "contacto": "Hugo",
+      "anterior": "barrio-05-2",
+      "encargo": "Hay dos versiones sobre el registro de paquetes sin dueño. Escucha primero a Elena; después contrasta lo que diga con Mar y cuéntame qué coincide.",
+      "objetivos": [
+        "Consigue una descripción de Elena",
+        "Contrasta los datos con Mar",
+        "Informa a Hugo"
+      ],
+      "destinos": [
+        "Elena",
+        "Mar",
+        "Hugo"
+      ],
+      "respuestas": [
+        "Yo vi el registro de paquetes sin dueño cerca de la acera. Parecía recién colocado.",
+        "También vi el registro de paquetes sin dueño, pero ya estaba allí de madrugada. Transmite las dos versiones.",
+        "Las dos versiones sobre el registro de paquetes sin dueño nos sirven. Apuntaré la diferencia."
+      ]
+    },
+    {
+      "id": "barrio-05-4",
+      "titulo": "La última entrega",
+      "descripcion": "Es el último recado de la serie. Aitana conserva una pista sobre la última entrega. Llévala a Nico para cerrar el expediente y vuelve cuando acabes.",
+      "tipo": "encargo de barrio",
+      "pago": 4900,
+      "contacto": "Hugo",
+      "anterior": "barrio-05-3",
+      "encargo": "Es el último recado de la serie. Aitana conserva una pista sobre la última entrega. Llévala a Nico para cerrar el expediente y vuelve cuando acabes.",
+      "objetivos": [
+        "Recoge la pista de Aitana",
+        "Entrega el expediente a Nico",
+        "Cierra el caso con Hugo"
+      ],
+      "destinos": [
+        "Aitana",
+        "Nico",
+        "Hugo"
+      ],
+      "respuestas": [
+        "Toma la anotación sobre la última entrega. No la saqué de oídas: la hice al verlo.",
+        "He incorporado tu prueba sobre la última entrega al expediente. Puedes avisar de que lo cierro.",
+        "Con esto queda resuelto lo de la última entrega. Te has ganado el dinero."
+      ]
+    },
+    {
+      "id": "barrio-06-1",
+      "titulo": "Un boceto de fachada verde",
+      "descripcion": "Busco un boceto de fachada verde. Darío se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "tipo": "encargo de barrio",
+      "pago": 360,
+      "contacto": "Lina",
+      "anterior": "",
+      "encargo": "Busco un boceto de fachada verde. Darío se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "objetivos": [
+        "Pregunta a Darío por un boceto de fachada verde",
+        "Vuelve con Lina"
+      ],
+      "destinos": [
+        "Darío",
+        "Lina"
+      ],
+      "respuestas": [
+        "Recuerdo un boceto de fachada verde. Lo dejaron aquí a plena luz y, aun así, nadie supo decirme de dónde venía.",
+        "Justo eso quería saber sobre un boceto de fachada verde. Gracias por preguntar."
+      ]
+    },
+    {
+      "id": "barrio-06-2",
+      "titulo": "Una teja de dos colores",
+      "descripcion": "Quiero pasar a León una nota sobre una teja de dos colores. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "tipo": "encargo de barrio",
+      "pago": 880,
+      "contacto": "Lina",
+      "anterior": "barrio-06-1",
+      "encargo": "Quiero pasar a León una nota sobre una teja de dos colores. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "objetivos": [
+        "Entrega el aviso a León",
+        "Confirma la entrega con Lina"
+      ],
+      "destinos": [
+        "León",
+        "Lina"
+      ],
+      "respuestas": [
+        "De acuerdo. Guardaré el aviso sobre una teja de dos colores con mis cosas.",
+        "Bien. Ahora sé que el aviso sobre una teja de dos colores llegó a su destino."
+      ]
+    },
+    {
+      "id": "barrio-06-3",
+      "titulo": "La libreta de tejados",
+      "descripcion": "Hay dos versiones sobre la libreta de tejados. Escucha primero a Ivo; después contrasta lo que diga con Ciro y cuéntame qué coincide.",
+      "tipo": "encargo de barrio",
+      "pago": 2300,
+      "contacto": "Lina",
+      "anterior": "barrio-06-2",
+      "encargo": "Hay dos versiones sobre la libreta de tejados. Escucha primero a Ivo; después contrasta lo que diga con Ciro y cuéntame qué coincide.",
+      "objetivos": [
+        "Consigue una descripción de Ivo",
+        "Contrasta los datos con Ciro",
+        "Informa a Lina"
+      ],
+      "destinos": [
+        "Ivo",
+        "Ciro",
+        "Lina"
+      ],
+      "respuestas": [
+        "Yo vi la libreta de tejados cerca de la acera. Parecía recién colocado.",
+        "También vi la libreta de tejados, pero ya estaba allí de madrugada. Transmite las dos versiones.",
+        "Las dos versiones sobre la libreta de tejados nos sirven. Apuntaré la diferencia."
+      ]
+    },
+    {
+      "id": "barrio-06-4",
+      "titulo": "El álbum de fachadas",
+      "descripcion": "Es el último recado de la serie. Gael conserva una pista sobre el álbum de fachadas. Llévala a Duna para cerrar el expediente y vuelve cuando acabes.",
+      "tipo": "encargo de barrio",
+      "pago": 5160,
+      "contacto": "Lina",
+      "anterior": "barrio-06-3",
+      "encargo": "Es el último recado de la serie. Gael conserva una pista sobre el álbum de fachadas. Llévala a Duna para cerrar el expediente y vuelve cuando acabes.",
+      "objetivos": [
+        "Recoge la pista de Gael",
+        "Entrega el expediente a Duna",
+        "Cierra el caso con Lina"
+      ],
+      "destinos": [
+        "Gael",
+        "Duna",
+        "Lina"
+      ],
+      "respuestas": [
+        "Toma la anotación sobre el álbum de fachadas. No la saqué de oídas: la hice al verlo.",
+        "He incorporado tu prueba sobre el álbum de fachadas al expediente. Puedes avisar de que lo cierro.",
+        "Con esto queda resuelto lo de el álbum de fachadas. Te has ganado el dinero."
+      ]
+    },
+    {
+      "id": "barrio-07-1",
+      "titulo": "Un recibo de madrugada",
+      "descripcion": "Busco un recibo de madrugada. Simón se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "tipo": "encargo de barrio",
+      "pago": 400,
+      "contacto": "Darío",
+      "anterior": "",
+      "encargo": "Busco un recibo de madrugada. Simón se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "objetivos": [
+        "Pregunta a Simón por un recibo de madrugada",
+        "Vuelve con Darío"
+      ],
+      "destinos": [
+        "Simón",
+        "Darío"
+      ],
+      "respuestas": [
+        "Recuerdo un recibo de madrugada. Lo dejaron aquí a plena luz y, aun así, nadie supo decirme de dónde venía.",
+        "Justo eso quería saber sobre un recibo de madrugada. Gracias por preguntar."
+      ]
+    },
+    {
+      "id": "barrio-07-2",
+      "titulo": "Un despertador adelantado",
+      "descripcion": "Quiero pasar a Damián una nota sobre un despertador adelantado. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "tipo": "encargo de barrio",
+      "pago": 960,
+      "contacto": "Darío",
+      "anterior": "barrio-07-1",
+      "encargo": "Quiero pasar a Damián una nota sobre un despertador adelantado. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "objetivos": [
+        "Entrega el aviso a Damián",
+        "Confirma la entrega con Darío"
+      ],
+      "destinos": [
+        "Damián",
+        "Darío"
+      ],
+      "respuestas": [
+        "De acuerdo. Guardaré el aviso sobre un despertador adelantado con mis cosas.",
+        "Bien. Ahora sé que el aviso sobre un despertador adelantado llegó a su destino."
+      ]
+    },
+    {
+      "id": "barrio-07-3",
+      "titulo": "El horario que nadie reconoce",
+      "descripcion": "Hay dos versiones sobre el horario que nadie reconoce. Escucha primero a Teo; después contrasta lo que diga con Urbano y cuéntame qué coincide.",
+      "tipo": "encargo de barrio",
+      "pago": 2450,
+      "contacto": "Darío",
+      "anterior": "barrio-07-2",
+      "encargo": "Hay dos versiones sobre el horario que nadie reconoce. Escucha primero a Teo; después contrasta lo que diga con Urbano y cuéntame qué coincide.",
+      "objetivos": [
+        "Consigue una descripción de Teo",
+        "Contrasta los datos con Urbano",
+        "Informa a Darío"
+      ],
+      "destinos": [
+        "Teo",
+        "Urbano",
+        "Darío"
+      ],
+      "respuestas": [
+        "Yo vi el horario que nadie reconoce cerca de la acera. Parecía recién colocado.",
+        "También vi el horario que nadie reconoce, pero ya estaba allí de madrugada. Transmite las dos versiones.",
+        "Las dos versiones sobre el horario que nadie reconoce nos sirven. Apuntaré la diferencia."
+      ]
+    },
+    {
+      "id": "barrio-07-4",
+      "titulo": "La cápsula del amanecer",
+      "descripcion": "Es el último recado de la serie. Rocío conserva una pista sobre la cápsula del amanecer. Llévala a Luz para cerrar el expediente y vuelve cuando acabes.",
+      "tipo": "encargo de barrio",
+      "pago": 5420,
+      "contacto": "Darío",
+      "anterior": "barrio-07-3",
+      "encargo": "Es el último recado de la serie. Rocío conserva una pista sobre la cápsula del amanecer. Llévala a Luz para cerrar el expediente y vuelve cuando acabes.",
+      "objetivos": [
+        "Recoge la pista de Rocío",
+        "Entrega el expediente a Luz",
+        "Cierra el caso con Darío"
+      ],
+      "destinos": [
+        "Rocío",
+        "Luz",
+        "Darío"
+      ],
+      "respuestas": [
+        "Toma la anotación sobre la cápsula del amanecer. No la saqué de oídas: la hice al verlo.",
+        "He incorporado tu prueba sobre la cápsula del amanecer al expediente. Puedes avisar de que lo cierro.",
+        "Con esto queda resuelto lo de la cápsula del amanecer. Te has ganado el dinero."
+      ]
+    },
+    {
+      "id": "barrio-08-1",
+      "titulo": "Una fotografía sin protagonista",
+      "descripcion": "Busco una fotografía sin protagonista. León se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "tipo": "encargo de barrio",
+      "pago": 440,
+      "contacto": "Alba",
+      "anterior": "",
+      "encargo": "Busco una fotografía sin protagonista. León se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "objetivos": [
+        "Pregunta a León por una fotografía sin protagonista",
+        "Vuelve con Alba"
+      ],
+      "destinos": [
+        "León",
+        "Alba"
+      ],
+      "respuestas": [
+        "Recuerdo una fotografía sin protagonista. Lo dejaron aquí a plena luz y, aun así, nadie supo decirme de dónde venía.",
+        "Justo eso quería saber sobre una fotografía sin protagonista. Gracias por preguntar."
+      ]
+    },
+    {
+      "id": "barrio-08-2",
+      "titulo": "Una lista de destinos vacíos",
+      "descripcion": "Quiero pasar a Ivo una nota sobre una lista de destinos vacíos. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "tipo": "encargo de barrio",
+      "pago": 1040,
+      "contacto": "Alba",
+      "anterior": "barrio-08-1",
+      "encargo": "Quiero pasar a Ivo una nota sobre una lista de destinos vacíos. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "objetivos": [
+        "Entrega el aviso a Ivo",
+        "Confirma la entrega con Alba"
+      ],
+      "destinos": [
+        "Ivo",
+        "Alba"
+      ],
+      "respuestas": [
+        "De acuerdo. Guardaré el aviso sobre una lista de destinos vacíos con mis cosas.",
+        "Bien. Ahora sé que el aviso sobre una lista de destinos vacíos llegó a su destino."
+      ]
+    },
+    {
+      "id": "barrio-08-3",
+      "titulo": "El retrato que falta",
+      "descripcion": "Hay dos versiones sobre el retrato que falta. Escucha primero a Gael; después contrasta lo que diga con Duna y cuéntame qué coincide.",
+      "tipo": "encargo de barrio",
+      "pago": 2600,
+      "contacto": "Alba",
+      "anterior": "barrio-08-2",
+      "encargo": "Hay dos versiones sobre el retrato que falta. Escucha primero a Gael; después contrasta lo que diga con Duna y cuéntame qué coincide.",
+      "objetivos": [
+        "Consigue una descripción de Gael",
+        "Contrasta los datos con Duna",
+        "Informa a Alba"
+      ],
+      "destinos": [
+        "Gael",
+        "Duna",
+        "Alba"
+      ],
+      "respuestas": [
+        "Yo vi el retrato que falta cerca de la acera. Parecía recién colocado.",
+        "También vi el retrato que falta, pero ya estaba allí de madrugada. Transmite las dos versiones.",
+        "Las dos versiones sobre el retrato que falta nos sirven. Apuntaré la diferencia."
+      ]
+    },
+    {
+      "id": "barrio-08-4",
+      "titulo": "La caja del andén",
+      "descripcion": "Es el último recado de la serie. Mar conserva una pista sobre la caja del andén. Llévala a Noa para cerrar el expediente y vuelve cuando acabes.",
+      "tipo": "encargo de barrio",
+      "pago": 5680,
+      "contacto": "Alba",
+      "anterior": "barrio-08-3",
+      "encargo": "Es el último recado de la serie. Mar conserva una pista sobre la caja del andén. Llévala a Noa para cerrar el expediente y vuelve cuando acabes.",
+      "objetivos": [
+        "Recoge la pista de Mar",
+        "Entrega el expediente a Noa",
+        "Cierra el caso con Alba"
+      ],
+      "destinos": [
+        "Mar",
+        "Noa",
+        "Alba"
+      ],
+      "respuestas": [
+        "Toma la anotación sobre la caja del andén. No la saqué de oídas: la hice al verlo.",
+        "He incorporado tu prueba sobre la caja del andén al expediente. Puedes avisar de que lo cierro.",
+        "Con esto queda resuelto lo de la caja del andén. Te has ganado el dinero."
+      ]
+    },
+    {
+      "id": "barrio-09-1",
+      "titulo": "Un cartel con flechas contradictorias",
+      "descripcion": "Busco un cartel con flechas contradictorias. Mara se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "tipo": "encargo de barrio",
+      "pago": 480,
+      "contacto": "Simón",
+      "anterior": "",
+      "encargo": "Busco un cartel con flechas contradictorias. Mara se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "objetivos": [
+        "Pregunta a Mara por un cartel con flechas contradictorias",
+        "Vuelve con Simón"
+      ],
+      "destinos": [
+        "Mara",
+        "Simón"
+      ],
+      "respuestas": [
+        "Recuerdo un cartel con flechas contradictorias. Lo dejaron aquí a plena luz y, aun así, nadie supo decirme de dónde venía.",
+        "Justo eso quería saber sobre un cartel con flechas contradictorias. Gracias por preguntar."
+      ]
+    },
+    {
+      "id": "barrio-09-2",
+      "titulo": "Una brújula sin norte",
+      "descripcion": "Quiero pasar a Rita una nota sobre una brújula sin norte. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "tipo": "encargo de barrio",
+      "pago": 1120,
+      "contacto": "Simón",
+      "anterior": "barrio-09-1",
+      "encargo": "Quiero pasar a Rita una nota sobre una brújula sin norte. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "objetivos": [
+        "Entrega el aviso a Rita",
+        "Confirma la entrega con Simón"
+      ],
+      "destinos": [
+        "Rita",
+        "Simón"
+      ],
+      "respuestas": [
+        "De acuerdo. Guardaré el aviso sobre una brújula sin norte con mis cosas.",
+        "Bien. Ahora sé que el aviso sobre una brújula sin norte llegó a su destino."
+      ]
+    },
+    {
+      "id": "barrio-09-3",
+      "titulo": "El registro de esquinas",
+      "descripcion": "Hay dos versiones sobre el registro de esquinas. Escucha primero a Olga; después contrasta lo que diga con Sira y cuéntame qué coincide.",
+      "tipo": "encargo de barrio",
+      "pago": 2750,
+      "contacto": "Simón",
+      "anterior": "barrio-09-2",
+      "encargo": "Hay dos versiones sobre el registro de esquinas. Escucha primero a Olga; después contrasta lo que diga con Sira y cuéntame qué coincide.",
+      "objetivos": [
+        "Consigue una descripción de Olga",
+        "Contrasta los datos con Sira",
+        "Informa a Simón"
+      ],
+      "destinos": [
+        "Olga",
+        "Sira",
+        "Simón"
+      ],
+      "respuestas": [
+        "Yo vi el registro de esquinas cerca de la acera. Parecía recién colocado.",
+        "También vi el registro de esquinas, pero ya estaba allí de madrugada. Transmite las dos versiones.",
+        "Las dos versiones sobre el registro de esquinas nos sirven. Apuntaré la diferencia."
+      ]
+    },
+    {
+      "id": "barrio-09-4",
+      "titulo": "La guía de los regresos",
+      "descripcion": "Es el último recado de la serie. Ciro conserva una pista sobre la guía de los regresos. Llévala a Saúl para cerrar el expediente y vuelve cuando acabes.",
+      "tipo": "encargo de barrio",
+      "pago": 5940,
+      "contacto": "Simón",
+      "anterior": "barrio-09-3",
+      "encargo": "Es el último recado de la serie. Ciro conserva una pista sobre la guía de los regresos. Llévala a Saúl para cerrar el expediente y vuelve cuando acabes.",
+      "objetivos": [
+        "Recoge la pista de Ciro",
+        "Entrega el expediente a Saúl",
+        "Cierra el caso con Simón"
+      ],
+      "destinos": [
+        "Ciro",
+        "Saúl",
+        "Simón"
+      ],
+      "respuestas": [
+        "Toma la anotación sobre la guía de los regresos. No la saqué de oídas: la hice al verlo.",
+        "He incorporado tu prueba sobre la guía de los regresos al expediente. Puedes avisar de que lo cierro.",
+        "Con esto queda resuelto lo de la guía de los regresos. Te has ganado el dinero."
+      ]
+    },
+    {
+      "id": "barrio-10-1",
+      "titulo": "Una carta bajo un felpudo",
+      "descripcion": "Busco una carta bajo un felpudo. Celia se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "tipo": "encargo de barrio",
+      "pago": 320,
+      "contacto": "Mara",
+      "anterior": "",
+      "encargo": "Busco una carta bajo un felpudo. Celia se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "objetivos": [
+        "Pregunta a Celia por una carta bajo un felpudo",
+        "Vuelve con Mara"
+      ],
+      "destinos": [
+        "Celia",
+        "Mara"
+      ],
+      "respuestas": [
+        "Recuerdo una carta bajo un felpudo. Lo dejaron aquí a plena luz y, aun así, nadie supo decirme de dónde venía.",
+        "Justo eso quería saber sobre una carta bajo un felpudo. Gracias por preguntar."
+      ]
+    },
+    {
+      "id": "barrio-10-2",
+      "titulo": "La colección de timbres distintos",
+      "descripcion": "Quiero pasar a Elena una nota sobre la colección de timbres distintos. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "tipo": "encargo de barrio",
+      "pago": 800,
+      "contacto": "Mara",
+      "anterior": "barrio-10-1",
+      "encargo": "Quiero pasar a Elena una nota sobre la colección de timbres distintos. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "objetivos": [
+        "Entrega el aviso a Elena",
+        "Confirma la entrega con Mara"
+      ],
+      "destinos": [
+        "Elena",
+        "Mara"
+      ],
+      "respuestas": [
+        "De acuerdo. Guardaré el aviso sobre la colección de timbres distintos con mis cosas.",
+        "Bien. Ahora sé que el aviso sobre la colección de timbres distintos llegó a su destino."
+      ]
+    },
+    {
+      "id": "barrio-10-3",
+      "titulo": "El índice de portales",
+      "descripcion": "Hay dos versiones sobre el índice de portales. Escucha primero a Aitana; después contrasta lo que diga con Nico y cuéntame qué coincide.",
+      "tipo": "encargo de barrio",
+      "pago": 2150,
+      "contacto": "Mara",
+      "anterior": "barrio-10-2",
+      "encargo": "Hay dos versiones sobre el índice de portales. Escucha primero a Aitana; después contrasta lo que diga con Nico y cuéntame qué coincide.",
+      "objetivos": [
+        "Consigue una descripción de Aitana",
+        "Contrasta los datos con Nico",
+        "Informa a Mara"
+      ],
+      "destinos": [
+        "Aitana",
+        "Nico",
+        "Mara"
+      ],
+      "respuestas": [
+        "Yo vi el índice de portales cerca de la acera. Parecía recién colocado.",
+        "También vi el índice de portales, pero ya estaba allí de madrugada. Transmite las dos versiones.",
+        "Las dos versiones sobre el índice de portales nos sirven. Apuntaré la diferencia."
+      ]
+    },
+    {
+      "id": "barrio-10-4",
+      "titulo": "El archivo de las manzanas",
+      "descripcion": "Es el último recado de la serie. Urbano conserva una pista sobre el archivo de las manzanas. Llévala a Berta para cerrar el expediente y vuelve cuando acabes.",
+      "tipo": "encargo de barrio",
+      "pago": 4900,
+      "contacto": "Mara",
+      "anterior": "barrio-10-3",
+      "encargo": "Es el último recado de la serie. Urbano conserva una pista sobre el archivo de las manzanas. Llévala a Berta para cerrar el expediente y vuelve cuando acabes.",
+      "objetivos": [
+        "Recoge la pista de Urbano",
+        "Entrega el expediente a Berta",
+        "Cierra el caso con Mara"
+      ],
+      "destinos": [
+        "Urbano",
+        "Berta",
+        "Mara"
+      ],
+      "respuestas": [
+        "Toma la anotación sobre el archivo de las manzanas. No la saqué de oídas: la hice al verlo.",
+        "He incorporado tu prueba sobre el archivo de las manzanas al expediente. Puedes avisar de que lo cierro.",
+        "Con esto queda resuelto lo de el archivo de las manzanas. Te has ganado el dinero."
+      ]
+    },
+    {
+      "id": "barrio-11-1",
+      "titulo": "Una suela con un dibujo raro",
+      "descripcion": "Busco una suela con un dibujo raro. Rita se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "tipo": "encargo de barrio",
+      "pago": 360,
+      "contacto": "León",
+      "anterior": "",
+      "encargo": "Busco una suela con un dibujo raro. Rita se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "objetivos": [
+        "Pregunta a Rita por una suela con un dibujo raro",
+        "Vuelve con León"
+      ],
+      "destinos": [
+        "Rita",
+        "León"
+      ],
+      "respuestas": [
+        "Recuerdo una suela con un dibujo raro. Lo dejaron aquí a plena luz y, aun así, nadie supo decirme de dónde venía.",
+        "Justo eso quería saber sobre una suela con un dibujo raro. Gracias por preguntar."
+      ]
+    },
+    {
+      "id": "barrio-11-2",
+      "titulo": "Un podómetro que cuenta hacia atrás",
+      "descripcion": "Quiero pasar a Olga una nota sobre un podómetro que cuenta hacia atrás. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "tipo": "encargo de barrio",
+      "pago": 880,
+      "contacto": "León",
+      "anterior": "barrio-11-1",
+      "encargo": "Quiero pasar a Olga una nota sobre un podómetro que cuenta hacia atrás. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "objetivos": [
+        "Entrega el aviso a Olga",
+        "Confirma la entrega con León"
+      ],
+      "destinos": [
+        "Olga",
+        "León"
+      ],
+      "respuestas": [
+        "De acuerdo. Guardaré el aviso sobre un podómetro que cuenta hacia atrás con mis cosas.",
+        "Bien. Ahora sé que el aviso sobre un podómetro que cuenta hacia atrás llegó a su destino."
+      ]
+    },
+    {
+      "id": "barrio-11-3",
+      "titulo": "El plano de una caminata",
+      "descripcion": "Hay dos versiones sobre el plano de una caminata. Escucha primero a Ciro; después contrasta lo que diga con Saúl y cuéntame qué coincide.",
+      "tipo": "encargo de barrio",
+      "pago": 2300,
+      "contacto": "León",
+      "anterior": "barrio-11-2",
+      "encargo": "Hay dos versiones sobre el plano de una caminata. Escucha primero a Ciro; después contrasta lo que diga con Saúl y cuéntame qué coincide.",
+      "objetivos": [
+        "Consigue una descripción de Ciro",
+        "Contrasta los datos con Saúl",
+        "Informa a León"
+      ],
+      "destinos": [
+        "Ciro",
+        "Saúl",
+        "León"
+      ],
+      "respuestas": [
+        "Yo vi el plano de una caminata cerca de la acera. Parecía recién colocado.",
+        "También vi el plano de una caminata, pero ya estaba allí de madrugada. Transmite las dos versiones.",
+        "Las dos versiones sobre el plano de una caminata nos sirven. Apuntaré la diferencia."
+      ]
+    },
+    {
+      "id": "barrio-11-4",
+      "titulo": "La última vuelta larga",
+      "descripcion": "Es el último recado de la serie. Duna conserva una pista sobre la última vuelta larga. Llévala a Mateo para cerrar el expediente y vuelve cuando acabes.",
+      "tipo": "encargo de barrio",
+      "pago": 5160,
+      "contacto": "León",
+      "anterior": "barrio-11-3",
+      "encargo": "Es el último recado de la serie. Duna conserva una pista sobre la última vuelta larga. Llévala a Mateo para cerrar el expediente y vuelve cuando acabes.",
+      "objetivos": [
+        "Recoge la pista de Duna",
+        "Entrega el expediente a Mateo",
+        "Cierra el caso con León"
+      ],
+      "destinos": [
+        "Duna",
+        "Mateo",
+        "León"
+      ],
+      "respuestas": [
+        "Toma la anotación sobre la última vuelta larga. No la saqué de oídas: la hice al verlo.",
+        "He incorporado tu prueba sobre la última vuelta larga al expediente. Puedes avisar de que lo cierro.",
+        "Con esto queda resuelto lo de la última vuelta larga. Te has ganado el dinero."
+      ]
+    },
+    {
+      "id": "barrio-12-1",
+      "titulo": "Una bombilla encendida en una foto",
+      "descripcion": "Busco una bombilla encendida en una foto. Damián se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "tipo": "encargo de barrio",
+      "pago": 400,
+      "contacto": "Celia",
+      "anterior": "",
+      "encargo": "Busco una bombilla encendida en una foto. Damián se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "objetivos": [
+        "Pregunta a Damián por una bombilla encendida en una foto",
+        "Vuelve con Celia"
+      ],
+      "destinos": [
+        "Damián",
+        "Celia"
+      ],
+      "respuestas": [
+        "Recuerdo una bombilla encendida en una foto. Lo dejaron aquí a plena luz y, aun así, nadie supo decirme de dónde venía.",
+        "Justo eso quería saber sobre una bombilla encendida en una foto. Gracias por preguntar."
+      ]
+    },
+    {
+      "id": "barrio-12-2",
+      "titulo": "Un registro de luces nocturnas",
+      "descripcion": "Quiero pasar a Teo una nota sobre un registro de luces nocturnas. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "tipo": "encargo de barrio",
+      "pago": 960,
+      "contacto": "Celia",
+      "anterior": "barrio-12-1",
+      "encargo": "Quiero pasar a Teo una nota sobre un registro de luces nocturnas. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "objetivos": [
+        "Entrega el aviso a Teo",
+        "Confirma la entrega con Celia"
+      ],
+      "destinos": [
+        "Teo",
+        "Celia"
+      ],
+      "respuestas": [
+        "De acuerdo. Guardaré el aviso sobre un registro de luces nocturnas con mis cosas.",
+        "Bien. Ahora sé que el aviso sobre un registro de luces nocturnas llegó a su destino."
+      ]
+    },
+    {
+      "id": "barrio-12-3",
+      "titulo": "El diario de ventanas",
+      "descripcion": "Hay dos versiones sobre el diario de ventanas. Escucha primero a Rocío; después contrasta lo que diga con Luz y cuéntame qué coincide.",
+      "tipo": "encargo de barrio",
+      "pago": 2450,
+      "contacto": "Celia",
+      "anterior": "barrio-12-2",
+      "encargo": "Hay dos versiones sobre el diario de ventanas. Escucha primero a Rocío; después contrasta lo que diga con Luz y cuéntame qué coincide.",
+      "objetivos": [
+        "Consigue una descripción de Rocío",
+        "Contrasta los datos con Luz",
+        "Informa a Celia"
+      ],
+      "destinos": [
+        "Rocío",
+        "Luz",
+        "Celia"
+      ],
+      "respuestas": [
+        "Yo vi el diario de ventanas cerca de la acera. Parecía recién colocado.",
+        "También vi el diario de ventanas, pero ya estaba allí de madrugada. Transmite las dos versiones.",
+        "Las dos versiones sobre el diario de ventanas nos sirven. Apuntaré la diferencia."
+      ]
+    },
+    {
+      "id": "barrio-12-4",
+      "titulo": "La caja de los interruptores",
+      "descripcion": "Es el último recado de la serie. Sira conserva una pista sobre la caja de los interruptores. Llévala a Inés para cerrar el expediente y vuelve cuando acabes.",
+      "tipo": "encargo de barrio",
+      "pago": 5420,
+      "contacto": "Celia",
+      "anterior": "barrio-12-3",
+      "encargo": "Es el último recado de la serie. Sira conserva una pista sobre la caja de los interruptores. Llévala a Inés para cerrar el expediente y vuelve cuando acabes.",
+      "objetivos": [
+        "Recoge la pista de Sira",
+        "Entrega el expediente a Inés",
+        "Cierra el caso con Celia"
+      ],
+      "destinos": [
+        "Sira",
+        "Inés",
+        "Celia"
+      ],
+      "respuestas": [
+        "Toma la anotación sobre la caja de los interruptores. No la saqué de oídas: la hice al verlo.",
+        "He incorporado tu prueba sobre la caja de los interruptores al expediente. Puedes avisar de que lo cierro.",
+        "Con esto queda resuelto lo de la caja de los interruptores. Te has ganado el dinero."
+      ]
+    },
+    {
+      "id": "barrio-13-1",
+      "titulo": "Un envoltorio de pan sin tienda",
+      "descripcion": "Busco un envoltorio de pan sin tienda. Ivo se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "tipo": "encargo de barrio",
+      "pago": 440,
+      "contacto": "Damián",
+      "anterior": "",
+      "encargo": "Busco un envoltorio de pan sin tienda. Ivo se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "objetivos": [
+        "Pregunta a Ivo por un envoltorio de pan sin tienda",
+        "Vuelve con Damián"
+      ],
+      "destinos": [
+        "Ivo",
+        "Damián"
+      ],
+      "respuestas": [
+        "Recuerdo un envoltorio de pan sin tienda. Lo dejaron aquí a plena luz y, aun así, nadie supo decirme de dónde venía.",
+        "Justo eso quería saber sobre un envoltorio de pan sin tienda. Gracias por preguntar."
+      ]
+    },
+    {
+      "id": "barrio-13-2",
+      "titulo": "La libreta del panadero",
+      "descripcion": "Quiero pasar a Gael una nota sobre la libreta del panadero. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "tipo": "encargo de barrio",
+      "pago": 1040,
+      "contacto": "Damián",
+      "anterior": "barrio-13-1",
+      "encargo": "Quiero pasar a Gael una nota sobre la libreta del panadero. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "objetivos": [
+        "Entrega el aviso a Gael",
+        "Confirma la entrega con Damián"
+      ],
+      "destinos": [
+        "Gael",
+        "Damián"
+      ],
+      "respuestas": [
+        "De acuerdo. Guardaré el aviso sobre la libreta del panadero con mis cosas.",
+        "Bien. Ahora sé que el aviso sobre la libreta del panadero llegó a su destino."
+      ]
+    },
+    {
+      "id": "barrio-13-3",
+      "titulo": "Un pedido de recetas perdidas",
+      "descripcion": "Hay dos versiones sobre un pedido de recetas perdidas. Escucha primero a Mar; después contrasta lo que diga con Noa y cuéntame qué coincide.",
+      "tipo": "encargo de barrio",
+      "pago": 2600,
+      "contacto": "Damián",
+      "anterior": "barrio-13-2",
+      "encargo": "Hay dos versiones sobre un pedido de recetas perdidas. Escucha primero a Mar; después contrasta lo que diga con Noa y cuéntame qué coincide.",
+      "objetivos": [
+        "Consigue una descripción de Mar",
+        "Contrasta los datos con Noa",
+        "Informa a Damián"
+      ],
+      "destinos": [
+        "Mar",
+        "Noa",
+        "Damián"
+      ],
+      "respuestas": [
+        "Yo vi un pedido de recetas perdidas cerca de la acera. Parecía recién colocado.",
+        "También vi un pedido de recetas perdidas, pero ya estaba allí de madrugada. Transmite las dos versiones.",
+        "Las dos versiones sobre un pedido de recetas perdidas nos sirven. Apuntaré la diferencia."
+      ]
+    },
+    {
+      "id": "barrio-13-4",
+      "titulo": "El cuaderno de la masa madre",
+      "descripcion": "Es el último recado de la serie. Nico conserva una pista sobre el cuaderno de la masa madre. Llévala a Vera para cerrar el expediente y vuelve cuando acabes.",
+      "tipo": "encargo de barrio",
+      "pago": 5680,
+      "contacto": "Damián",
+      "anterior": "barrio-13-3",
+      "encargo": "Es el último recado de la serie. Nico conserva una pista sobre el cuaderno de la masa madre. Llévala a Vera para cerrar el expediente y vuelve cuando acabes.",
+      "objetivos": [
+        "Recoge la pista de Nico",
+        "Entrega el expediente a Vera",
+        "Cierra el caso con Damián"
+      ],
+      "destinos": [
+        "Nico",
+        "Vera",
+        "Damián"
+      ],
+      "respuestas": [
+        "Toma la anotación sobre el cuaderno de la masa madre. No la saqué de oídas: la hice al verlo.",
+        "He incorporado tu prueba sobre el cuaderno de la masa madre al expediente. Puedes avisar de que lo cierro.",
+        "Con esto queda resuelto lo de el cuaderno de la masa madre. Te has ganado el dinero."
+      ]
+    },
+    {
+      "id": "barrio-14-1",
+      "titulo": "Una carta escrita en el reverso",
+      "descripcion": "Busco una carta escrita en el reverso. Teo se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "tipo": "encargo de barrio",
+      "pago": 480,
+      "contacto": "Rita",
+      "anterior": "",
+      "encargo": "Busco una carta escrita en el reverso. Teo se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "objetivos": [
+        "Pregunta a Teo por una carta escrita en el reverso",
+        "Vuelve con Rita"
+      ],
+      "destinos": [
+        "Teo",
+        "Rita"
+      ],
+      "respuestas": [
+        "Recuerdo una carta escrita en el reverso. Lo dejaron aquí a plena luz y, aun así, nadie supo decirme de dónde venía.",
+        "Justo eso quería saber sobre una carta escrita en el reverso. Gracias por preguntar."
+      ]
+    },
+    {
+      "id": "barrio-14-2",
+      "titulo": "La foto de un patio vacío",
+      "descripcion": "Quiero pasar a Rocío una nota sobre la foto de un patio vacío. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "tipo": "encargo de barrio",
+      "pago": 1120,
+      "contacto": "Rita",
+      "anterior": "barrio-14-1",
+      "encargo": "Quiero pasar a Rocío una nota sobre la foto de un patio vacío. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "objetivos": [
+        "Entrega el aviso a Rocío",
+        "Confirma la entrega con Rita"
+      ],
+      "destinos": [
+        "Rocío",
+        "Rita"
+      ],
+      "respuestas": [
+        "De acuerdo. Guardaré el aviso sobre la foto de un patio vacío con mis cosas.",
+        "Bien. Ahora sé que el aviso sobre la foto de un patio vacío llegó a su destino."
+      ]
+    },
+    {
+      "id": "barrio-14-3",
+      "titulo": "El juego de puertas pequeñas",
+      "descripcion": "Hay dos versiones sobre el juego de puertas pequeñas. Escucha primero a Sira; después contrasta lo que diga con Inés y cuéntame qué coincide.",
+      "tipo": "encargo de barrio",
+      "pago": 2750,
+      "contacto": "Rita",
+      "anterior": "barrio-14-2",
+      "encargo": "Hay dos versiones sobre el juego de puertas pequeñas. Escucha primero a Sira; después contrasta lo que diga con Inés y cuéntame qué coincide.",
+      "objetivos": [
+        "Consigue una descripción de Sira",
+        "Contrasta los datos con Inés",
+        "Informa a Rita"
+      ],
+      "destinos": [
+        "Sira",
+        "Inés",
+        "Rita"
+      ],
+      "respuestas": [
+        "Yo vi el juego de puertas pequeñas cerca de la acera. Parecía recién colocado.",
+        "También vi el juego de puertas pequeñas, pero ya estaba allí de madrugada. Transmite las dos versiones.",
+        "Las dos versiones sobre el juego de puertas pequeñas nos sirven. Apuntaré la diferencia."
+      ]
+    },
+    {
+      "id": "barrio-14-4",
+      "titulo": "El archivo de los patios",
+      "descripcion": "Es el último recado de la serie. Saúl conserva una pista sobre el archivo de los patios. Llévala a Nora para cerrar el expediente y vuelve cuando acabes.",
+      "tipo": "encargo de barrio",
+      "pago": 5940,
+      "contacto": "Rita",
+      "anterior": "barrio-14-3",
+      "encargo": "Es el último recado de la serie. Saúl conserva una pista sobre el archivo de los patios. Llévala a Nora para cerrar el expediente y vuelve cuando acabes.",
+      "objetivos": [
+        "Recoge la pista de Saúl",
+        "Entrega el expediente a Nora",
+        "Cierra el caso con Rita"
+      ],
+      "destinos": [
+        "Saúl",
+        "Nora",
+        "Rita"
+      ],
+      "respuestas": [
+        "Toma la anotación sobre el archivo de los patios. No la saqué de oídas: la hice al verlo.",
+        "He incorporado tu prueba sobre el archivo de los patios al expediente. Puedes avisar de que lo cierro.",
+        "Con esto queda resuelto lo de el archivo de los patios. Te has ganado el dinero."
+      ]
+    },
+    {
+      "id": "barrio-15-1",
+      "titulo": "Un sobre para un amigo ausente",
+      "descripcion": "Busco un sobre para un amigo ausente. Elena se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "tipo": "encargo de barrio",
+      "pago": 320,
+      "contacto": "Ivo",
+      "anterior": "",
+      "encargo": "Busco un sobre para un amigo ausente. Elena se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "objetivos": [
+        "Pregunta a Elena por un sobre para un amigo ausente",
+        "Vuelve con Ivo"
+      ],
+      "destinos": [
+        "Elena",
+        "Ivo"
+      ],
+      "respuestas": [
+        "Recuerdo un sobre para un amigo ausente. Lo dejaron aquí a plena luz y, aun así, nadie supo decirme de dónde venía.",
+        "Justo eso quería saber sobre un sobre para un amigo ausente. Gracias por preguntar."
+      ]
+    },
+    {
+      "id": "barrio-15-2",
+      "titulo": "Un buzón de cartón",
+      "descripcion": "Quiero pasar a Aitana una nota sobre un buzón de cartón. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "tipo": "encargo de barrio",
+      "pago": 800,
+      "contacto": "Ivo",
+      "anterior": "barrio-15-1",
+      "encargo": "Quiero pasar a Aitana una nota sobre un buzón de cartón. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "objetivos": [
+        "Entrega el aviso a Aitana",
+        "Confirma la entrega con Ivo"
+      ],
+      "destinos": [
+        "Aitana",
+        "Ivo"
+      ],
+      "respuestas": [
+        "De acuerdo. Guardaré el aviso sobre un buzón de cartón con mis cosas.",
+        "Bien. Ahora sé que el aviso sobre un buzón de cartón llegó a su destino."
+      ]
+    },
+    {
+      "id": "barrio-15-3",
+      "titulo": "La lista de visitas pendientes",
+      "descripcion": "Hay dos versiones sobre la lista de visitas pendientes. Escucha primero a Urbano; después contrasta lo que diga con Berta y cuéntame qué coincide.",
+      "tipo": "encargo de barrio",
+      "pago": 2150,
+      "contacto": "Ivo",
+      "anterior": "barrio-15-2",
+      "encargo": "Hay dos versiones sobre la lista de visitas pendientes. Escucha primero a Urbano; después contrasta lo que diga con Berta y cuéntame qué coincide.",
+      "objetivos": [
+        "Consigue una descripción de Urbano",
+        "Contrasta los datos con Berta",
+        "Informa a Ivo"
+      ],
+      "destinos": [
+        "Urbano",
+        "Berta",
+        "Ivo"
+      ],
+      "respuestas": [
+        "Yo vi la lista de visitas pendientes cerca de la acera. Parecía recién colocado.",
+        "También vi la lista de visitas pendientes, pero ya estaba allí de madrugada. Transmite las dos versiones.",
+        "Las dos versiones sobre la lista de visitas pendientes nos sirven. Apuntaré la diferencia."
+      ]
+    },
+    {
+      "id": "barrio-15-4",
+      "titulo": "El paquete del invitado",
+      "descripcion": "Es el último recado de la serie. Luz conserva una pista sobre el paquete del invitado. Llévala a Bruno para cerrar el expediente y vuelve cuando acabes.",
+      "tipo": "encargo de barrio",
+      "pago": 4900,
+      "contacto": "Ivo",
+      "anterior": "barrio-15-3",
+      "encargo": "Es el último recado de la serie. Luz conserva una pista sobre el paquete del invitado. Llévala a Bruno para cerrar el expediente y vuelve cuando acabes.",
+      "objetivos": [
+        "Recoge la pista de Luz",
+        "Entrega el expediente a Bruno",
+        "Cierra el caso con Ivo"
+      ],
+      "destinos": [
+        "Luz",
+        "Bruno",
+        "Ivo"
+      ],
+      "respuestas": [
+        "Toma la anotación sobre el paquete del invitado. No la saqué de oídas: la hice al verlo.",
+        "He incorporado tu prueba sobre el paquete del invitado al expediente. Puedes avisar de que lo cierro.",
+        "Con esto queda resuelto lo de el paquete del invitado. Te has ganado el dinero."
+      ]
+    },
+    {
+      "id": "barrio-16-1",
+      "titulo": "Una recomendación garabateada",
+      "descripcion": "Busco una recomendación garabateada. Olga se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "tipo": "encargo de barrio",
+      "pago": 360,
+      "contacto": "Elena",
+      "anterior": "",
+      "encargo": "Busco una recomendación garabateada. Olga se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "objetivos": [
+        "Pregunta a Olga por una recomendación garabateada",
+        "Vuelve con Elena"
+      ],
+      "destinos": [
+        "Olga",
+        "Elena"
+      ],
+      "respuestas": [
+        "Recuerdo una recomendación garabateada. Lo dejaron aquí a plena luz y, aun así, nadie supo decirme de dónde venía.",
+        "Justo eso quería saber sobre una recomendación garabateada. Gracias por preguntar."
+      ]
+    },
+    {
+      "id": "barrio-16-2",
+      "titulo": "Un cartel de una calle antigua",
+      "descripcion": "Quiero pasar a Ciro una nota sobre un cartel de una calle antigua. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "tipo": "encargo de barrio",
+      "pago": 880,
+      "contacto": "Elena",
+      "anterior": "barrio-16-1",
+      "encargo": "Quiero pasar a Ciro una nota sobre un cartel de una calle antigua. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "objetivos": [
+        "Entrega el aviso a Ciro",
+        "Confirma la entrega con Elena"
+      ],
+      "destinos": [
+        "Ciro",
+        "Elena"
+      ],
+      "respuestas": [
+        "De acuerdo. Guardaré el aviso sobre un cartel de una calle antigua con mis cosas.",
+        "Bien. Ahora sé que el aviso sobre un cartel de una calle antigua llegó a su destino."
+      ]
+    },
+    {
+      "id": "barrio-16-3",
+      "titulo": "Un sobre de direcciones",
+      "descripcion": "Hay dos versiones sobre un sobre de direcciones. Escucha primero a Duna; después contrasta lo que diga con Mateo y cuéntame qué coincide.",
+      "tipo": "encargo de barrio",
+      "pago": 2300,
+      "contacto": "Elena",
+      "anterior": "barrio-16-2",
+      "encargo": "Hay dos versiones sobre un sobre de direcciones. Escucha primero a Duna; después contrasta lo que diga con Mateo y cuéntame qué coincide.",
+      "objetivos": [
+        "Consigue una descripción de Duna",
+        "Contrasta los datos con Mateo",
+        "Informa a Elena"
+      ],
+      "destinos": [
+        "Duna",
+        "Mateo",
+        "Elena"
+      ],
+      "respuestas": [
+        "Yo vi un sobre de direcciones cerca de la acera. Parecía recién colocado.",
+        "También vi un sobre de direcciones, pero ya estaba allí de madrugada. Transmite las dos versiones.",
+        "Las dos versiones sobre un sobre de direcciones nos sirven. Apuntaré la diferencia."
+      ]
+    },
+    {
+      "id": "barrio-16-4",
+      "titulo": "Un plano de los nombres cambiados",
+      "descripcion": "Es el último recado de la serie. Noa conserva una pista sobre un plano de los nombres cambiados. Llévala a Hugo para cerrar el expediente y vuelve cuando acabes.",
+      "tipo": "encargo de barrio",
+      "pago": 5160,
+      "contacto": "Elena",
+      "anterior": "barrio-16-3",
+      "encargo": "Es el último recado de la serie. Noa conserva una pista sobre un plano de los nombres cambiados. Llévala a Hugo para cerrar el expediente y vuelve cuando acabes.",
+      "objetivos": [
+        "Recoge la pista de Noa",
+        "Entrega el expediente a Hugo",
+        "Cierra el caso con Elena"
+      ],
+      "destinos": [
+        "Noa",
+        "Hugo",
+        "Elena"
+      ],
+      "respuestas": [
+        "Toma la anotación sobre un plano de los nombres cambiados. No la saqué de oídas: la hice al verlo.",
+        "He incorporado tu prueba sobre un plano de los nombres cambiados al expediente. Puedes avisar de que lo cierro.",
+        "Con esto queda resuelto lo de un plano de los nombres cambiados. Te has ganado el dinero."
+      ]
+    },
+    {
+      "id": "barrio-17-1",
+      "titulo": "Un trozo de pavimento estampado",
+      "descripcion": "Busco un trozo de pavimento estampado. Aitana se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "tipo": "encargo de barrio",
+      "pago": 400,
+      "contacto": "Teo",
+      "anterior": "",
+      "encargo": "Busco un trozo de pavimento estampado. Aitana se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "objetivos": [
+        "Pregunta a Aitana por un trozo de pavimento estampado",
+        "Vuelve con Teo"
+      ],
+      "destinos": [
+        "Aitana",
+        "Teo"
+      ],
+      "respuestas": [
+        "Recuerdo un trozo de pavimento estampado. Lo dejaron aquí a plena luz y, aun así, nadie supo decirme de dónde venía.",
+        "Justo eso quería saber sobre un trozo de pavimento estampado. Gracias por preguntar."
+      ]
+    },
+    {
+      "id": "barrio-17-2",
+      "titulo": "Un cuaderno sobre la avenida",
+      "descripcion": "Quiero pasar a Urbano una nota sobre un cuaderno sobre la avenida. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "tipo": "encargo de barrio",
+      "pago": 960,
+      "contacto": "Teo",
+      "anterior": "barrio-17-1",
+      "encargo": "Quiero pasar a Urbano una nota sobre un cuaderno sobre la avenida. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "objetivos": [
+        "Entrega el aviso a Urbano",
+        "Confirma la entrega con Teo"
+      ],
+      "destinos": [
+        "Urbano",
+        "Teo"
+      ],
+      "respuestas": [
+        "De acuerdo. Guardaré el aviso sobre un cuaderno sobre la avenida con mis cosas.",
+        "Bien. Ahora sé que el aviso sobre un cuaderno sobre la avenida llegó a su destino."
+      ]
+    },
+    {
+      "id": "barrio-17-3",
+      "titulo": "La lista de desvíos olvidados",
+      "descripcion": "Hay dos versiones sobre la lista de desvíos olvidados. Escucha primero a Luz; después contrasta lo que diga con Bruno y cuéntame qué coincide.",
+      "tipo": "encargo de barrio",
+      "pago": 2450,
+      "contacto": "Teo",
+      "anterior": "barrio-17-2",
+      "encargo": "Hay dos versiones sobre la lista de desvíos olvidados. Escucha primero a Luz; después contrasta lo que diga con Bruno y cuéntame qué coincide.",
+      "objetivos": [
+        "Consigue una descripción de Luz",
+        "Contrasta los datos con Bruno",
+        "Informa a Teo"
+      ],
+      "destinos": [
+        "Luz",
+        "Bruno",
+        "Teo"
+      ],
+      "respuestas": [
+        "Yo vi la lista de desvíos olvidados cerca de la acera. Parecía recién colocado.",
+        "También vi la lista de desvíos olvidados, pero ya estaba allí de madrugada. Transmite las dos versiones.",
+        "Las dos versiones sobre la lista de desvíos olvidados nos sirven. Apuntaré la diferencia."
+      ]
+    },
+    {
+      "id": "barrio-17-4",
+      "titulo": "La maqueta del barrio",
+      "descripcion": "Es el último recado de la serie. Inés conserva una pista sobre la maqueta del barrio. Llévala a Darío para cerrar el expediente y vuelve cuando acabes.",
+      "tipo": "encargo de barrio",
+      "pago": 5420,
+      "contacto": "Teo",
+      "anterior": "barrio-17-3",
+      "encargo": "Es el último recado de la serie. Inés conserva una pista sobre la maqueta del barrio. Llévala a Darío para cerrar el expediente y vuelve cuando acabes.",
+      "objetivos": [
+        "Recoge la pista de Inés",
+        "Entrega el expediente a Darío",
+        "Cierra el caso con Teo"
+      ],
+      "destinos": [
+        "Inés",
+        "Darío",
+        "Teo"
+      ],
+      "respuestas": [
+        "Toma la anotación sobre la maqueta del barrio. No la saqué de oídas: la hice al verlo.",
+        "He incorporado tu prueba sobre la maqueta del barrio al expediente. Puedes avisar de que lo cierro.",
+        "Con esto queda resuelto lo de la maqueta del barrio. Te has ganado el dinero."
+      ]
+    },
+    {
+      "id": "barrio-18-1",
+      "titulo": "Una ficha de dominó suelta",
+      "descripcion": "Busco una ficha de dominó suelta. Gael se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "tipo": "encargo de barrio",
+      "pago": 440,
+      "contacto": "Olga",
+      "anterior": "",
+      "encargo": "Busco una ficha de dominó suelta. Gael se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "objetivos": [
+        "Pregunta a Gael por una ficha de dominó suelta",
+        "Vuelve con Olga"
+      ],
+      "destinos": [
+        "Gael",
+        "Olga"
+      ],
+      "respuestas": [
+        "Recuerdo una ficha de dominó suelta. Lo dejaron aquí a plena luz y, aun así, nadie supo decirme de dónde venía.",
+        "Justo eso quería saber sobre una ficha de dominó suelta. Gracias por preguntar."
+      ]
+    },
+    {
+      "id": "barrio-18-2",
+      "titulo": "Una servilleta con una apuesta",
+      "descripcion": "Quiero pasar a Mar una nota sobre una servilleta con una apuesta. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "tipo": "encargo de barrio",
+      "pago": 1040,
+      "contacto": "Olga",
+      "anterior": "barrio-18-1",
+      "encargo": "Quiero pasar a Mar una nota sobre una servilleta con una apuesta. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "objetivos": [
+        "Entrega el aviso a Mar",
+        "Confirma la entrega con Olga"
+      ],
+      "destinos": [
+        "Mar",
+        "Olga"
+      ],
+      "respuestas": [
+        "De acuerdo. Guardaré el aviso sobre una servilleta con una apuesta con mis cosas.",
+        "Bien. Ahora sé que el aviso sobre una servilleta con una apuesta llegó a su destino."
+      ]
+    },
+    {
+      "id": "barrio-18-3",
+      "titulo": "El libro de partidas",
+      "descripcion": "Hay dos versiones sobre el libro de partidas. Escucha primero a Nico; después contrasta lo que diga con Vera y cuéntame qué coincide.",
+      "tipo": "encargo de barrio",
+      "pago": 2600,
+      "contacto": "Olga",
+      "anterior": "barrio-18-2",
+      "encargo": "Hay dos versiones sobre el libro de partidas. Escucha primero a Nico; después contrasta lo que diga con Vera y cuéntame qué coincide.",
+      "objetivos": [
+        "Consigue una descripción de Nico",
+        "Contrasta los datos con Vera",
+        "Informa a Olga"
+      ],
+      "destinos": [
+        "Nico",
+        "Vera",
+        "Olga"
+      ],
+      "respuestas": [
+        "Yo vi el libro de partidas cerca de la acera. Parecía recién colocado.",
+        "También vi el libro de partidas, pero ya estaba allí de madrugada. Transmite las dos versiones.",
+        "Las dos versiones sobre el libro de partidas nos sirven. Apuntaré la diferencia."
+      ]
+    },
+    {
+      "id": "barrio-18-4",
+      "titulo": "La caja de fichas del bar",
+      "descripcion": "Es el último recado de la serie. Berta conserva una pista sobre la caja de fichas del bar. Llévala a Lina para cerrar el expediente y vuelve cuando acabes.",
+      "tipo": "encargo de barrio",
+      "pago": 5680,
+      "contacto": "Olga",
+      "anterior": "barrio-18-3",
+      "encargo": "Es el último recado de la serie. Berta conserva una pista sobre la caja de fichas del bar. Llévala a Lina para cerrar el expediente y vuelve cuando acabes.",
+      "objetivos": [
+        "Recoge la pista de Berta",
+        "Entrega el expediente a Lina",
+        "Cierra el caso con Olga"
+      ],
+      "destinos": [
+        "Berta",
+        "Lina",
+        "Olga"
+      ],
+      "respuestas": [
+        "Toma la anotación sobre la caja de fichas del bar. No la saqué de oídas: la hice al verlo.",
+        "He incorporado tu prueba sobre la caja de fichas del bar al expediente. Puedes avisar de que lo cierro.",
+        "Con esto queda resuelto lo de la caja de fichas del bar. Te has ganado el dinero."
+      ]
+    },
+    {
+      "id": "barrio-19-1",
+      "titulo": "Un posavasos que nadie recuerda",
+      "descripcion": "Busco un posavasos que nadie recuerda. Rocío se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "tipo": "encargo de barrio",
+      "pago": 480,
+      "contacto": "Gael",
+      "anterior": "",
+      "encargo": "Busco un posavasos que nadie recuerda. Rocío se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "objetivos": [
+        "Pregunta a Rocío por un posavasos que nadie recuerda",
+        "Vuelve con Gael"
+      ],
+      "destinos": [
+        "Rocío",
+        "Gael"
+      ],
+      "respuestas": [
+        "Recuerdo un posavasos que nadie recuerda. Lo dejaron aquí a plena luz y, aun así, nadie supo decirme de dónde venía.",
+        "Justo eso quería saber sobre un posavasos que nadie recuerda. Gracias por preguntar."
+      ]
+    },
+    {
+      "id": "barrio-19-2",
+      "titulo": "Una carta de bebidas tachada",
+      "descripcion": "Quiero pasar a Sira una nota sobre una carta de bebidas tachada. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "tipo": "encargo de barrio",
+      "pago": 1120,
+      "contacto": "Gael",
+      "anterior": "barrio-19-1",
+      "encargo": "Quiero pasar a Sira una nota sobre una carta de bebidas tachada. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "objetivos": [
+        "Entrega el aviso a Sira",
+        "Confirma la entrega con Gael"
+      ],
+      "destinos": [
+        "Sira",
+        "Gael"
+      ],
+      "respuestas": [
+        "De acuerdo. Guardaré el aviso sobre una carta de bebidas tachada con mis cosas.",
+        "Bien. Ahora sé que el aviso sobre una carta de bebidas tachada llegó a su destino."
+      ]
+    },
+    {
+      "id": "barrio-19-3",
+      "titulo": "El diario de las tardes",
+      "descripcion": "Hay dos versiones sobre el diario de las tardes. Escucha primero a Saúl; después contrasta lo que diga con Nora y cuéntame qué coincide.",
+      "tipo": "encargo de barrio",
+      "pago": 2750,
+      "contacto": "Gael",
+      "anterior": "barrio-19-2",
+      "encargo": "Hay dos versiones sobre el diario de las tardes. Escucha primero a Saúl; después contrasta lo que diga con Nora y cuéntame qué coincide.",
+      "objetivos": [
+        "Consigue una descripción de Saúl",
+        "Contrasta los datos con Nora",
+        "Informa a Gael"
+      ],
+      "destinos": [
+        "Saúl",
+        "Nora",
+        "Gael"
+      ],
+      "respuestas": [
+        "Yo vi el diario de las tardes cerca de la acera. Parecía recién colocado.",
+        "También vi el diario de las tardes, pero ya estaba allí de madrugada. Transmite las dos versiones.",
+        "Las dos versiones sobre el diario de las tardes nos sirven. Apuntaré la diferencia."
+      ]
+    },
+    {
+      "id": "barrio-19-4",
+      "titulo": "El último cartel del bar",
+      "descripcion": "Es el último recado de la serie. Mateo conserva una pista sobre el último cartel del bar. Llévala a Alba para cerrar el expediente y vuelve cuando acabes.",
+      "tipo": "encargo de barrio",
+      "pago": 5940,
+      "contacto": "Gael",
+      "anterior": "barrio-19-3",
+      "encargo": "Es el último recado de la serie. Mateo conserva una pista sobre el último cartel del bar. Llévala a Alba para cerrar el expediente y vuelve cuando acabes.",
+      "objetivos": [
+        "Recoge la pista de Mateo",
+        "Entrega el expediente a Alba",
+        "Cierra el caso con Gael"
+      ],
+      "destinos": [
+        "Mateo",
+        "Alba",
+        "Gael"
+      ],
+      "respuestas": [
+        "Toma la anotación sobre el último cartel del bar. No la saqué de oídas: la hice al verlo.",
+        "He incorporado tu prueba sobre el último cartel del bar al expediente. Puedes avisar de que lo cierro.",
+        "Con esto queda resuelto lo de el último cartel del bar. Te has ganado el dinero."
+      ]
+    },
+    {
+      "id": "barrio-20-1",
+      "titulo": "Una tarjeta de turno troquelada",
+      "descripcion": "Busco una tarjeta de turno troquelada. Mar se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "tipo": "encargo de barrio",
+      "pago": 320,
+      "contacto": "Aitana",
+      "anterior": "",
+      "encargo": "Busco una tarjeta de turno troquelada. Mar se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "objetivos": [
+        "Pregunta a Mar por una tarjeta de turno troquelada",
+        "Vuelve con Aitana"
+      ],
+      "destinos": [
+        "Mar",
+        "Aitana"
+      ],
+      "respuestas": [
+        "Recuerdo una tarjeta de turno troquelada. Lo dejaron aquí a plena luz y, aun así, nadie supo decirme de dónde venía.",
+        "Justo eso quería saber sobre una tarjeta de turno troquelada. Gracias por preguntar."
+      ]
+    },
+    {
+      "id": "barrio-20-2",
+      "titulo": "Un reloj de fichar que se adelanta",
+      "descripcion": "Quiero pasar a Nico una nota sobre un reloj de fichar que se adelanta. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "tipo": "encargo de barrio",
+      "pago": 800,
+      "contacto": "Aitana",
+      "anterior": "barrio-20-1",
+      "encargo": "Quiero pasar a Nico una nota sobre un reloj de fichar que se adelanta. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "objetivos": [
+        "Entrega el aviso a Nico",
+        "Confirma la entrega con Aitana"
+      ],
+      "destinos": [
+        "Nico",
+        "Aitana"
+      ],
+      "respuestas": [
+        "De acuerdo. Guardaré el aviso sobre un reloj de fichar que se adelanta con mis cosas.",
+        "Bien. Ahora sé que el aviso sobre un reloj de fichar que se adelanta llegó a su destino."
+      ]
+    },
+    {
+      "id": "barrio-20-3",
+      "titulo": "La tabla de cambios de turno",
+      "descripcion": "Hay dos versiones sobre la tabla de cambios de turno. Escucha primero a Berta; después contrasta lo que diga con Lina y cuéntame qué coincide.",
+      "tipo": "encargo de barrio",
+      "pago": 2150,
+      "contacto": "Aitana",
+      "anterior": "barrio-20-2",
+      "encargo": "Hay dos versiones sobre la tabla de cambios de turno. Escucha primero a Berta; después contrasta lo que diga con Lina y cuéntame qué coincide.",
+      "objetivos": [
+        "Consigue una descripción de Berta",
+        "Contrasta los datos con Lina",
+        "Informa a Aitana"
+      ],
+      "destinos": [
+        "Berta",
+        "Lina",
+        "Aitana"
+      ],
+      "respuestas": [
+        "Yo vi la tabla de cambios de turno cerca de la acera. Parecía recién colocado.",
+        "También vi la tabla de cambios de turno, pero ya estaba allí de madrugada. Transmite las dos versiones.",
+        "Las dos versiones sobre la tabla de cambios de turno nos sirven. Apuntaré la diferencia."
+      ]
+    },
+    {
+      "id": "barrio-20-4",
+      "titulo": "El registro perdido del taller",
+      "descripcion": "Es el último recado de la serie. Bruno conserva una pista sobre el registro perdido del taller. Llévala a Mara para cerrar el expediente y vuelve cuando acabes.",
+      "tipo": "encargo de barrio",
+      "pago": 4900,
+      "contacto": "Aitana",
+      "anterior": "barrio-20-3",
+      "encargo": "Es el último recado de la serie. Bruno conserva una pista sobre el registro perdido del taller. Llévala a Mara para cerrar el expediente y vuelve cuando acabes.",
+      "objetivos": [
+        "Recoge la pista de Bruno",
+        "Entrega el expediente a Mara",
+        "Cierra el caso con Aitana"
+      ],
+      "destinos": [
+        "Bruno",
+        "Mara",
+        "Aitana"
+      ],
+      "respuestas": [
+        "Toma la anotación sobre el registro perdido del taller. No la saqué de oídas: la hice al verlo.",
+        "He incorporado tu prueba sobre el registro perdido del taller al expediente. Puedes avisar de que lo cierro.",
+        "Con esto queda resuelto lo de el registro perdido del taller. Te has ganado el dinero."
+      ]
+    },
+    {
+      "id": "barrio-21-1",
+      "titulo": "Un símbolo de una sirena",
+      "descripcion": "Busco un símbolo de una sirena. Ciro se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "tipo": "encargo de barrio",
+      "pago": 360,
+      "contacto": "Rocío",
+      "anterior": "",
+      "encargo": "Busco un símbolo de una sirena. Ciro se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "objetivos": [
+        "Pregunta a Ciro por un símbolo de una sirena",
+        "Vuelve con Rocío"
+      ],
+      "destinos": [
+        "Ciro",
+        "Rocío"
+      ],
+      "respuestas": [
+        "Recuerdo un símbolo de una sirena. Lo dejaron aquí a plena luz y, aun así, nadie supo decirme de dónde venía.",
+        "Justo eso quería saber sobre un símbolo de una sirena. Gracias por preguntar."
+      ]
+    },
+    {
+      "id": "barrio-21-2",
+      "titulo": "Una grabación de tres tonos",
+      "descripcion": "Quiero pasar a Duna una nota sobre una grabación de tres tonos. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "tipo": "encargo de barrio",
+      "pago": 880,
+      "contacto": "Rocío",
+      "anterior": "barrio-21-1",
+      "encargo": "Quiero pasar a Duna una nota sobre una grabación de tres tonos. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "objetivos": [
+        "Entrega el aviso a Duna",
+        "Confirma la entrega con Rocío"
+      ],
+      "destinos": [
+        "Duna",
+        "Rocío"
+      ],
+      "respuestas": [
+        "De acuerdo. Guardaré el aviso sobre una grabación de tres tonos con mis cosas.",
+        "Bien. Ahora sé que el aviso sobre una grabación de tres tonos llegó a su destino."
+      ]
+    },
+    {
+      "id": "barrio-21-3",
+      "titulo": "El registro de avisos contradictorios",
+      "descripcion": "Hay dos versiones sobre el registro de avisos contradictorios. Escucha primero a Noa; después contrasta lo que diga con Hugo y cuéntame qué coincide.",
+      "tipo": "encargo de barrio",
+      "pago": 2300,
+      "contacto": "Rocío",
+      "anterior": "barrio-21-2",
+      "encargo": "Hay dos versiones sobre el registro de avisos contradictorios. Escucha primero a Noa; después contrasta lo que diga con Hugo y cuéntame qué coincide.",
+      "objetivos": [
+        "Consigue una descripción de Noa",
+        "Contrasta los datos con Hugo",
+        "Informa a Rocío"
+      ],
+      "destinos": [
+        "Noa",
+        "Hugo",
+        "Rocío"
+      ],
+      "respuestas": [
+        "Yo vi el registro de avisos contradictorios cerca de la acera. Parecía recién colocado.",
+        "También vi el registro de avisos contradictorios, pero ya estaba allí de madrugada. Transmite las dos versiones.",
+        "Las dos versiones sobre el registro de avisos contradictorios nos sirven. Apuntaré la diferencia."
+      ]
+    },
+    {
+      "id": "barrio-21-4",
+      "titulo": "El archivo de señales",
+      "descripcion": "Es el último recado de la serie. Vera conserva una pista sobre el archivo de señales. Llévala a Simón para cerrar el expediente y vuelve cuando acabes.",
+      "tipo": "encargo de barrio",
+      "pago": 5160,
+      "contacto": "Rocío",
+      "anterior": "barrio-21-3",
+      "encargo": "Es el último recado de la serie. Vera conserva una pista sobre el archivo de señales. Llévala a Simón para cerrar el expediente y vuelve cuando acabes.",
+      "objetivos": [
+        "Recoge la pista de Vera",
+        "Entrega el expediente a Simón",
+        "Cierra el caso con Rocío"
+      ],
+      "destinos": [
+        "Vera",
+        "Simón",
+        "Rocío"
+      ],
+      "respuestas": [
+        "Toma la anotación sobre el archivo de señales. No la saqué de oídas: la hice al verlo.",
+        "He incorporado tu prueba sobre el archivo de señales al expediente. Puedes avisar de que lo cierro.",
+        "Con esto queda resuelto lo de el archivo de señales. Te has ganado el dinero."
+      ]
+    },
+    {
+      "id": "barrio-22-1",
+      "titulo": "Un plano de tubos sin conexión",
+      "descripcion": "Busco un plano de tubos sin conexión. Urbano se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "tipo": "encargo de barrio",
+      "pago": 400,
+      "contacto": "Ciro",
+      "anterior": "",
+      "encargo": "Busco un plano de tubos sin conexión. Urbano se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "objetivos": [
+        "Pregunta a Urbano por un plano de tubos sin conexión",
+        "Vuelve con Ciro"
+      ],
+      "destinos": [
+        "Urbano",
+        "Ciro"
+      ],
+      "respuestas": [
+        "Recuerdo un plano de tubos sin conexión. Lo dejaron aquí a plena luz y, aun así, nadie supo decirme de dónde venía.",
+        "Justo eso quería saber sobre un plano de tubos sin conexión. Gracias por preguntar."
+      ]
+    },
+    {
+      "id": "barrio-22-2",
+      "titulo": "Una pieza de hierro con iniciales",
+      "descripcion": "Quiero pasar a Luz una nota sobre una pieza de hierro con iniciales. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "tipo": "encargo de barrio",
+      "pago": 960,
+      "contacto": "Ciro",
+      "anterior": "barrio-22-1",
+      "encargo": "Quiero pasar a Luz una nota sobre una pieza de hierro con iniciales. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "objetivos": [
+        "Entrega el aviso a Luz",
+        "Confirma la entrega con Ciro"
+      ],
+      "destinos": [
+        "Luz",
+        "Ciro"
+      ],
+      "respuestas": [
+        "De acuerdo. Guardaré el aviso sobre una pieza de hierro con iniciales con mis cosas.",
+        "Bien. Ahora sé que el aviso sobre una pieza de hierro con iniciales llegó a su destino."
+      ]
+    },
+    {
+      "id": "barrio-22-3",
+      "titulo": "El catálogo de repuestos raros",
+      "descripcion": "Hay dos versiones sobre el catálogo de repuestos raros. Escucha primero a Inés; después contrasta lo que diga con Darío y cuéntame qué coincide.",
+      "tipo": "encargo de barrio",
+      "pago": 2450,
+      "contacto": "Ciro",
+      "anterior": "barrio-22-2",
+      "encargo": "Hay dos versiones sobre el catálogo de repuestos raros. Escucha primero a Inés; después contrasta lo que diga con Darío y cuéntame qué coincide.",
+      "objetivos": [
+        "Consigue una descripción de Inés",
+        "Contrasta los datos con Darío",
+        "Informa a Ciro"
+      ],
+      "destinos": [
+        "Inés",
+        "Darío",
+        "Ciro"
+      ],
+      "respuestas": [
+        "Yo vi el catálogo de repuestos raros cerca de la acera. Parecía recién colocado.",
+        "También vi el catálogo de repuestos raros, pero ya estaba allí de madrugada. Transmite las dos versiones.",
+        "Las dos versiones sobre el catálogo de repuestos raros nos sirven. Apuntaré la diferencia."
+      ]
+    },
+    {
+      "id": "barrio-22-4",
+      "titulo": "El inventario del almacén",
+      "descripcion": "Es el último recado de la serie. Nora conserva una pista sobre el inventario del almacén. Llévala a León para cerrar el expediente y vuelve cuando acabes.",
+      "tipo": "encargo de barrio",
+      "pago": 5420,
+      "contacto": "Ciro",
+      "anterior": "barrio-22-3",
+      "encargo": "Es el último recado de la serie. Nora conserva una pista sobre el inventario del almacén. Llévala a León para cerrar el expediente y vuelve cuando acabes.",
+      "objetivos": [
+        "Recoge la pista de Nora",
+        "Entrega el expediente a León",
+        "Cierra el caso con Ciro"
+      ],
+      "destinos": [
+        "Nora",
+        "León",
+        "Ciro"
+      ],
+      "respuestas": [
+        "Toma la anotación sobre el inventario del almacén. No la saqué de oídas: la hice al verlo.",
+        "He incorporado tu prueba sobre el inventario del almacén al expediente. Puedes avisar de que lo cierro.",
+        "Con esto queda resuelto lo de el inventario del almacén. Te has ganado el dinero."
+      ]
+    },
+    {
+      "id": "barrio-23-1",
+      "titulo": "Una etiqueta de ventilador",
+      "descripcion": "Busco una etiqueta de ventilador. Duna se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "tipo": "encargo de barrio",
+      "pago": 440,
+      "contacto": "Mar",
+      "anterior": "",
+      "encargo": "Busco una etiqueta de ventilador. Duna se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "objetivos": [
+        "Pregunta a Duna por una etiqueta de ventilador",
+        "Vuelve con Mar"
+      ],
+      "destinos": [
+        "Duna",
+        "Mar"
+      ],
+      "respuestas": [
+        "Recuerdo una etiqueta de ventilador. Lo dejaron aquí a plena luz y, aun así, nadie supo decirme de dónde venía.",
+        "Justo eso quería saber sobre una etiqueta de ventilador. Gracias por preguntar."
+      ]
+    },
+    {
+      "id": "barrio-23-2",
+      "titulo": "Un cuaderno de ruidos en la fábrica",
+      "descripcion": "Quiero pasar a Noa una nota sobre un cuaderno de ruidos en la fábrica. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "tipo": "encargo de barrio",
+      "pago": 1040,
+      "contacto": "Mar",
+      "anterior": "barrio-23-1",
+      "encargo": "Quiero pasar a Noa una nota sobre un cuaderno de ruidos en la fábrica. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "objetivos": [
+        "Entrega el aviso a Noa",
+        "Confirma la entrega con Mar"
+      ],
+      "destinos": [
+        "Noa",
+        "Mar"
+      ],
+      "respuestas": [
+        "De acuerdo. Guardaré el aviso sobre un cuaderno de ruidos en la fábrica con mis cosas.",
+        "Bien. Ahora sé que el aviso sobre un cuaderno de ruidos en la fábrica llegó a su destino."
+      ]
+    },
+    {
+      "id": "barrio-23-3",
+      "titulo": "La cronología de los zumbidos",
+      "descripcion": "Hay dos versiones sobre la cronología de los zumbidos. Escucha primero a Vera; después contrasta lo que diga con Simón y cuéntame qué coincide.",
+      "tipo": "encargo de barrio",
+      "pago": 2600,
+      "contacto": "Mar",
+      "anterior": "barrio-23-2",
+      "encargo": "Hay dos versiones sobre la cronología de los zumbidos. Escucha primero a Vera; después contrasta lo que diga con Simón y cuéntame qué coincide.",
+      "objetivos": [
+        "Consigue una descripción de Vera",
+        "Contrasta los datos con Simón",
+        "Informa a Mar"
+      ],
+      "destinos": [
+        "Vera",
+        "Simón",
+        "Mar"
+      ],
+      "respuestas": [
+        "Yo vi la cronología de los zumbidos cerca de la acera. Parecía recién colocado.",
+        "También vi la cronología de los zumbidos, pero ya estaba allí de madrugada. Transmite las dos versiones.",
+        "Las dos versiones sobre la cronología de los zumbidos nos sirven. Apuntaré la diferencia."
+      ]
+    },
+    {
+      "id": "barrio-23-4",
+      "titulo": "La carpeta de mantenimiento",
+      "descripcion": "Es el último recado de la serie. Lina conserva una pista sobre la carpeta de mantenimiento. Llévala a Damián para cerrar el expediente y vuelve cuando acabes.",
+      "tipo": "encargo de barrio",
+      "pago": 5680,
+      "contacto": "Mar",
+      "anterior": "barrio-23-3",
+      "encargo": "Es el último recado de la serie. Lina conserva una pista sobre la carpeta de mantenimiento. Llévala a Damián para cerrar el expediente y vuelve cuando acabes.",
+      "objetivos": [
+        "Recoge la pista de Lina",
+        "Entrega el expediente a Damián",
+        "Cierra el caso con Mar"
+      ],
+      "destinos": [
+        "Lina",
+        "Damián",
+        "Mar"
+      ],
+      "respuestas": [
+        "Toma la anotación sobre la carpeta de mantenimiento. No la saqué de oídas: la hice al verlo.",
+        "He incorporado tu prueba sobre la carpeta de mantenimiento al expediente. Puedes avisar de que lo cierro.",
+        "Con esto queda resuelto lo de la carpeta de mantenimiento. Te has ganado el dinero."
+      ]
+    },
+    {
+      "id": "barrio-24-1",
+      "titulo": "Un reloj industrial sin tapa",
+      "descripcion": "Busco un reloj industrial sin tapa. Sira se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "tipo": "encargo de barrio",
+      "pago": 480,
+      "contacto": "Urbano",
+      "anterior": "",
+      "encargo": "Busco un reloj industrial sin tapa. Sira se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "objetivos": [
+        "Pregunta a Sira por un reloj industrial sin tapa",
+        "Vuelve con Urbano"
+      ],
+      "destinos": [
+        "Sira",
+        "Urbano"
+      ],
+      "respuestas": [
+        "Recuerdo un reloj industrial sin tapa. Lo dejaron aquí a plena luz y, aun así, nadie supo decirme de dónde venía.",
+        "Justo eso quería saber sobre un reloj industrial sin tapa. Gracias por preguntar."
+      ]
+    },
+    {
+      "id": "barrio-24-2",
+      "titulo": "Una hoja de tiempos duplicada",
+      "descripcion": "Quiero pasar a Saúl una nota sobre una hoja de tiempos duplicada. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "tipo": "encargo de barrio",
+      "pago": 1120,
+      "contacto": "Urbano",
+      "anterior": "barrio-24-1",
+      "encargo": "Quiero pasar a Saúl una nota sobre una hoja de tiempos duplicada. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "objetivos": [
+        "Entrega el aviso a Saúl",
+        "Confirma la entrega con Urbano"
+      ],
+      "destinos": [
+        "Saúl",
+        "Urbano"
+      ],
+      "respuestas": [
+        "De acuerdo. Guardaré el aviso sobre una hoja de tiempos duplicada con mis cosas.",
+        "Bien. Ahora sé que el aviso sobre una hoja de tiempos duplicada llegó a su destino."
+      ]
+    },
+    {
+      "id": "barrio-24-3",
+      "titulo": "El registro de piezas fuera de turno",
+      "descripcion": "Hay dos versiones sobre el registro de piezas fuera de turno. Escucha primero a Mateo; después contrasta lo que diga con Alba y cuéntame qué coincide.",
+      "tipo": "encargo de barrio",
+      "pago": 2750,
+      "contacto": "Urbano",
+      "anterior": "barrio-24-2",
+      "encargo": "Hay dos versiones sobre el registro de piezas fuera de turno. Escucha primero a Mateo; después contrasta lo que diga con Alba y cuéntame qué coincide.",
+      "objetivos": [
+        "Consigue una descripción de Mateo",
+        "Contrasta los datos con Alba",
+        "Informa a Urbano"
+      ],
+      "destinos": [
+        "Mateo",
+        "Alba",
+        "Urbano"
+      ],
+      "respuestas": [
+        "Yo vi el registro de piezas fuera de turno cerca de la acera. Parecía recién colocado.",
+        "También vi el registro de piezas fuera de turno, pero ya estaba allí de madrugada. Transmite las dos versiones.",
+        "Las dos versiones sobre el registro de piezas fuera de turno nos sirven. Apuntaré la diferencia."
+      ]
+    },
+    {
+      "id": "barrio-24-4",
+      "titulo": "La caja del taller",
+      "descripcion": "Es el último recado de la serie. Hugo conserva una pista sobre la caja del taller. Llévala a Celia para cerrar el expediente y vuelve cuando acabes.",
+      "tipo": "encargo de barrio",
+      "pago": 5940,
+      "contacto": "Urbano",
+      "anterior": "barrio-24-3",
+      "encargo": "Es el último recado de la serie. Hugo conserva una pista sobre la caja del taller. Llévala a Celia para cerrar el expediente y vuelve cuando acabes.",
+      "objetivos": [
+        "Recoge la pista de Hugo",
+        "Entrega el expediente a Celia",
+        "Cierra el caso con Urbano"
+      ],
+      "destinos": [
+        "Hugo",
+        "Celia",
+        "Urbano"
+      ],
+      "respuestas": [
+        "Toma la anotación sobre la caja del taller. No la saqué de oídas: la hice al verlo.",
+        "He incorporado tu prueba sobre la caja del taller al expediente. Puedes avisar de que lo cierro.",
+        "Con esto queda resuelto lo de la caja del taller. Te has ganado el dinero."
+      ]
+    },
+    {
+      "id": "barrio-25-1",
+      "titulo": "Una receta del comedor",
+      "descripcion": "Busco una receta del comedor. Nico se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "tipo": "encargo de barrio",
+      "pago": 320,
+      "contacto": "Sira",
+      "anterior": "",
+      "encargo": "Busco una receta del comedor. Nico se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "objetivos": [
+        "Pregunta a Nico por una receta del comedor",
+        "Vuelve con Sira"
+      ],
+      "destinos": [
+        "Nico",
+        "Sira"
+      ],
+      "respuestas": [
+        "Recuerdo una receta del comedor. Lo dejaron aquí a plena luz y, aun así, nadie supo decirme de dónde venía.",
+        "Justo eso quería saber sobre una receta del comedor. Gracias por preguntar."
+      ]
+    },
+    {
+      "id": "barrio-25-2",
+      "titulo": "Un ticket con una comida imposible",
+      "descripcion": "Quiero pasar a Berta una nota sobre un ticket con una comida imposible. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "tipo": "encargo de barrio",
+      "pago": 800,
+      "contacto": "Sira",
+      "anterior": "barrio-25-1",
+      "encargo": "Quiero pasar a Berta una nota sobre un ticket con una comida imposible. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "objetivos": [
+        "Entrega el aviso a Berta",
+        "Confirma la entrega con Sira"
+      ],
+      "destinos": [
+        "Berta",
+        "Sira"
+      ],
+      "respuestas": [
+        "De acuerdo. Guardaré el aviso sobre un ticket con una comida imposible con mis cosas.",
+        "Bien. Ahora sé que el aviso sobre un ticket con una comida imposible llegó a su destino."
+      ]
+    },
+    {
+      "id": "barrio-25-3",
+      "titulo": "Las libretas del turno de noche",
+      "descripcion": "Hay dos versiones sobre las libretas del turno de noche. Escucha primero a Bruno; después contrasta lo que diga con Mara y cuéntame qué coincide.",
+      "tipo": "encargo de barrio",
+      "pago": 2150,
+      "contacto": "Sira",
+      "anterior": "barrio-25-2",
+      "encargo": "Hay dos versiones sobre las libretas del turno de noche. Escucha primero a Bruno; después contrasta lo que diga con Mara y cuéntame qué coincide.",
+      "objetivos": [
+        "Consigue una descripción de Bruno",
+        "Contrasta los datos con Mara",
+        "Informa a Sira"
+      ],
+      "destinos": [
+        "Bruno",
+        "Mara",
+        "Sira"
+      ],
+      "respuestas": [
+        "Yo vi las libretas del turno de noche cerca de la acera. Parecía recién colocado.",
+        "También vi las libretas del turno de noche, pero ya estaba allí de madrugada. Transmite las dos versiones.",
+        "Las dos versiones sobre las libretas del turno de noche nos sirven. Apuntaré la diferencia."
+      ]
+    },
+    {
+      "id": "barrio-25-4",
+      "titulo": "El menú del último turno",
+      "descripcion": "Es el último recado de la serie. Darío conserva una pista sobre el menú del último turno. Llévala a Rita para cerrar el expediente y vuelve cuando acabes.",
+      "tipo": "encargo de barrio",
+      "pago": 4900,
+      "contacto": "Sira",
+      "anterior": "barrio-25-3",
+      "encargo": "Es el último recado de la serie. Darío conserva una pista sobre el menú del último turno. Llévala a Rita para cerrar el expediente y vuelve cuando acabes.",
+      "objetivos": [
+        "Recoge la pista de Darío",
+        "Entrega el expediente a Rita",
+        "Cierra el caso con Sira"
+      ],
+      "destinos": [
+        "Darío",
+        "Rita",
+        "Sira"
+      ],
+      "respuestas": [
+        "Toma la anotación sobre el menú del último turno. No la saqué de oídas: la hice al verlo.",
+        "He incorporado tu prueba sobre el menú del último turno al expediente. Puedes avisar de que lo cierro.",
+        "Con esto queda resuelto lo de el menú del último turno. Te has ganado el dinero."
+      ]
+    },
+    {
+      "id": "barrio-26-1",
+      "titulo": "Una carta encontrada en un banco",
+      "descripcion": "Busco una carta encontrada en un banco. Saúl se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "tipo": "encargo de barrio",
+      "pago": 360,
+      "contacto": "Duna",
+      "anterior": "",
+      "encargo": "Busco una carta encontrada en un banco. Saúl se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "objetivos": [
+        "Pregunta a Saúl por una carta encontrada en un banco",
+        "Vuelve con Duna"
+      ],
+      "destinos": [
+        "Saúl",
+        "Duna"
+      ],
+      "respuestas": [
+        "Recuerdo una carta encontrada en un banco. Lo dejaron aquí a plena luz y, aun así, nadie supo decirme de dónde venía.",
+        "Justo eso quería saber sobre una carta encontrada en un banco. Gracias por preguntar."
+      ]
+    },
+    {
+      "id": "barrio-26-2",
+      "titulo": "Un carrete de una tarde sin gente",
+      "descripcion": "Quiero pasar a Mateo una nota sobre un carrete de una tarde sin gente. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "tipo": "encargo de barrio",
+      "pago": 880,
+      "contacto": "Duna",
+      "anterior": "barrio-26-1",
+      "encargo": "Quiero pasar a Mateo una nota sobre un carrete de una tarde sin gente. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "objetivos": [
+        "Entrega el aviso a Mateo",
+        "Confirma la entrega con Duna"
+      ],
+      "destinos": [
+        "Mateo",
+        "Duna"
+      ],
+      "respuestas": [
+        "De acuerdo. Guardaré el aviso sobre un carrete de una tarde sin gente con mis cosas.",
+        "Bien. Ahora sé que el aviso sobre un carrete de una tarde sin gente llegó a su destino."
+      ]
+    },
+    {
+      "id": "barrio-26-3",
+      "titulo": "El cuaderno de los silencios",
+      "descripcion": "Hay dos versiones sobre el cuaderno de los silencios. Escucha primero a Hugo; después contrasta lo que diga con Celia y cuéntame qué coincide.",
+      "tipo": "encargo de barrio",
+      "pago": 2300,
+      "contacto": "Duna",
+      "anterior": "barrio-26-2",
+      "encargo": "Hay dos versiones sobre el cuaderno de los silencios. Escucha primero a Hugo; después contrasta lo que diga con Celia y cuéntame qué coincide.",
+      "objetivos": [
+        "Consigue una descripción de Hugo",
+        "Contrasta los datos con Celia",
+        "Informa a Duna"
+      ],
+      "destinos": [
+        "Hugo",
+        "Celia",
+        "Duna"
+      ],
+      "respuestas": [
+        "Yo vi el cuaderno de los silencios cerca de la acera. Parecía recién colocado.",
+        "También vi el cuaderno de los silencios, pero ya estaba allí de madrugada. Transmite las dos versiones.",
+        "Las dos versiones sobre el cuaderno de los silencios nos sirven. Apuntaré la diferencia."
+      ]
+    },
+    {
+      "id": "barrio-26-4",
+      "titulo": "El archivo de la calle alta",
+      "descripcion": "Es el último recado de la serie. Simón conserva una pista sobre el archivo de la calle alta. Llévala a Elena para cerrar el expediente y vuelve cuando acabes.",
+      "tipo": "encargo de barrio",
+      "pago": 5160,
+      "contacto": "Duna",
+      "anterior": "barrio-26-3",
+      "encargo": "Es el último recado de la serie. Simón conserva una pista sobre el archivo de la calle alta. Llévala a Elena para cerrar el expediente y vuelve cuando acabes.",
+      "objetivos": [
+        "Recoge la pista de Simón",
+        "Entrega el expediente a Elena",
+        "Cierra el caso con Duna"
+      ],
+      "destinos": [
+        "Simón",
+        "Elena",
+        "Duna"
+      ],
+      "respuestas": [
+        "Toma la anotación sobre el archivo de la calle alta. No la saqué de oídas: la hice al verlo.",
+        "He incorporado tu prueba sobre el archivo de la calle alta al expediente. Puedes avisar de que lo cierro.",
+        "Con esto queda resuelto lo de el archivo de la calle alta. Te has ganado el dinero."
+      ]
+    },
+    {
+      "id": "barrio-27-1",
+      "titulo": "Una muestra de pintura de portal",
+      "descripcion": "Busco una muestra de pintura de portal. Luz se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "tipo": "encargo de barrio",
+      "pago": 400,
+      "contacto": "Nico",
+      "anterior": "",
+      "encargo": "Busco una muestra de pintura de portal. Luz se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "objetivos": [
+        "Pregunta a Luz por una muestra de pintura de portal",
+        "Vuelve con Nico"
+      ],
+      "destinos": [
+        "Luz",
+        "Nico"
+      ],
+      "respuestas": [
+        "Recuerdo una muestra de pintura de portal. Lo dejaron aquí a plena luz y, aun así, nadie supo decirme de dónde venía.",
+        "Justo eso quería saber sobre una muestra de pintura de portal. Gracias por preguntar."
+      ]
+    },
+    {
+      "id": "barrio-27-2",
+      "titulo": "Una placa con el número al revés",
+      "descripcion": "Quiero pasar a Inés una nota sobre una placa con el número al revés. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "tipo": "encargo de barrio",
+      "pago": 960,
+      "contacto": "Nico",
+      "anterior": "barrio-27-1",
+      "encargo": "Quiero pasar a Inés una nota sobre una placa con el número al revés. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "objetivos": [
+        "Entrega el aviso a Inés",
+        "Confirma la entrega con Nico"
+      ],
+      "destinos": [
+        "Inés",
+        "Nico"
+      ],
+      "respuestas": [
+        "De acuerdo. Guardaré el aviso sobre una placa con el número al revés con mis cosas.",
+        "Bien. Ahora sé que el aviso sobre una placa con el número al revés llegó a su destino."
+      ]
+    },
+    {
+      "id": "barrio-27-3",
+      "titulo": "El inventario de colores del norte",
+      "descripcion": "Hay dos versiones sobre el inventario de colores del norte. Escucha primero a Nora; después contrasta lo que diga con León y cuéntame qué coincide.",
+      "tipo": "encargo de barrio",
+      "pago": 2450,
+      "contacto": "Nico",
+      "anterior": "barrio-27-2",
+      "encargo": "Hay dos versiones sobre el inventario de colores del norte. Escucha primero a Nora; después contrasta lo que diga con León y cuéntame qué coincide.",
+      "objetivos": [
+        "Consigue una descripción de Nora",
+        "Contrasta los datos con León",
+        "Informa a Nico"
+      ],
+      "destinos": [
+        "Nora",
+        "León",
+        "Nico"
+      ],
+      "respuestas": [
+        "Yo vi el inventario de colores del norte cerca de la acera. Parecía recién colocado.",
+        "También vi el inventario de colores del norte, pero ya estaba allí de madrugada. Transmite las dos versiones.",
+        "Las dos versiones sobre el inventario de colores del norte nos sirven. Apuntaré la diferencia."
+      ]
+    },
+    {
+      "id": "barrio-27-4",
+      "titulo": "La caja de las puertas pintadas",
+      "descripcion": "Es el último recado de la serie. Alba conserva una pista sobre la caja de las puertas pintadas. Llévala a Ivo para cerrar el expediente y vuelve cuando acabes.",
+      "tipo": "encargo de barrio",
+      "pago": 5420,
+      "contacto": "Nico",
+      "anterior": "barrio-27-3",
+      "encargo": "Es el último recado de la serie. Alba conserva una pista sobre la caja de las puertas pintadas. Llévala a Ivo para cerrar el expediente y vuelve cuando acabes.",
+      "objetivos": [
+        "Recoge la pista de Alba",
+        "Entrega el expediente a Ivo",
+        "Cierra el caso con Nico"
+      ],
+      "destinos": [
+        "Alba",
+        "Ivo",
+        "Nico"
+      ],
+      "respuestas": [
+        "Toma la anotación sobre la caja de las puertas pintadas. No la saqué de oídas: la hice al verlo.",
+        "He incorporado tu prueba sobre la caja de las puertas pintadas al expediente. Puedes avisar de que lo cierro.",
+        "Con esto queda resuelto lo de la caja de las puertas pintadas. Te has ganado el dinero."
+      ]
+    },
+    {
+      "id": "barrio-28-1",
+      "titulo": "Un pedazo de mosaico",
+      "descripcion": "Busco un pedazo de mosaico. Noa se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "tipo": "encargo de barrio",
+      "pago": 440,
+      "contacto": "Luz",
+      "anterior": "",
+      "encargo": "Busco un pedazo de mosaico. Noa se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "objetivos": [
+        "Pregunta a Noa por un pedazo de mosaico",
+        "Vuelve con Luz"
+      ],
+      "destinos": [
+        "Noa",
+        "Luz"
+      ],
+      "respuestas": [
+        "Recuerdo un pedazo de mosaico. Lo dejaron aquí a plena luz y, aun así, nadie supo decirme de dónde venía.",
+        "Justo eso quería saber sobre un pedazo de mosaico. Gracias por preguntar."
+      ]
+    },
+    {
+      "id": "barrio-28-2",
+      "titulo": "Un dibujo de una puerta inexistente",
+      "descripcion": "Quiero pasar a Vera una nota sobre un dibujo de una puerta inexistente. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "tipo": "encargo de barrio",
+      "pago": 1040,
+      "contacto": "Luz",
+      "anterior": "barrio-28-1",
+      "encargo": "Quiero pasar a Vera una nota sobre un dibujo de una puerta inexistente. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "objetivos": [
+        "Entrega el aviso a Vera",
+        "Confirma la entrega con Luz"
+      ],
+      "destinos": [
+        "Vera",
+        "Luz"
+      ],
+      "respuestas": [
+        "De acuerdo. Guardaré el aviso sobre un dibujo de una puerta inexistente con mis cosas.",
+        "Bien. Ahora sé que el aviso sobre un dibujo de una puerta inexistente llegó a su destino."
+      ]
+    },
+    {
+      "id": "barrio-28-3",
+      "titulo": "El registro de portales repetidos",
+      "descripcion": "Hay dos versiones sobre el registro de portales repetidos. Escucha primero a Lina; después contrasta lo que diga con Damián y cuéntame qué coincide.",
+      "tipo": "encargo de barrio",
+      "pago": 2600,
+      "contacto": "Luz",
+      "anterior": "barrio-28-2",
+      "encargo": "Hay dos versiones sobre el registro de portales repetidos. Escucha primero a Lina; después contrasta lo que diga con Damián y cuéntame qué coincide.",
+      "objetivos": [
+        "Consigue una descripción de Lina",
+        "Contrasta los datos con Damián",
+        "Informa a Luz"
+      ],
+      "destinos": [
+        "Lina",
+        "Damián",
+        "Luz"
+      ],
+      "respuestas": [
+        "Yo vi el registro de portales repetidos cerca de la acera. Parecía recién colocado.",
+        "También vi el registro de portales repetidos, pero ya estaba allí de madrugada. Transmite las dos versiones.",
+        "Las dos versiones sobre el registro de portales repetidos nos sirven. Apuntaré la diferencia."
+      ]
+    },
+    {
+      "id": "barrio-28-4",
+      "titulo": "La carpeta de los umbrales",
+      "descripcion": "Es el último recado de la serie. Mara conserva una pista sobre la carpeta de los umbrales. Llévala a Teo para cerrar el expediente y vuelve cuando acabes.",
+      "tipo": "encargo de barrio",
+      "pago": 5680,
+      "contacto": "Luz",
+      "anterior": "barrio-28-3",
+      "encargo": "Es el último recado de la serie. Mara conserva una pista sobre la carpeta de los umbrales. Llévala a Teo para cerrar el expediente y vuelve cuando acabes.",
+      "objetivos": [
+        "Recoge la pista de Mara",
+        "Entrega el expediente a Teo",
+        "Cierra el caso con Luz"
+      ],
+      "destinos": [
+        "Mara",
+        "Teo",
+        "Luz"
+      ],
+      "respuestas": [
+        "Toma la anotación sobre la carpeta de los umbrales. No la saqué de oídas: la hice al verlo.",
+        "He incorporado tu prueba sobre la carpeta de los umbrales al expediente. Puedes avisar de que lo cierro.",
+        "Con esto queda resuelto lo de la carpeta de los umbrales. Te has ganado el dinero."
+      ]
+    },
+    {
+      "id": "barrio-29-1",
+      "titulo": "Una cinta de radio sin emisora",
+      "descripcion": "Busco una cinta de radio sin emisora. Inés se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "tipo": "encargo de barrio",
+      "pago": 480,
+      "contacto": "Saúl",
+      "anterior": "",
+      "encargo": "Busco una cinta de radio sin emisora. Inés se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "objetivos": [
+        "Pregunta a Inés por una cinta de radio sin emisora",
+        "Vuelve con Saúl"
+      ],
+      "destinos": [
+        "Inés",
+        "Saúl"
+      ],
+      "respuestas": [
+        "Recuerdo una cinta de radio sin emisora. Lo dejaron aquí a plena luz y, aun así, nadie supo decirme de dónde venía.",
+        "Justo eso quería saber sobre una cinta de radio sin emisora. Gracias por preguntar."
+      ]
+    },
+    {
+      "id": "barrio-29-2",
+      "titulo": "Una lista de canciones sin título",
+      "descripcion": "Quiero pasar a Nora una nota sobre una lista de canciones sin título. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "tipo": "encargo de barrio",
+      "pago": 1120,
+      "contacto": "Saúl",
+      "anterior": "barrio-29-1",
+      "encargo": "Quiero pasar a Nora una nota sobre una lista de canciones sin título. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "objetivos": [
+        "Entrega el aviso a Nora",
+        "Confirma la entrega con Saúl"
+      ],
+      "destinos": [
+        "Nora",
+        "Saúl"
+      ],
+      "respuestas": [
+        "De acuerdo. Guardaré el aviso sobre una lista de canciones sin título con mis cosas.",
+        "Bien. Ahora sé que el aviso sobre una lista de canciones sin título llegó a su destino."
+      ]
+    },
+    {
+      "id": "barrio-29-3",
+      "titulo": "El archivo de las ventanas abiertas",
+      "descripcion": "Hay dos versiones sobre el archivo de las ventanas abiertas. Escucha primero a Alba; después contrasta lo que diga con Ivo y cuéntame qué coincide.",
+      "tipo": "encargo de barrio",
+      "pago": 2750,
+      "contacto": "Saúl",
+      "anterior": "barrio-29-2",
+      "encargo": "Hay dos versiones sobre el archivo de las ventanas abiertas. Escucha primero a Alba; después contrasta lo que diga con Ivo y cuéntame qué coincide.",
+      "objetivos": [
+        "Consigue una descripción de Alba",
+        "Contrasta los datos con Ivo",
+        "Informa a Saúl"
+      ],
+      "destinos": [
+        "Alba",
+        "Ivo",
+        "Saúl"
+      ],
+      "respuestas": [
+        "Yo vi el archivo de las ventanas abiertas cerca de la acera. Parecía recién colocado.",
+        "También vi el archivo de las ventanas abiertas, pero ya estaba allí de madrugada. Transmite las dos versiones.",
+        "Las dos versiones sobre el archivo de las ventanas abiertas nos sirven. Apuntaré la diferencia."
+      ]
+    },
+    {
+      "id": "barrio-29-4",
+      "titulo": "El cuaderno de los sonidos",
+      "descripcion": "Es el último recado de la serie. Celia conserva una pista sobre el cuaderno de los sonidos. Llévala a Gael para cerrar el expediente y vuelve cuando acabes.",
+      "tipo": "encargo de barrio",
+      "pago": 5940,
+      "contacto": "Saúl",
+      "anterior": "barrio-29-3",
+      "encargo": "Es el último recado de la serie. Celia conserva una pista sobre el cuaderno de los sonidos. Llévala a Gael para cerrar el expediente y vuelve cuando acabes.",
+      "objetivos": [
+        "Recoge la pista de Celia",
+        "Entrega el expediente a Gael",
+        "Cierra el caso con Saúl"
+      ],
+      "destinos": [
+        "Celia",
+        "Gael",
+        "Saúl"
+      ],
+      "respuestas": [
+        "Toma la anotación sobre el cuaderno de los sonidos. No la saqué de oídas: la hice al verlo.",
+        "He incorporado tu prueba sobre el cuaderno de los sonidos al expediente. Puedes avisar de que lo cierro.",
+        "Con esto queda resuelto lo de el cuaderno de los sonidos. Te has ganado el dinero."
+      ]
+    },
+    {
+      "id": "barrio-30-1",
+      "titulo": "Una hoja seca prensada",
+      "descripcion": "Busco una hoja seca prensada. Berta se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "tipo": "encargo de barrio",
+      "pago": 320,
+      "contacto": "Noa",
+      "anterior": "",
+      "encargo": "Busco una hoja seca prensada. Berta se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "objetivos": [
+        "Pregunta a Berta por una hoja seca prensada",
+        "Vuelve con Noa"
+      ],
+      "destinos": [
+        "Berta",
+        "Noa"
+      ],
+      "respuestas": [
+        "Recuerdo una hoja seca prensada. Lo dejaron aquí a plena luz y, aun así, nadie supo decirme de dónde venía.",
+        "Justo eso quería saber sobre una hoja seca prensada. Gracias por preguntar."
+      ]
+    },
+    {
+      "id": "barrio-30-2",
+      "titulo": "Un catálogo de fachadas iluminadas",
+      "descripcion": "Quiero pasar a Bruno una nota sobre un catálogo de fachadas iluminadas. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "tipo": "encargo de barrio",
+      "pago": 800,
+      "contacto": "Noa",
+      "anterior": "barrio-30-1",
+      "encargo": "Quiero pasar a Bruno una nota sobre un catálogo de fachadas iluminadas. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "objetivos": [
+        "Entrega el aviso a Bruno",
+        "Confirma la entrega con Noa"
+      ],
+      "destinos": [
+        "Bruno",
+        "Noa"
+      ],
+      "respuestas": [
+        "De acuerdo. Guardaré el aviso sobre un catálogo de fachadas iluminadas con mis cosas.",
+        "Bien. Ahora sé que el aviso sobre un catálogo de fachadas iluminadas llegó a su destino."
+      ]
+    },
+    {
+      "id": "barrio-30-3",
+      "titulo": "La colección de reflejos del paseo",
+      "descripcion": "Hay dos versiones sobre la colección de reflejos del paseo. Escucha primero a Darío; después contrasta lo que diga con Rita y cuéntame qué coincide.",
+      "tipo": "encargo de barrio",
+      "pago": 2150,
+      "contacto": "Noa",
+      "anterior": "barrio-30-2",
+      "encargo": "Hay dos versiones sobre la colección de reflejos del paseo. Escucha primero a Darío; después contrasta lo que diga con Rita y cuéntame qué coincide.",
+      "objetivos": [
+        "Consigue una descripción de Darío",
+        "Contrasta los datos con Rita",
+        "Informa a Noa"
+      ],
+      "destinos": [
+        "Darío",
+        "Rita",
+        "Noa"
+      ],
+      "respuestas": [
+        "Yo vi la colección de reflejos del paseo cerca de la acera. Parecía recién colocado.",
+        "También vi la colección de reflejos del paseo, pero ya estaba allí de madrugada. Transmite las dos versiones.",
+        "Las dos versiones sobre la colección de reflejos del paseo nos sirven. Apuntaré la diferencia."
+      ]
+    },
+    {
+      "id": "barrio-30-4",
+      "titulo": "La libreta de la cuesta",
+      "descripcion": "Es el último recado de la serie. León conserva una pista sobre la libreta de la cuesta. Llévala a Olga para cerrar el expediente y vuelve cuando acabes.",
+      "tipo": "encargo de barrio",
+      "pago": 4900,
+      "contacto": "Noa",
+      "anterior": "barrio-30-3",
+      "encargo": "Es el último recado de la serie. León conserva una pista sobre la libreta de la cuesta. Llévala a Olga para cerrar el expediente y vuelve cuando acabes.",
+      "objetivos": [
+        "Recoge la pista de León",
+        "Entrega el expediente a Olga",
+        "Cierra el caso con Noa"
+      ],
+      "destinos": [
+        "León",
+        "Olga",
+        "Noa"
+      ],
+      "respuestas": [
+        "Toma la anotación sobre la libreta de la cuesta. No la saqué de oídas: la hice al verlo.",
+        "He incorporado tu prueba sobre la libreta de la cuesta al expediente. Puedes avisar de que lo cierro.",
+        "Con esto queda resuelto lo de la libreta de la cuesta. Te has ganado el dinero."
+      ]
+    },
+    {
+      "id": "barrio-31-1",
+      "titulo": "Una nota que nadie escribió",
+      "descripcion": "Busco una nota que nadie escribió. Mateo se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "tipo": "encargo de barrio",
+      "pago": 360,
+      "contacto": "Berta",
+      "anterior": "",
+      "encargo": "Busco una nota que nadie escribió. Mateo se fijó en esa rareza antes que yo. Pregúntale qué recuerda y vuelve a contármelo.",
+      "objetivos": [
+        "Pregunta a Mateo por una nota que nadie escribió",
+        "Vuelve con Berta"
+      ],
+      "destinos": [
+        "Mateo",
+        "Berta"
+      ],
+      "respuestas": [
+        "Recuerdo una nota que nadie escribió. Lo dejaron aquí a plena luz y, aun así, nadie supo decirme de dónde venía.",
+        "Justo eso quería saber sobre una nota que nadie escribió. Gracias por preguntar."
+      ]
+    },
+    {
+      "id": "barrio-31-2",
+      "titulo": "Un dibujo con una esquina de más",
+      "descripcion": "Quiero pasar a Hugo una nota sobre un dibujo con una esquina de más. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "tipo": "encargo de barrio",
+      "pago": 880,
+      "contacto": "Berta",
+      "anterior": "barrio-31-1",
+      "encargo": "Quiero pasar a Hugo una nota sobre un dibujo con una esquina de más. Busca a esa persona, entrégale el aviso y vuelve para confirmar.",
+      "objetivos": [
+        "Entrega el aviso a Hugo",
+        "Confirma la entrega con Berta"
+      ],
+      "destinos": [
+        "Hugo",
+        "Berta"
+      ],
+      "respuestas": [
+        "De acuerdo. Guardaré el aviso sobre un dibujo con una esquina de más con mis cosas.",
+        "Bien. Ahora sé que el aviso sobre un dibujo con una esquina de más llegó a su destino."
+      ]
+    },
+    {
+      "id": "barrio-31-3",
+      "titulo": "El inventario de detalles imposibles",
+      "descripcion": "Hay dos versiones sobre el inventario de detalles imposibles. Escucha primero a Simón; después contrasta lo que diga con Elena y cuéntame qué coincide.",
+      "tipo": "encargo de barrio",
+      "pago": 2300,
+      "contacto": "Berta",
+      "anterior": "barrio-31-2",
+      "encargo": "Hay dos versiones sobre el inventario de detalles imposibles. Escucha primero a Simón; después contrasta lo que diga con Elena y cuéntame qué coincide.",
+      "objetivos": [
+        "Consigue una descripción de Simón",
+        "Contrasta los datos con Elena",
+        "Informa a Berta"
+      ],
+      "destinos": [
+        "Simón",
+        "Elena",
+        "Berta"
+      ],
+      "respuestas": [
+        "Yo vi el inventario de detalles imposibles cerca de la acera. Parecía recién colocado.",
+        "También vi el inventario de detalles imposibles, pero ya estaba allí de madrugada. Transmite las dos versiones.",
+        "Las dos versiones sobre el inventario de detalles imposibles nos sirven. Apuntaré la diferencia."
+      ]
+    },
+    {
+      "id": "barrio-31-4",
+      "titulo": "La caja de hallazgos del barrio",
+      "descripcion": "Es el último recado de la serie. Damián conserva una pista sobre la caja de hallazgos del barrio. Llévala a Aitana para cerrar el expediente y vuelve cuando acabes.",
+      "tipo": "encargo de barrio",
+      "pago": 5160,
+      "contacto": "Berta",
+      "anterior": "barrio-31-3",
+      "encargo": "Es el último recado de la serie. Damián conserva una pista sobre la caja de hallazgos del barrio. Llévala a Aitana para cerrar el expediente y vuelve cuando acabes.",
+      "objetivos": [
+        "Recoge la pista de Damián",
+        "Entrega el expediente a Aitana",
+        "Cierra el caso con Berta"
+      ],
+      "destinos": [
+        "Damián",
+        "Aitana",
+        "Berta"
+      ],
+      "respuestas": [
+        "Toma la anotación sobre la caja de hallazgos del barrio. No la saqué de oídas: la hice al verlo.",
+        "He incorporado tu prueba sobre la caja de hallazgos del barrio al expediente. Puedes avisar de que lo cierro.",
+        "Con esto queda resuelto lo de la caja de hallazgos del barrio. Te has ganado el dinero."
+      ]
+    },
+    {
+      "id": "trabajo-reparto-01",
+      "titulo": "Archivo del banco",
+      "descripcion": "Archivo del banco",
+      "tipo": "trabajo físico",
+      "pago": 2050,
+      "objetivos": [
+        "Recoge la caja · acera de El Cruce",
+        "Deja la caja · cruce de las casas"
+      ],
+      "puestosTrabajo": [
+        0,
+        4
+      ],
+      "claseTrabajo": "reparto"
+    },
+    {
+      "id": "trabajo-reparto-02",
+      "titulo": "Papel para la imprenta",
+      "descripcion": "Papel para la imprenta",
+      "tipo": "trabajo físico",
+      "pago": 2175,
+      "objetivos": [
+        "Recoge la caja · avenida del oeste",
+        "Deja la caja · avenida del sur"
+      ],
+      "puestosTrabajo": [
+        5,
+        11
+      ],
+      "claseTrabajo": "reparto"
+    },
+    {
+      "id": "trabajo-reparto-03",
+      "titulo": "Cristales del escaparate",
+      "descripcion": "Cristales del escaparate",
+      "tipo": "trabajo físico",
+      "pago": 2300,
+      "objetivos": [
+        "Recoge la caja · paseo de las ventanas",
+        "Deja la caja · paseo de la residencia"
+      ],
+      "puestosTrabajo": [
+        10,
+        6
+      ],
+      "claseTrabajo": "reparto"
+    },
+    {
+      "id": "trabajo-reparto-04",
+      "titulo": "Frascos del mercado",
+      "descripcion": "Frascos del mercado",
+      "tipo": "trabajo físico",
+      "pago": 2425,
+      "objetivos": [
+        "Recoge la caja · paseo del norte",
+        "Deja la caja · acceso del taller"
+      ],
+      "puestosTrabajo": [
+        3,
+        7
+      ],
+      "claseTrabajo": "reparto"
+    },
+    {
+      "id": "trabajo-reparto-05",
+      "titulo": "Filtro del comedor",
+      "descripcion": "Filtro del comedor",
+      "tipo": "trabajo físico",
+      "pago": 2550,
+      "objetivos": [
+        "Recoge la caja · parada de la fábrica",
+        "Deja la caja · avenida del este"
+      ],
+      "puestosTrabajo": [
+        8,
+        2
+      ],
+      "claseTrabajo": "reparto"
+    },
+    {
+      "id": "trabajo-reparto-06",
+      "titulo": "Botas del taller",
+      "descripcion": "Botas del taller",
+      "tipo": "trabajo físico",
+      "pago": 2050,
+      "objetivos": [
+        "Recoge la caja · barrio residencial",
+        "Deja la caja · acera de los almacenes"
+      ],
+      "puestosTrabajo": [
+        1,
+        9
+      ],
+      "claseTrabajo": "reparto"
+    },
+    {
+      "id": "trabajo-reparto-07",
+      "titulo": "Cajas del turno de noche",
+      "descripcion": "Cajas del turno de noche",
+      "tipo": "trabajo físico",
+      "pago": 2175,
+      "objetivos": [
+        "Recoge la caja · paseo de la residencia",
+        "Deja la caja · paseo de las ventanas"
+      ],
+      "puestosTrabajo": [
+        6,
+        10
+      ],
+      "claseTrabajo": "reparto"
+    },
+    {
+      "id": "trabajo-reparto-08",
+      "titulo": "Piezas del depósito",
+      "descripcion": "Piezas del depósito",
+      "tipo": "trabajo físico",
+      "pago": 2300,
+      "objetivos": [
+        "Recoge la caja · avenida del sur",
+        "Deja la caja · avenida del oeste"
+      ],
+      "puestosTrabajo": [
+        11,
+        5
+      ],
+      "claseTrabajo": "reparto"
+    },
+    {
+      "id": "trabajo-reparto-09",
+      "titulo": "Cuadernos de la escuela",
+      "descripcion": "Cuadernos de la escuela",
+      "tipo": "trabajo físico",
+      "pago": 2425,
+      "objetivos": [
+        "Recoge la caja · cruce de las casas",
+        "Deja la caja · acera de El Cruce"
+      ],
+      "puestosTrabajo": [
+        4,
+        0
+      ],
+      "claseTrabajo": "reparto"
+    },
+    {
+      "id": "trabajo-reparto-10",
+      "titulo": "Rollo de la cartelería",
+      "descripcion": "Rollo de la cartelería",
+      "tipo": "trabajo físico",
+      "pago": 2550,
+      "objetivos": [
+        "Recoge la caja · acera de los almacenes",
+        "Deja la caja · barrio residencial"
+      ],
+      "puestosTrabajo": [
+        9,
+        1
+      ],
+      "claseTrabajo": "reparto"
+    },
+    {
+      "id": "trabajo-rescate-01",
+      "titulo": "Baliza perdida",
+      "descripcion": "Baliza perdida",
+      "tipo": "trabajo físico",
+      "pago": 2500,
+      "objetivos": [
+        "Recupera la pieza · avenida del este",
+        "Inspecciona la pieza · acceso del taller"
+      ],
+      "puestosTrabajo": [
+        2,
+        7
+      ],
+      "claseTrabajo": "rescate"
+    },
+    {
+      "id": "trabajo-rescate-02",
+      "titulo": "Batería del reloj",
+      "descripcion": "Batería del reloj",
+      "tipo": "trabajo físico",
+      "pago": 2625,
+      "objetivos": [
+        "Recupera la pieza · acceso del taller",
+        "Inspecciona la pieza · avenida del este"
+      ],
+      "puestosTrabajo": [
+        7,
+        2
+      ],
+      "claseTrabajo": "rescate"
+    },
+    {
+      "id": "trabajo-rescate-03",
+      "titulo": "Maletín del inspector",
+      "descripcion": "Maletín del inspector",
+      "tipo": "trabajo físico",
+      "pago": 2750,
+      "objetivos": [
+        "Recupera la pieza · acera de El Cruce",
+        "Inspecciona la pieza · acera de los almacenes"
+      ],
+      "puestosTrabajo": [
+        0,
+        9
+      ],
+      "claseTrabajo": "rescate"
+    },
+    {
+      "id": "trabajo-rescate-04",
+      "titulo": "Caja de timbres",
+      "descripcion": "Caja de timbres",
+      "tipo": "trabajo físico",
+      "pago": 2875,
+      "objetivos": [
+        "Recupera la pieza · avenida del oeste",
+        "Inspecciona la pieza · paseo de las ventanas"
+      ],
+      "puestosTrabajo": [
+        5,
+        10
+      ],
+      "claseTrabajo": "rescate"
+    },
+    {
+      "id": "trabajo-rescate-05",
+      "titulo": "Bobina de la fábrica",
+      "descripcion": "Bobina de la fábrica",
+      "tipo": "trabajo físico",
+      "pago": 3000,
+      "objetivos": [
+        "Recupera la pieza · paseo de las ventanas",
+        "Inspecciona la pieza · avenida del oeste"
+      ],
+      "puestosTrabajo": [
+        10,
+        5
+      ],
+      "claseTrabajo": "rescate"
+    },
+    {
+      "id": "trabajo-rescate-06",
+      "titulo": "Testigos del almacén",
+      "descripcion": "Testigos del almacén",
+      "tipo": "trabajo físico",
+      "pago": 2500,
+      "objetivos": [
+        "Recupera la pieza · paseo del norte",
+        "Inspecciona la pieza · acera de El Cruce"
+      ],
+      "puestosTrabajo": [
+        3,
+        0
+      ],
+      "claseTrabajo": "rescate"
+    },
+    {
+      "id": "trabajo-rescate-07",
+      "titulo": "Cámara del paseo",
+      "descripcion": "Cámara del paseo",
+      "tipo": "trabajo físico",
+      "pago": 2625,
+      "objetivos": [
+        "Recupera la pieza · parada de la fábrica",
+        "Inspecciona la pieza · barrio residencial"
+      ],
+      "puestosTrabajo": [
+        8,
+        1
+      ],
+      "claseTrabajo": "rescate"
+    },
+    {
+      "id": "trabajo-rescate-08",
+      "titulo": "Medidor de la avenida",
+      "descripcion": "Medidor de la avenida",
+      "tipo": "trabajo físico",
+      "pago": 2750,
+      "objetivos": [
+        "Recupera la pieza · barrio residencial",
+        "Inspecciona la pieza · parada de la fábrica"
+      ],
+      "puestosTrabajo": [
+        1,
+        8
+      ],
+      "claseTrabajo": "rescate"
+    },
+    {
+      "id": "trabajo-rescate-09",
+      "titulo": "Linterna de mantenimiento",
+      "descripcion": "Linterna de mantenimiento",
+      "tipo": "trabajo físico",
+      "pago": 2875,
+      "objetivos": [
+        "Recupera la pieza · paseo de la residencia",
+        "Inspecciona la pieza · paseo del norte"
+      ],
+      "puestosTrabajo": [
+        6,
+        3
+      ],
+      "claseTrabajo": "rescate"
+    },
+    {
+      "id": "trabajo-rescate-10",
+      "titulo": "Caja del jardinero",
+      "descripcion": "Caja del jardinero",
+      "tipo": "trabajo físico",
+      "pago": 3000,
+      "objetivos": [
+        "Recupera la pieza · avenida del sur",
+        "Inspecciona la pieza · cruce de las casas"
+      ],
+      "puestosTrabajo": [
+        11,
+        4
+      ],
+      "claseTrabajo": "rescate"
+    },
+    {
+      "id": "trabajo-reparacion-01",
+      "titulo": "Luz del paseo",
+      "descripcion": "Luz del paseo",
+      "tipo": "trabajo físico",
+      "pago": 3050,
+      "objetivos": [
+        "Recoge el repuesto · cruce de las casas",
+        "Comprueba la conexión · avenida del sur",
+        "Instala el repuesto · paseo de las ventanas"
+      ],
+      "puestosTrabajo": [
+        4,
+        11,
+        10
+      ],
+      "claseTrabajo": "reparacion"
+    },
+    {
+      "id": "trabajo-reparacion-02",
+      "titulo": "Panel de avisos",
+      "descripcion": "Panel de avisos",
+      "tipo": "trabajo físico",
+      "pago": 3175,
+      "objetivos": [
+        "Recoge el repuesto · acera de los almacenes",
+        "Comprueba la conexión · cruce de las casas",
+        "Instala el repuesto · avenida del oeste"
+      ],
+      "puestosTrabajo": [
+        9,
+        4,
+        5
+      ],
+      "claseTrabajo": "reparacion"
+    },
+    {
+      "id": "trabajo-reparacion-03",
+      "titulo": "Cuadro eléctrico",
+      "descripcion": "Cuadro eléctrico",
+      "tipo": "trabajo físico",
+      "pago": 3300,
+      "objetivos": [
+        "Recoge el repuesto · avenida del este",
+        "Comprueba la conexión · acera de los almacenes",
+        "Instala el repuesto · acera de El Cruce"
+      ],
+      "puestosTrabajo": [
+        2,
+        9,
+        0
+      ],
+      "claseTrabajo": "reparacion"
+    },
+    {
+      "id": "trabajo-reparacion-04",
+      "titulo": "Interfono del almacén",
+      "descripcion": "Interfono del almacén",
+      "tipo": "trabajo físico",
+      "pago": 3425,
+      "objetivos": [
+        "Recoge el repuesto · acceso del taller",
+        "Comprueba la conexión · avenida del este",
+        "Instala el repuesto · barrio residencial"
+      ],
+      "puestosTrabajo": [
+        7,
+        2,
+        1
+      ],
+      "claseTrabajo": "reparacion"
+    },
+    {
+      "id": "trabajo-reparacion-05",
+      "titulo": "Reloj de la parada",
+      "descripcion": "Reloj de la parada",
+      "tipo": "trabajo físico",
+      "pago": 3550,
+      "objetivos": [
+        "Recoge el repuesto · acera de El Cruce",
+        "Comprueba la conexión · acceso del taller",
+        "Instala el repuesto · parada de la fábrica"
+      ],
+      "puestosTrabajo": [
+        0,
+        7,
+        8
+      ],
+      "claseTrabajo": "reparacion"
+    },
+    {
+      "id": "trabajo-reparacion-06",
+      "titulo": "Protector de señal",
+      "descripcion": "Protector de señal",
+      "tipo": "trabajo físico",
+      "pago": 3050,
+      "objetivos": [
+        "Recoge el repuesto · avenida del oeste",
+        "Comprueba la conexión · acera de El Cruce",
+        "Instala el repuesto · paseo del norte"
+      ],
+      "puestosTrabajo": [
+        5,
+        0,
+        3
+      ],
+      "claseTrabajo": "reparacion"
+    },
+    {
+      "id": "trabajo-reparacion-07",
+      "titulo": "Indicador de la fábrica",
+      "descripcion": "Indicador de la fábrica",
+      "tipo": "trabajo físico",
+      "pago": 3175,
+      "objetivos": [
+        "Recoge el repuesto · paseo de las ventanas",
+        "Comprueba la conexión · avenida del oeste",
+        "Instala el repuesto · cruce de las casas"
+      ],
+      "puestosTrabajo": [
+        10,
+        5,
+        4
+      ],
+      "claseTrabajo": "reparacion"
+    },
+    {
+      "id": "trabajo-reparacion-08",
+      "titulo": "Caja de conexiones",
+      "descripcion": "Caja de conexiones",
+      "tipo": "trabajo físico",
+      "pago": 3300,
+      "objetivos": [
+        "Recoge el repuesto · paseo del norte",
+        "Comprueba la conexión · paseo de las ventanas",
+        "Instala el repuesto · avenida del sur"
+      ],
+      "puestosTrabajo": [
+        3,
+        10,
+        11
+      ],
+      "claseTrabajo": "reparacion"
+    },
+    {
+      "id": "trabajo-reparacion-09",
+      "titulo": "Baliza de la avenida",
+      "descripcion": "Baliza de la avenida",
+      "tipo": "trabajo físico",
+      "pago": 3425,
+      "objetivos": [
+        "Recoge el repuesto · parada de la fábrica",
+        "Comprueba la conexión · paseo del norte",
+        "Instala el repuesto · paseo de la residencia"
+      ],
+      "puestosTrabajo": [
+        8,
+        3,
+        6
+      ],
+      "claseTrabajo": "reparacion"
+    },
+    {
+      "id": "trabajo-reparacion-10",
+      "titulo": "Ventilación del taller",
+      "descripcion": "Ventilación del taller",
+      "tipo": "trabajo físico",
+      "pago": 3550,
+      "objetivos": [
+        "Recoge el repuesto · barrio residencial",
+        "Comprueba la conexión · parada de la fábrica",
+        "Instala el repuesto · acceso del taller"
+      ],
+      "puestosTrabajo": [
+        1,
+        8,
+        7
+      ],
+      "claseTrabajo": "reparacion"
+    },
+    {
+      "id": "trabajo-montaje-01",
+      "titulo": "Banco del paseo",
+      "descripcion": "Banco del paseo",
+      "tipo": "trabajo físico",
+      "pago": 3650,
+      "objetivos": [
+        "Recoge los materiales · paseo de la residencia",
+        "Prepara las piezas · paseo del norte",
+        "Monta la estructura · barrio residencial"
+      ],
+      "puestosTrabajo": [
+        6,
+        3,
+        1
+      ],
+      "claseTrabajo": "montaje"
+    },
+    {
+      "id": "trabajo-montaje-02",
+      "titulo": "Panel del barrio",
+      "descripcion": "Panel del barrio",
+      "tipo": "trabajo físico",
+      "pago": 3775,
+      "objetivos": [
+        "Recoge los materiales · avenida del sur",
+        "Prepara las piezas · paseo de la residencia",
+        "Monta la estructura · parada de la fábrica"
+      ],
+      "puestosTrabajo": [
+        11,
+        6,
+        8
+      ],
+      "claseTrabajo": "montaje"
+    },
+    {
+      "id": "trabajo-montaje-03",
+      "titulo": "Valla del acceso",
+      "descripcion": "Valla del acceso",
+      "tipo": "trabajo físico",
+      "pago": 3900,
+      "objetivos": [
+        "Recoge los materiales · cruce de las casas",
+        "Prepara las piezas · avenida del sur",
+        "Monta la estructura · paseo del norte"
+      ],
+      "puestosTrabajo": [
+        4,
+        11,
+        3
+      ],
+      "claseTrabajo": "montaje"
+    },
+    {
+      "id": "trabajo-montaje-04",
+      "titulo": "Banco bajo las ventanas",
+      "descripcion": "Banco bajo las ventanas",
+      "tipo": "trabajo físico",
+      "pago": 4025,
+      "objetivos": [
+        "Recoge los materiales · acera de los almacenes",
+        "Prepara las piezas · paseo de la residencia",
+        "Monta la estructura · cruce de las casas"
+      ],
+      "puestosTrabajo": [
+        9,
+        6,
+        4
+      ],
+      "claseTrabajo": "montaje"
+    },
+    {
+      "id": "trabajo-montaje-05",
+      "titulo": "Baliza del almacén",
+      "descripcion": "Baliza del almacén",
+      "tipo": "trabajo físico",
+      "pago": 4150,
+      "objetivos": [
+        "Recoge los materiales · avenida del este",
+        "Prepara las piezas · acera de los almacenes",
+        "Monta la estructura · avenida del sur"
+      ],
+      "puestosTrabajo": [
+        2,
+        9,
+        11
+      ],
+      "claseTrabajo": "montaje"
+    },
+    {
+      "id": "trabajo-montaje-06",
+      "titulo": "Valla del taller",
+      "descripcion": "Valla del taller",
+      "tipo": "trabajo físico",
+      "pago": 3650,
+      "objetivos": [
+        "Recoge los materiales · acceso del taller",
+        "Prepara las piezas · avenida del este",
+        "Monta la estructura · paseo de la residencia"
+      ],
+      "puestosTrabajo": [
+        7,
+        2,
+        6
+      ],
+      "claseTrabajo": "montaje"
+    },
+    {
+      "id": "trabajo-montaje-07",
+      "titulo": "Estante de reparto",
+      "descripcion": "Estante de reparto",
+      "tipo": "trabajo físico",
+      "pago": 3775,
+      "objetivos": [
+        "Recoge los materiales · acera de El Cruce",
+        "Prepara las piezas · acera de los almacenes",
+        "Monta la estructura · acceso del taller"
+      ],
+      "puestosTrabajo": [
+        0,
+        9,
+        7
+      ],
+      "claseTrabajo": "montaje"
+    },
+    {
+      "id": "trabajo-montaje-08",
+      "titulo": "Panel de la parada",
+      "descripcion": "Panel de la parada",
+      "tipo": "trabajo físico",
+      "pago": 3900,
+      "objetivos": [
+        "Recoge los materiales · avenida del oeste",
+        "Prepara las piezas · acera de El Cruce",
+        "Monta la estructura · avenida del este"
+      ],
+      "puestosTrabajo": [
+        5,
+        0,
+        2
+      ],
+      "claseTrabajo": "montaje"
+    },
+    {
+      "id": "trabajo-montaje-09",
+      "titulo": "Banco de la residencia",
+      "descripcion": "Banco de la residencia",
+      "tipo": "trabajo físico",
+      "pago": 4025,
+      "objetivos": [
+        "Recoge los materiales · paseo de las ventanas",
+        "Prepara las piezas · avenida del oeste",
+        "Monta la estructura · acera de los almacenes"
+      ],
+      "puestosTrabajo": [
+        10,
+        5,
+        9
+      ],
+      "claseTrabajo": "montaje"
+    },
+    {
+      "id": "trabajo-montaje-10",
+      "titulo": "Estante de la fábrica",
+      "descripcion": "Estante de la fábrica",
+      "tipo": "trabajo físico",
+      "pago": 4150,
+      "objetivos": [
+        "Recoge los materiales · paseo del norte",
+        "Prepara las piezas · acera de El Cruce",
+        "Monta la estructura · paseo de las ventanas"
+      ],
+      "puestosTrabajo": [
+        3,
+        0,
+        10
+      ],
+      "claseTrabajo": "montaje"
+    },
+    {
+      "id": "operacion-registro-1",
+      "titulo": "Turno de sombras",
+      "descripcion": "Aitana te confía una operación en la zona industrial. Entra al patio, recupera la carga y sal de la persecución. El registro indica que el relevo del banco va de 21:00 a 22:00.",
+      "tipo": "operación industrial",
+      "pago": 2000,
+      "objetivos": [
+        "Entra por el acceso de la fábrica",
+        "Revisa la estación de inventario",
+        "Resuelve el panel ficticio del relevo",
+        "Recoge el registro de turnos",
+        "Sal de la fábrica y pierde a la patrulla",
+        "Entrega lo recuperado en El Cruce"
+      ],
+      "tipoOperacion": "fabrica",
+      "confianzaOperacion": "barrio-20-3",
+      "anterior": ""
+    },
+    {
+      "id": "operacion-registro-2",
+      "titulo": "Relojes cruzados",
+      "descripcion": "Aitana te confía una operación en la zona industrial. Entra al patio, recupera la carga y sal de la persecución.",
+      "tipo": "operación industrial",
+      "pago": 2400,
+      "objetivos": [
+        "Regresa al patio de la fábrica",
+        "Reúne las fichas del turno",
+        "Ordena los símbolos del reloj",
+        "Recoge el cuadrante alterado",
+        "Sal de la fábrica y pierde a la patrulla",
+        "Entrega lo recuperado en El Cruce"
+      ],
+      "tipoOperacion": "fabrica",
+      "confianzaOperacion": "barrio-20-3",
+      "anterior": "operacion-registro-1"
+    },
+    {
+      "id": "operacion-registro-3",
+      "titulo": "Inventario fantasma",
+      "descripcion": "Aitana te confía una operación en la zona industrial. Entra al patio, recupera la carga y sal de la persecución.",
+      "tipo": "operación industrial",
+      "pago": 2800,
+      "objetivos": [
+        "Entra en el patio del almacén",
+        "Inspecciona las marcas de los cajones",
+        "Completa la secuencia de colores",
+        "Recoge el inventario sellado",
+        "Sal de la fábrica y pierde a la patrulla",
+        "Entrega lo recuperado en El Cruce"
+      ],
+      "tipoOperacion": "fabrica",
+      "confianzaOperacion": "barrio-20-3",
+      "anterior": "operacion-registro-2"
+    },
+    {
+      "id": "operacion-registro-4",
+      "titulo": "La carpeta roja",
+      "descripcion": "Aitana te confía una operación en la zona industrial. Entra al patio, recupera la carga y sal de la persecución. La carpeta roja habilita el control de cámaras del banco.",
+      "tipo": "operación industrial",
+      "pago": 3200,
+      "objetivos": [
+        "Entra en la fábrica para la última revisión",
+        "Coteja las fichas del archivo",
+        "Reconstruye la clave de figuras",
+        "Recoge la carpeta para el plan del banco",
+        "Sal de la fábrica y pierde a la patrulla",
+        "Entrega lo recuperado en El Cruce"
+      ],
+      "tipoOperacion": "fabrica",
+      "confianzaOperacion": "barrio-20-3",
+      "anterior": "operacion-registro-3"
+    },
+    {
+      "id": "operacion-simulacion-1",
+      "titulo": "Repuestos sin nombre",
+      "descripcion": "Ciro te confía una operación en la zona industrial. Entra al patio, recupera la carga y sal de la persecución.",
+      "tipo": "operación industrial",
+      "pago": 2000,
+      "objetivos": [
+        "Entra al patio de la fábrica",
+        "Inspecciona la mesa del taller",
+        "Conecta las figuras del simulador",
+        "Recoge la caja de repuestos",
+        "Sal de la fábrica y pierde a la patrulla",
+        "Entrega lo recuperado en El Cruce"
+      ],
+      "tipoOperacion": "fabrica",
+      "confianzaOperacion": "barrio-22-3",
+      "anterior": ""
+    },
+    {
+      "id": "operacion-simulacion-2",
+      "titulo": "Frecuencia muda",
+      "descripcion": "Ciro te confía una operación en la zona industrial. Entra al patio, recupera la carga y sal de la persecución.",
+      "tipo": "operación industrial",
+      "pago": 2400,
+      "objetivos": [
+        "Vuelve al patio para recuperar la radio",
+        "Prueba el banco de trabajo",
+        "Repite la señal de símbolos",
+        "Recoge la radio sellada",
+        "Sal de la fábrica y pierde a la patrulla",
+        "Entrega lo recuperado en El Cruce"
+      ],
+      "tipoOperacion": "fabrica",
+      "confianzaOperacion": "barrio-22-3",
+      "anterior": "operacion-simulacion-1"
+    },
+    {
+      "id": "operacion-simulacion-3",
+      "titulo": "La cámara de cartón",
+      "descripcion": "Ciro te confía una operación en la zona industrial. Entra al patio, recupera la carga y sal de la persecución.",
+      "tipo": "operación industrial",
+      "pago": 2800,
+      "objetivos": [
+        "Entra al hangar de pruebas",
+        "Revisa la maqueta de la cámara",
+        "Ensaya la apertura del panel ficticio",
+        "Recoge el plano de la maqueta",
+        "Sal de la fábrica y pierde a la patrulla",
+        "Entrega lo recuperado en El Cruce"
+      ],
+      "tipoOperacion": "fabrica",
+      "confianzaOperacion": "barrio-22-3",
+      "anterior": "operacion-simulacion-2"
+    },
+    {
+      "id": "operacion-simulacion-4",
+      "titulo": "Ensayo a oscuras",
+      "descripcion": "Ciro te confía una operación en la zona industrial. Entra al patio, recupera la carga y sal de la persecución. La clave del simulador habilita el control de láseres.",
+      "tipo": "operación industrial",
+      "pago": 3200,
+      "objetivos": [
+        "Entra a la fábrica al ensayo final",
+        "Comprueba las marcas del montaje",
+        "Resuelve el simulador de la cámara",
+        "Recoge la clave ficticia del banco",
+        "Sal de la fábrica y pierde a la patrulla",
+        "Entrega lo recuperado en El Cruce"
+      ],
+      "tipoOperacion": "fabrica",
+      "confianzaOperacion": "barrio-22-3",
+      "anterior": "operacion-simulacion-3"
+    },
+    {
+      "id": "operacion-logistica-1",
+      "titulo": "La caja sin dueño",
+      "descripcion": "Mara te confía una operación en la zona industrial. Entra al patio, recupera la carga y sal de la persecución.",
+      "tipo": "operación industrial",
+      "pago": 2000,
+      "objetivos": [
+        "Entra por el acceso industrial",
+        "Revisa el punto de embalaje",
+        "Empareja los símbolos del envío",
+        "Recoge la caja pendiente",
+        "Sal de la fábrica y pierde a la patrulla",
+        "Entrega lo recuperado en El Cruce"
+      ],
+      "tipoOperacion": "fabrica",
+      "confianzaOperacion": "barrio-10-3",
+      "anterior": ""
+    },
+    {
+      "id": "operacion-logistica-2",
+      "titulo": "Vales de madrugada",
+      "descripcion": "Mara te confía una operación en la zona industrial. Entra al patio, recupera la carga y sal de la persecución.",
+      "tipo": "operación industrial",
+      "pago": 2400,
+      "objetivos": [
+        "Entra de nuevo en el patio",
+        "Contrasta las etiquetas",
+        "Repite la clave de figuras del envío",
+        "Recoge el sobre de vales",
+        "Sal de la fábrica y pierde a la patrulla",
+        "Entrega lo recuperado en El Cruce"
+      ],
+      "tipoOperacion": "fabrica",
+      "confianzaOperacion": "barrio-10-3",
+      "anterior": "operacion-logistica-1"
+    },
+    {
+      "id": "operacion-logistica-3",
+      "titulo": "Salida en falso",
+      "descripcion": "Mara te confía una operación en la zona industrial. Entra al patio, recupera la carga y sal de la persecución.",
+      "tipo": "operación industrial",
+      "pago": 2800,
+      "objetivos": [
+        "Entra al depósito del patio",
+        "Comprueba los paquetes preparados",
+        "Prueba la secuencia del control ficticio",
+        "Recoge el equipo de salida",
+        "Sal de la fábrica y pierde a la patrulla",
+        "Entrega lo recuperado en El Cruce"
+      ],
+      "tipoOperacion": "fabrica",
+      "confianzaOperacion": "barrio-10-3",
+      "anterior": "operacion-logistica-2"
+    },
+    {
+      "id": "operacion-logistica-4",
+      "titulo": "Última carga",
+      "descripcion": "Mara te confía una operación en la zona industrial. Entra al patio, recupera la carga y sal de la persecución. El equipo recuperado habilita el control de sensores.",
+      "tipo": "operación industrial",
+      "pago": 3200,
+      "objetivos": [
+        "Entra en la fábrica por última vez",
+        "Prepara el equipaje de la operación",
+        "Valida los símbolos del envío final",
+        "Recoge la bolsa y el material del golpe",
+        "Sal de la fábrica y pierde a la patrulla",
+        "Entrega lo recuperado en El Cruce"
+      ],
+      "tipoOperacion": "fabrica",
+      "confianzaOperacion": "barrio-10-3",
+      "anterior": "operacion-logistica-3"
+    },
+    {
+      "id": "gran-golpe-banco",
+      "titulo": "El gran golpe",
+      "descripcion": "Tras completar las doce operaciones, entra con el equipo al Banco Central, abre la cámara del juego, recoge la bolsa y escapa.",
+      "tipo": "operación principal",
+      "pago": 30000,
+      "objetivos": [
+        "Entra en el Banco Central con el equipo",
+        "Desactiva cámaras, sensores y láseres; recoge la ficha del archivo",
+        "Resuelve el panel ficticio de la galería",
+        "Entra en la cámara y recoge la bolsa",
+        "Sal del banco y pierde a la patrulla",
+        "Entrega la bolsa en El Cruce"
+      ],
+      "tipoOperacion": "banco"
+    }
+  ]
+}

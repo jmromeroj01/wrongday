@@ -1,0 +1,1566 @@
+{
+  "vecinos": [
+    {
+      "nombre": "Inés",
+      "dialogo": {
+        "id": "ciudad-0",
+        "entradas": [
+          {
+            "nodo": "retorno",
+            "condiciones": [
+              "mision:nota-vecinal:activa",
+              "flag:ciudad-entregado-nota-vecinal"
+            ]
+          },
+          {
+            "nodo": "espera",
+            "condiciones": [
+              "mision:nota-vecinal:activa"
+            ]
+          },
+          {
+            "nodo": "encargo",
+            "condiciones": [
+              "flag:ciudad-oferta-nota-vecinal",
+              "mision:nota-vecinal:nunca"
+            ]
+          },
+          {
+            "condiciones": [
+              "flag:ciudad-conocio-0"
+            ],
+            "azar": [
+              "saludo",
+              "otro"
+            ]
+          },
+          {
+            "nodo": "saludo",
+            "condiciones": []
+          }
+        ],
+        "nodos": [
+          {
+            "id": "saludo",
+            "texto": "¿Qué tal? A esta hora se agradece que haya un poco de sombra.",
+            "efectos": [
+              "flag:ciudad-conocio-0"
+            ],
+            "opciones": [
+              {
+                "texto": "¿Sueles pasear por aquí?",
+                "ir": "pregunta"
+              },
+              {
+                "texto": "Hasta luego.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "otro",
+            "texto": "Vengo de dar una vuelta. Hoy se está a gusto por aquí.",
+            "opciones": [
+              {
+                "texto": "¿Sueles pasear por aquí?",
+                "ir": "pregunta"
+              },
+              {
+                "texto": "Hasta luego.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "pregunta",
+            "texto": "Sí. Si tengo un rato libre, doy la vuelta a la manzana.",
+            "opciones": [
+              {
+                "texto": "Nos vemos.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "encargo",
+            "texto": "¿Puedes darle esta nota a Mateo y decirme cuando la tenga?",
+            "opciones": [
+              {
+                "texto": "Sí, me encargo.",
+                "ir": "aceptado",
+                "efectos": [
+                  "mision:nota-vecinal:activar",
+                  "guardar"
+                ]
+              },
+              {
+                "texto": "Quizá luego.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "aceptado",
+            "texto": "Gracias. Lo encontrarás dando una vuelta por el barrio.",
+            "opciones": [
+              {
+                "texto": "Voy a buscarlo.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "espera",
+            "texto": "Cuando lo encuentres, vuelve y me cuentas.",
+            "opciones": [
+              {
+                "texto": "De acuerdo.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "retorno",
+            "texto": "¿Pudiste hablar con Mateo?",
+            "opciones": [
+              {
+                "texto": "Sí. Ya está hecho.",
+                "ir": "cobrado",
+                "efectos": [
+                  "objetivo:nota-vecinal:1",
+                  "mision:nota-vecinal:completar",
+                  "guardar"
+                ]
+              },
+              {
+                "texto": "Hablamos luego.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "cobrado",
+            "texto": "Perfecto. Gracias por llevarla.",
+            "opciones": [
+              {
+                "texto": "Hasta luego.",
+                "ir": ""
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "Mateo",
+      "dialogo": {
+        "id": "ciudad-1",
+        "entradas": [
+          {
+            "nodo": "entrega",
+            "condiciones": [
+              "mision:nota-vecinal:activa",
+              "!flag:ciudad-entregado-nota-vecinal"
+            ]
+          },
+          {
+            "condiciones": [
+              "flag:ciudad-conocio-1"
+            ],
+            "azar": [
+              "saludo",
+              "otro"
+            ]
+          },
+          {
+            "nodo": "saludo",
+            "condiciones": []
+          }
+        ],
+        "nodos": [
+          {
+            "id": "saludo",
+            "texto": "Buenas. ¿También te orientas por las esquinas cuando vas a un sitio nuevo?",
+            "efectos": [
+              "flag:ciudad-conocio-1"
+            ],
+            "opciones": [
+              {
+                "texto": "¿Tienes algún consejo?",
+                "ir": "pregunta"
+              },
+              {
+                "texto": "Hasta luego.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "otro",
+            "texto": "Me gusta caminar sin mirar el móvil. Así me aprendo las calles.",
+            "opciones": [
+              {
+                "texto": "¿Tienes algún consejo?",
+                "ir": "pregunta"
+              },
+              {
+                "texto": "Hasta luego.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "pregunta",
+            "texto": "Fíjate en los cruces. Las manzanas se parecen más de lo que parece.",
+            "opciones": [
+              {
+                "texto": "Nos vemos.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "entrega",
+            "texto": "Buenas. ¿Me buscabas?",
+            "opciones": [
+              {
+                "texto": "Vengo de parte de Inés.",
+                "ir": "entregado",
+                "efectos": [
+                  "flag:ciudad-entregado-nota-vecinal",
+                  "objetivo:nota-vecinal:0",
+                  "guardar"
+                ]
+              },
+              {
+                "texto": "Solo saludaba.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "entregado",
+            "texto": "Gracias. Era justo la nota que esperaba.",
+            "opciones": [
+              {
+                "texto": "Se lo diré.",
+                "ir": ""
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "Vera",
+      "dialogo": {
+        "id": "ciudad-2",
+        "entradas": [
+          {
+            "nodo": "retorno",
+            "condiciones": [
+              "mision:llaves-bruno:activa",
+              "flag:ciudad-entregado-llaves-bruno"
+            ]
+          },
+          {
+            "nodo": "espera",
+            "condiciones": [
+              "mision:llaves-bruno:activa"
+            ]
+          },
+          {
+            "nodo": "encargo",
+            "condiciones": [
+              "flag:ciudad-oferta-llaves-bruno",
+              "mision:llaves-bruno:nunca"
+            ]
+          },
+          {
+            "condiciones": [
+              "flag:ciudad-conocio-2"
+            ],
+            "azar": [
+              "saludo",
+              "otro"
+            ]
+          },
+          {
+            "nodo": "saludo",
+            "condiciones": []
+          }
+        ],
+        "nodos": [
+          {
+            "id": "saludo",
+            "texto": "Hola. Estaba intentando acordarme de dónde vi un escaparate azul.",
+            "efectos": [
+              "flag:ciudad-conocio-2"
+            ],
+            "opciones": [
+              {
+                "texto": "¿Estás buscando algo?",
+                "ir": "pregunta"
+              },
+              {
+                "texto": "Hasta luego.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "otro",
+            "texto": "Otra vez me he pasado de calle. Por lo menos me ha dado el aire.",
+            "opciones": [
+              {
+                "texto": "¿Estás buscando algo?",
+                "ir": "pregunta"
+              },
+              {
+                "texto": "Hasta luego.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "pregunta",
+            "texto": "Nada importante. A veces salgo a caminar solo por mirar escaparates.",
+            "opciones": [
+              {
+                "texto": "Nos vemos.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "encargo",
+            "texto": "Encontré las llaves de Bruno. ¿Se las devuelves y luego me avisas?",
+            "opciones": [
+              {
+                "texto": "Sí, me encargo.",
+                "ir": "aceptado",
+                "efectos": [
+                  "mision:llaves-bruno:activar",
+                  "guardar"
+                ]
+              },
+              {
+                "texto": "Quizá luego.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "aceptado",
+            "texto": "Gracias. Lo encontrarás dando una vuelta por el barrio.",
+            "opciones": [
+              {
+                "texto": "Voy a buscarlo.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "espera",
+            "texto": "Cuando lo encuentres, vuelve y me cuentas.",
+            "opciones": [
+              {
+                "texto": "De acuerdo.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "retorno",
+            "texto": "¿Pudiste hablar con Bruno?",
+            "opciones": [
+              {
+                "texto": "Sí. Ya está hecho.",
+                "ir": "cobrado",
+                "efectos": [
+                  "objetivo:llaves-bruno:1",
+                  "mision:llaves-bruno:completar",
+                  "guardar"
+                ]
+              },
+              {
+                "texto": "Hablamos luego.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "cobrado",
+            "texto": "Me alegra que hayan vuelto a su dueño. Gracias.",
+            "opciones": [
+              {
+                "texto": "Hasta luego.",
+                "ir": ""
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "Bruno",
+      "dialogo": {
+        "id": "ciudad-3",
+        "entradas": [
+          {
+            "nodo": "entrega",
+            "condiciones": [
+              "mision:llaves-bruno:activa",
+              "!flag:ciudad-entregado-llaves-bruno"
+            ]
+          },
+          {
+            "condiciones": [
+              "flag:ciudad-conocio-3"
+            ],
+            "azar": [
+              "saludo",
+              "otro"
+            ]
+          },
+          {
+            "nodo": "saludo",
+            "condiciones": []
+          }
+        ],
+        "nodos": [
+          {
+            "id": "saludo",
+            "texto": "Buenas. Si te quedas un minuto quieto, parece que el barrio va a otro ritmo.",
+            "efectos": [
+              "flag:ciudad-conocio-3"
+            ],
+            "opciones": [
+              {
+                "texto": "¿Qué haces por aquí?",
+                "ir": "pregunta"
+              },
+              {
+                "texto": "Hasta luego.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "otro",
+            "texto": "Acabo de acabar un recado. Ahora sí que puedo ir despacio.",
+            "opciones": [
+              {
+                "texto": "¿Qué haces por aquí?",
+                "ir": "pregunta"
+              },
+              {
+                "texto": "Hasta luego.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "pregunta",
+            "texto": "Doy una vuelta antes de volver a casa.",
+            "opciones": [
+              {
+                "texto": "Nos vemos.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "entrega",
+            "texto": "Buenas. ¿Me buscabas?",
+            "opciones": [
+              {
+                "texto": "Vengo de parte de Vera.",
+                "ir": "entregado",
+                "efectos": [
+                  "flag:ciudad-entregado-llaves-bruno",
+                  "objetivo:llaves-bruno:0",
+                  "guardar"
+                ]
+              },
+              {
+                "texto": "Solo saludaba.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "entregado",
+            "texto": "¡Son las mías! Dile a Vera que me ha salvado el día.",
+            "opciones": [
+              {
+                "texto": "Se lo diré.",
+                "ir": ""
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "Nora",
+      "dialogo": {
+        "id": "ciudad-4",
+        "entradas": [
+          {
+            "nodo": "retorno",
+            "condiciones": [
+              "mision:aviso-hugo:activa",
+              "flag:ciudad-entregado-aviso-hugo"
+            ]
+          },
+          {
+            "nodo": "espera",
+            "condiciones": [
+              "mision:aviso-hugo:activa"
+            ]
+          },
+          {
+            "nodo": "encargo",
+            "condiciones": [
+              "flag:ciudad-oferta-aviso-hugo",
+              "mision:aviso-hugo:nunca"
+            ]
+          },
+          {
+            "condiciones": [
+              "flag:ciudad-conocio-4"
+            ],
+            "azar": [
+              "saludo",
+              "otro"
+            ]
+          },
+          {
+            "nodo": "saludo",
+            "condiciones": []
+          }
+        ],
+        "nodos": [
+          {
+            "id": "saludo",
+            "texto": "¿Acabas de llegar? Yo me pasé la primera semana perdiéndome.",
+            "efectos": [
+              "flag:ciudad-conocio-4"
+            ],
+            "opciones": [
+              {
+                "texto": "¿Te gusta esta zona?",
+                "ir": "pregunta"
+              },
+              {
+                "texto": "Hasta luego.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "otro",
+            "texto": "Empiezo a reconocer caras, aunque aún me lío con algunas esquinas.",
+            "opciones": [
+              {
+                "texto": "¿Te gusta esta zona?",
+                "ir": "pregunta"
+              },
+              {
+                "texto": "Hasta luego.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "pregunta",
+            "texto": "Cuando baja un poco el ruido, sí.",
+            "opciones": [
+              {
+                "texto": "Nos vemos.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "encargo",
+            "texto": "Si ves a Hugo, dile que ya puede pasar a recoger su encargo. ¿Luego me confirmas que lo sabe?",
+            "opciones": [
+              {
+                "texto": "Sí, me encargo.",
+                "ir": "aceptado",
+                "efectos": [
+                  "mision:aviso-hugo:activar",
+                  "guardar"
+                ]
+              },
+              {
+                "texto": "Quizá luego.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "aceptado",
+            "texto": "Gracias. Lo encontrarás dando una vuelta por el barrio.",
+            "opciones": [
+              {
+                "texto": "Voy a buscarlo.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "espera",
+            "texto": "Cuando lo encuentres, vuelve y me cuentas.",
+            "opciones": [
+              {
+                "texto": "De acuerdo.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "retorno",
+            "texto": "¿Pudiste hablar con Hugo?",
+            "opciones": [
+              {
+                "texto": "Sí. Ya está hecho.",
+                "ir": "cobrado",
+                "efectos": [
+                  "objetivo:aviso-hugo:1",
+                  "mision:aviso-hugo:completar",
+                  "guardar"
+                ]
+              },
+              {
+                "texto": "Hablamos luego.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "cobrado",
+            "texto": "Genial, así no tiene que dar otra vuelta en balde.",
+            "opciones": [
+              {
+                "texto": "Hasta luego.",
+                "ir": ""
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "Hugo",
+      "dialogo": {
+        "id": "ciudad-5",
+        "entradas": [
+          {
+            "nodo": "entrega",
+            "condiciones": [
+              "mision:aviso-hugo:activa",
+              "!flag:ciudad-entregado-aviso-hugo"
+            ]
+          },
+          {
+            "condiciones": [
+              "flag:ciudad-conocio-5"
+            ],
+            "azar": [
+              "saludo",
+              "otro"
+            ]
+          },
+          {
+            "nodo": "saludo",
+            "condiciones": []
+          }
+        ],
+        "nodos": [
+          {
+            "id": "saludo",
+            "texto": "¡Buenas! Hoy he decidido hacer todos los recados a pie.",
+            "efectos": [
+              "flag:ciudad-conocio-5"
+            ],
+            "opciones": [
+              {
+                "texto": "¿Te queda mucho camino?",
+                "ir": "pregunta"
+              },
+              {
+                "texto": "Hasta luego.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "otro",
+            "texto": "Iba con prisa y al final no hacía ninguna falta.",
+            "opciones": [
+              {
+                "texto": "¿Te queda mucho camino?",
+                "ir": "pregunta"
+              },
+              {
+                "texto": "Hasta luego.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "pregunta",
+            "texto": "Un par de calles. Luego me tomo un descanso.",
+            "opciones": [
+              {
+                "texto": "Nos vemos.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "entrega",
+            "texto": "Buenas. ¿Me buscabas?",
+            "opciones": [
+              {
+                "texto": "Vengo de parte de Nora.",
+                "ir": "entregado",
+                "efectos": [
+                  "flag:ciudad-entregado-aviso-hugo",
+                  "objetivo:aviso-hugo:0",
+                  "guardar"
+                ]
+              },
+              {
+                "texto": "Solo saludaba.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "entregado",
+            "texto": "Entendido. Pasaré a recogerlo cuando termine mi vuelta.",
+            "opciones": [
+              {
+                "texto": "Se lo diré.",
+                "ir": ""
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "Lina",
+      "dialogo": {
+        "id": "ciudad-6",
+        "entradas": [
+          {
+            "condiciones": [
+              "flag:ciudad-conocio-6"
+            ],
+            "azar": [
+              "saludo",
+              "otro"
+            ]
+          },
+          {
+            "nodo": "saludo",
+            "condiciones": []
+          }
+        ],
+        "nodos": [
+          {
+            "id": "saludo",
+            "texto": "Perdona si me quedo mirando. Estaba contando cuántas fachadas verdes hay.",
+            "efectos": [
+              "flag:ciudad-conocio-6"
+            ],
+            "opciones": [
+              {
+                "texto": "¿Has encontrado alguno curioso?",
+                "ir": "pregunta"
+              },
+              {
+                "texto": "Hasta luego.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "otro",
+            "texto": "Me entretengo buscando detalles en los edificios.",
+            "opciones": [
+              {
+                "texto": "¿Has encontrado alguno curioso?",
+                "ir": "pregunta"
+              },
+              {
+                "texto": "Hasta luego.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "pregunta",
+            "texto": "En esta zona, los remates de los tejados son todos distintos.",
+            "opciones": [
+              {
+                "texto": "Nos vemos.",
+                "ir": ""
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "Darío",
+      "dialogo": {
+        "id": "ciudad-7",
+        "entradas": [
+          {
+            "condiciones": [
+              "flag:ciudad-conocio-7"
+            ],
+            "azar": [
+              "saludo",
+              "otro"
+            ]
+          },
+          {
+            "nodo": "saludo",
+            "condiciones": []
+          }
+        ],
+        "nodos": [
+          {
+            "id": "saludo",
+            "texto": "Qué tal. Salí pronto para evitar las prisas.",
+            "efectos": [
+              "flag:ciudad-conocio-7"
+            ],
+            "opciones": [
+              {
+                "texto": "¿Vas a algún sitio?",
+                "ir": "pregunta"
+              },
+              {
+                "texto": "Hasta luego.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "otro",
+            "texto": "Me ha venido bien estirar las piernas.",
+            "opciones": [
+              {
+                "texto": "¿Vas a algún sitio?",
+                "ir": "pregunta"
+              },
+              {
+                "texto": "Hasta luego.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "pregunta",
+            "texto": "En un rato vuelvo. De momento sigo por el barrio.",
+            "opciones": [
+              {
+                "texto": "Nos vemos.",
+                "ir": ""
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "Alba",
+      "dialogo": {
+        "id": "ciudad-8",
+        "entradas": [
+          {
+            "condiciones": [
+              "flag:ciudad-conocio-8"
+            ],
+            "azar": [
+              "saludo",
+              "otro"
+            ]
+          },
+          {
+            "nodo": "saludo",
+            "condiciones": []
+          }
+        ],
+        "nodos": [
+          {
+            "id": "saludo",
+            "texto": "Hola. Hoy todo el mundo parece ir con un destino distinto.",
+            "efectos": [
+              "flag:ciudad-conocio-8"
+            ],
+            "opciones": [
+              {
+                "texto": "¿Puedo acompañarte?",
+                "ir": "pregunta"
+              },
+              {
+                "texto": "Hasta luego.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "otro",
+            "texto": "No tenía grandes planes. Solo necesitaba salir un rato.",
+            "opciones": [
+              {
+                "texto": "¿Puedo acompañarte?",
+                "ir": "pregunta"
+              },
+              {
+                "texto": "Hasta luego.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "pregunta",
+            "texto": "Gracias. Prefiero pasear a mi ritmo, pero nos vemos por aquí.",
+            "opciones": [
+              {
+                "texto": "Nos vemos.",
+                "ir": ""
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "Simón",
+      "dialogo": {
+        "id": "ciudad-9",
+        "entradas": [
+          {
+            "condiciones": [
+              "flag:ciudad-conocio-9"
+            ],
+            "azar": [
+              "saludo",
+              "otro"
+            ]
+          },
+          {
+            "nodo": "saludo",
+            "condiciones": []
+          }
+        ],
+        "nodos": [
+          {
+            "id": "saludo",
+            "texto": "Buenas. Siempre me detengo un momento antes de decidir qué calle tomar.",
+            "efectos": [
+              "flag:ciudad-conocio-9"
+            ],
+            "opciones": [
+              {
+                "texto": "¿Te has perdido?",
+                "ir": "pregunta"
+              },
+              {
+                "texto": "Hasta luego.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "otro",
+            "texto": "Doy tantas vueltas que cada vez conozco mejor la zona.",
+            "opciones": [
+              {
+                "texto": "¿Te has perdido?",
+                "ir": "pregunta"
+              },
+              {
+                "texto": "Hasta luego.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "pregunta",
+            "texto": "Esta vez no. Solo estoy eligiendo por dónde volver.",
+            "opciones": [
+              {
+                "texto": "Nos vemos.",
+                "ir": ""
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "Mara",
+      "dialogo": {
+        "id": "ciudad-10",
+        "nodos": [
+          {
+            "id": "saludo",
+            "texto": "Siempre salgo a dar una vuelta por las casas antes de que anochezca.",
+            "opciones": [
+              {
+                "texto": "¿Vives cerca?",
+                "ir": "respuesta"
+              },
+              {
+                "texto": "Hasta luego.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "respuesta",
+            "texto": "Aquí al lado. Ya conozco todas las esquinas de esta manzana.",
+            "opciones": [
+              {
+                "texto": "Nos vemos.",
+                "ir": ""
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "León",
+      "dialogo": {
+        "id": "ciudad-11",
+        "nodos": [
+          {
+            "id": "saludo",
+            "texto": "Buenas. Me he acostumbrado a caminar hasta el otro extremo del barrio.",
+            "opciones": [
+              {
+                "texto": "¿Todos los días?",
+                "ir": "respuesta"
+              },
+              {
+                "texto": "Hasta luego.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "respuesta",
+            "texto": "Casi todos. Me despeja bastante.",
+            "opciones": [
+              {
+                "texto": "Nos vemos.",
+                "ir": ""
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "Celia",
+      "dialogo": {
+        "id": "ciudad-12",
+        "nodos": [
+          {
+            "id": "saludo",
+            "texto": "Estoy contando los portales que todavía tienen la luz encendida.",
+            "opciones": [
+              {
+                "texto": "¿Y cuántos llevas?",
+                "ir": "respuesta"
+              },
+              {
+                "texto": "Hasta luego.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "respuesta",
+            "texto": "Pocos. Aquí se acuestan pronto.",
+            "opciones": [
+              {
+                "texto": "Nos vemos.",
+                "ir": ""
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "Damián",
+      "dialogo": {
+        "id": "ciudad-13",
+        "nodos": [
+          {
+            "id": "saludo",
+            "texto": "Salí a buscar pan y he acabado dando la vuelta larga.",
+            "opciones": [
+              {
+                "texto": "¿Te queda mucho?",
+                "ir": "respuesta"
+              },
+              {
+                "texto": "Hasta luego.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "respuesta",
+            "texto": "Solo esta manzana. Voy sin prisa.",
+            "opciones": [
+              {
+                "texto": "Nos vemos.",
+                "ir": ""
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "Rita",
+      "dialogo": {
+        "id": "ciudad-14",
+        "nodos": [
+          {
+            "id": "saludo",
+            "texto": "Qué tranquilidad hay por estas casas.",
+            "opciones": [
+              {
+                "texto": "¿Vienes mucho?",
+                "ir": "respuesta"
+              },
+              {
+                "texto": "Hasta luego.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "respuesta",
+            "texto": "Siempre que quiero dar una vuelta tranquila.",
+            "opciones": [
+              {
+                "texto": "Nos vemos.",
+                "ir": ""
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "Ivo",
+      "dialogo": {
+        "id": "ciudad-15",
+        "nodos": [
+          {
+            "id": "saludo",
+            "texto": "Buenas. Voy a ver si me reciben en casa de un amigo.",
+            "opciones": [
+              {
+                "texto": "¿Por dónde queda?",
+                "ir": "respuesta"
+              },
+              {
+                "texto": "Hasta luego.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "respuesta",
+            "texto": "Hacia las casas de la esquina. Ya casi llego.",
+            "opciones": [
+              {
+                "texto": "Nos vemos.",
+                "ir": ""
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "Elena",
+      "dialogo": {
+        "id": "ciudad-16",
+        "nodos": [
+          {
+            "id": "saludo",
+            "texto": "Buenas. Estaba buscando una calle que me recomendó una amiga.",
+            "opciones": [
+              {
+                "texto": "¿Te echo una mano?",
+                "ir": "respuesta"
+              },
+              {
+                "texto": "Hasta luego.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "respuesta",
+            "texto": "Gracias. Creo que ya la he visto desde aquí.",
+            "opciones": [
+              {
+                "texto": "Nos vemos.",
+                "ir": ""
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "Teo",
+      "dialogo": {
+        "id": "ciudad-17",
+        "nodos": [
+          {
+            "id": "saludo",
+            "texto": "Pasar por esta avenida me recuerda lo grande que es el barrio.",
+            "opciones": [
+              {
+                "texto": "¿Conoces el centro?",
+                "ir": "respuesta"
+              },
+              {
+                "texto": "Hasta luego.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "respuesta",
+            "texto": "Sí, pero prefiero las calles de aquí.",
+            "opciones": [
+              {
+                "texto": "Nos vemos.",
+                "ir": ""
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "Olga",
+      "dialogo": {
+        "id": "ciudad-18",
+        "nodos": [
+          {
+            "id": "saludo",
+            "texto": "En El Cruce siempre hago un descanso antes de volver a casa.",
+            "opciones": [
+              {
+                "texto": "¿Vienes mucho por aquí?",
+                "ir": "respuesta"
+              },
+              {
+                "texto": "Hasta luego.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "respuesta",
+            "texto": "Los días que tengo un rato. Me gusta el ambiente.",
+            "opciones": [
+              {
+                "texto": "Nos vemos.",
+                "ir": ""
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "Gael",
+      "dialogo": {
+        "id": "ciudad-19",
+        "nodos": [
+          {
+            "id": "saludo",
+            "texto": "Qué bien se está aquí cuando fuera empieza a refrescar.",
+            "opciones": [
+              {
+                "texto": "¿Qué recomiendas del bar?",
+                "ir": "respuesta"
+              },
+              {
+                "texto": "Hasta luego.",
+                "ir": ""
+              }
+            ]
+          },
+          {
+            "id": "respuesta",
+            "texto": "Sentarte un momento y dejar pasar las prisas.",
+            "opciones": [
+              {
+                "texto": "Nos vemos.",
+                "ir": ""
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "Aitana",
+      "dialogo": {
+        "id": "ciudad-20",
+        "entradas": [],
+        "nodos": [
+          {
+            "id": "saludo",
+            "texto": "Siempre se oye el cambio de turno desde esta acera.",
+            "opciones": [
+              {
+                "texto": "Que tengas buen día.",
+                "ir": ""
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "Rocío",
+      "dialogo": {
+        "id": "ciudad-21",
+        "entradas": [],
+        "nodos": [
+          {
+            "id": "saludo",
+            "texto": "Hoy han vuelto a sonar tres sirenas a destiempo.",
+            "opciones": [
+              {
+                "texto": "Que tengas buen día.",
+                "ir": ""
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "Ciro",
+      "dialogo": {
+        "id": "ciudad-22",
+        "entradas": [],
+        "nodos": [
+          {
+            "id": "saludo",
+            "texto": "Si necesitas encontrarme, casi siempre doy la vuelta por esta acera.",
+            "opciones": [
+              {
+                "texto": "Que tengas buen día.",
+                "ir": ""
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "Mar",
+      "dialogo": {
+        "id": "ciudad-23",
+        "entradas": [],
+        "nodos": [
+          {
+            "id": "saludo",
+            "texto": "Me sé los turnos de la fábrica por el ruido de los ventiladores.",
+            "opciones": [
+              {
+                "texto": "Que tengas buen día.",
+                "ir": ""
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "Urbano",
+      "dialogo": {
+        "id": "ciudad-24",
+        "entradas": [],
+        "nodos": [
+          {
+            "id": "saludo",
+            "texto": "Vigilo el reloj cuando llega la hora de salir del taller.",
+            "opciones": [
+              {
+                "texto": "Que tengas buen día.",
+                "ir": ""
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "Sira",
+      "dialogo": {
+        "id": "ciudad-25",
+        "entradas": [],
+        "nodos": [
+          {
+            "id": "saludo",
+            "texto": "A esta hora todo el barrio industrial huele a pan del comedor.",
+            "opciones": [
+              {
+                "texto": "Que tengas buen día.",
+                "ir": ""
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "Duna",
+      "dialogo": {
+        "id": "ciudad-26",
+        "entradas": [],
+        "nodos": [
+          {
+            "id": "saludo",
+            "texto": "Aquí arriba las calles se quedan en silencio antes que en el centro.",
+            "opciones": [
+              {
+                "texto": "Que tengas buen día.",
+                "ir": ""
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "Nico",
+      "dialogo": {
+        "id": "ciudad-27",
+        "entradas": [],
+        "nodos": [
+          {
+            "id": "saludo",
+            "texto": "Paso cada día por las fachadas del norte antes de volver a casa.",
+            "opciones": [
+              {
+                "texto": "Que tengas buen día.",
+                "ir": ""
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "Luz",
+      "dialogo": {
+        "id": "ciudad-28",
+        "entradas": [],
+        "nodos": [
+          {
+            "id": "saludo",
+            "texto": "Cada vecino pinta su puerta de un color distinto. Así me oriento.",
+            "opciones": [
+              {
+                "texto": "Que tengas buen día.",
+                "ir": ""
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "Saúl",
+      "dialogo": {
+        "id": "ciudad-29",
+        "entradas": [],
+        "nodos": [
+          {
+            "id": "saludo",
+            "texto": "En estas manzanas casi siempre se escucha la radio de alguna ventana.",
+            "opciones": [
+              {
+                "texto": "Que tengas buen día.",
+                "ir": ""
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "Noa",
+      "dialogo": {
+        "id": "ciudad-30",
+        "entradas": [],
+        "nodos": [
+          {
+            "id": "saludo",
+            "texto": "Me gusta este paseo cuando empiezan a encender las fachadas.",
+            "opciones": [
+              {
+                "texto": "Que tengas buen día.",
+                "ir": ""
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "nombre": "Berta",
+      "dialogo": {
+        "id": "ciudad-31",
+        "entradas": [],
+        "nodos": [
+          {
+            "id": "saludo",
+            "texto": "Estoy apuntando los detalles raros que encuentro por el barrio.",
+            "opciones": [
+              {
+                "texto": "Que tengas buen día.",
+                "ir": ""
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "ofertas": [
+    "ciudad-oferta-nota-vecinal",
+    "ciudad-oferta-llaves-bruno",
+    "ciudad-oferta-aviso-hugo"
+  ]
+}

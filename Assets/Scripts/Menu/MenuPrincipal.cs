@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 public sealed class MenuPrincipal : MonoBehaviour
 {
     [SerializeField] BotonHover jugar, opciones, salir;
-    enum Vista { Inicio, Opciones, Salir }
+    enum Vista { Inicio, Opciones, Salir, Partida, Reinicio }
     Vista vista;
     GUIStyle titulo, subtitulo, etiqueta, boton;
 
@@ -31,7 +31,14 @@ public sealed class MenuPrincipal : MonoBehaviour
             CambiarVista(Vista.Inicio);
     }
 
-    void Jugar() => TransicionEscena.Cargar(TransicionEscena.Partida);
+    void Jugar()
+    {
+        CambiarVista(Vista.Partida);
+    }
+
+    bool PuedeContinuar => Progreso.PruebaDesenlacePendiente ||
+        (PlayerPrefs.GetInt(IntroduccionCiudad.ReiniciarAlJugar)!=1 &&
+        (Progreso.Instancia.TieneGuardado || PlayerPrefs.GetInt(IntroduccionCiudad.IntroVista)==1));
     void AbrirOpciones() => CambiarVista(Vista.Opciones);
     void ConfirmarSalida() => CambiarVista(Vista.Salir);
 
@@ -59,7 +66,14 @@ public sealed class MenuPrincipal : MonoBehaviour
         Plano(new Rect(0, 0, 532, 476), new(.07f, .07f, .095f, .97f));
         Plano(new Rect(0, 0, 532, 3), new(.87f, .56f, .37f));
         GUI.Label(new Rect(37, 30, 450, 23), "W R O N G   D A Y", subtitulo);
-        GUI.Label(new Rect(33, 58, 464, 65), vista == Vista.Opciones ? "Opciones" : "Salir del juego", titulo);
+        string encabezado = vista switch
+        {
+            Vista.Opciones => "Opciones",
+            Vista.Partida => "Jugar",
+            Vista.Reinicio => "Nueva partida",
+            _ => "Salir del juego"
+        };
+        GUI.Label(new Rect(33, 58, 464, 65), encabezado, titulo);
         Plano(new Rect(36, 137, 460, 1), new(.32f, .24f, .25f));
         if (vista == Vista.Opciones)
         {
@@ -68,6 +82,22 @@ public sealed class MenuPrincipal : MonoBehaviour
             Ajuste(260, "Sensibilidad del ratón", PausaJuego.SensibilidadGuardada(), .03f, .55f,
                 PausaJuego.SensibilidadGuardada().ToString("0.00"), PausaJuego.AjustarSensibilidad);
             if (Boton(new Rect(36, 379, 460, 53), "Volver al inicio")) CambiarVista(Vista.Inicio);
+        }
+        else if (vista == Vista.Partida)
+        {
+            bool habilitado = GUI.enabled;
+            GUI.enabled = habilitado && PuedeContinuar;
+            if (Boton(new Rect(36, 171, 460, 53), Progreso.PruebaDesenlacePendiente ? "Ver final de prueba" : "Continuar"))
+                TransicionEscena.Cargar(TransicionEscena.Partida);
+            GUI.enabled = habilitado;
+            if (Boton(new Rect(36, 238, 460, 53), "Nueva partida")) CambiarVista(Vista.Reinicio);
+            if (Boton(new Rect(36, 345, 460, 53), "Volver al inicio")) CambiarVista(Vista.Inicio);
+        }
+        else if (vista == Vista.Reinicio)
+        {
+            GUI.Label(new Rect(36, 176, 460, 36), "Se borrará la partida anterior.", etiqueta);
+            if (Boton(new Rect(36, 245, 460, 53), "Empezar de cero")) TransicionEscena.Cargar(TransicionEscena.Partida,true);
+            if (Boton(new Rect(36, 312, 460, 53), "Cancelar")) CambiarVista(Vista.Partida);
         }
         else
         {

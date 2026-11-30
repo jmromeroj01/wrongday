@@ -97,6 +97,14 @@ public class CamaraPrimeraPersona : MonoBehaviour
 
     public void BloquearParaMovil(bool bloquear) => MovilEnUso = bloquear;
     public void BloquearParaInventario(bool bloquear) => InventarioEnUso = bloquear;
+
+    public void AjustarVistaLocal(float giro, float inclinacion)
+    {
+        transform.rotation = Quaternion.Euler(0f, giro, 0f);
+        pitch = inclinacion;
+        yVelocity = 0f;
+        if (cameraHolder != null) cameraHolder.localRotation = Quaternion.Euler(pitch,0f,0f);
+    }
     
     void OnEnable()
     {
@@ -348,7 +356,7 @@ public class CamaraPrimeraPersona : MonoBehaviour
         }
         else if (sprinting)
         {
-            speed = sprintSpeed;
+            speed = sprintSpeed*(LocalesCiudad.EnRefrigerio ? 1.12f : 1f);
         }
 
         // 6. AGACHARSE (cambiar altura poco a poco)
@@ -455,7 +463,7 @@ public class CamaraPrimeraPersona : MonoBehaviour
             if (mascaraPuesta)
             {
                 zonaElegida = ZonaCercana();
-                wantsLeave = zonaElegida != null;
+                wantsLeave = zonaElegida != null && !ponerMascara.Comprada;
             }
             else
             {
