@@ -9,21 +9,23 @@ public sealed class LocalesCiudad : MonoBehaviour
     [SerializeField] Transform[] fachadas;
     const string Encargo = "noche-de-ensayo";
     const string Favor = "pedido-del-bar";
-    const int Taller=5, Cafeteria=6, Estacion=7;
+    const int Taller=5, Cafeteria=6, Estacion=7, Hospital=8, Comisaria=9;
     static readonly string[] Nombres = { "Bar El Cruce", "Máscaras", "Armería", "Banco Central", "Mi piso",
-        "Taller La Nave","Café del Norte","Estación Oeste" };
+        "Taller La Nave","Café del Norte","Estación Oeste","Hospital municipal","Comisaría" };
     static readonly Vector3[] Puertas =
     {
         new(46.2f, .22f, 51.5f), new(68.55f, .22f, 85.9f),
         new(90f, .22f, 68.55f), new(111.5f, .22f, 15.9f), new(68.55f,.22f,26.8f),
-        new(328.5f,.22f,40.8f), new(90.6f,.22f,111.4f), new(28.7f,.22f,68.45f)
+        new(328.5f,.22f,40.8f), new(90.6f,.22f,111.4f), new(28.7f,.22f,68.45f),
+        new(196.83f,.22f,9f), new(287f,.22f,178f)
     };
     static readonly Vector3[] HaciaCalle = { Vector3.forward, Vector3.left, Vector3.back, Vector3.right, Vector3.left,
-        Vector3.left,Vector3.forward,Vector3.back };
+        Vector3.left,Vector3.forward,Vector3.back,Vector3.back,Vector3.left };
     static readonly Color[] Acentos =
     {
         new(.54f,.28f,.12f), new(.61f,.39f,.17f), new(.29f,.39f,.43f), new(.32f,.46f,.41f), new(.51f,.42f,.3f),
-        new(.65f,.30f,.11f),new(.31f,.43f,.26f),new(.22f,.34f,.53f)
+        new(.65f,.30f,.11f),new(.31f,.43f,.26f),new(.22f,.34f,.53f),
+        new(.27f,.53f,.49f),new(.24f,.38f,.56f)
     };
     readonly Vector3[] interiores = new Vector3[Nombres.Length];
     readonly Vector3[] accesos = new Vector3[Nombres.Length];
@@ -35,6 +37,7 @@ public sealed class LocalesCiudad : MonoBehaviour
     bool vencioNoche, durmiendo;
     CharacterController controlador;
     Camera ojos;
+    EscenaServicio escenaServicio;
     GUIStyle titulo, indicacion;
     int dentro = -1, cerca = -1;
     bool panel;
@@ -51,6 +54,7 @@ public sealed class LocalesCiudad : MonoBehaviour
         activa = this;
         controlador = jugador.GetComponent<CharacterController>();
         ojos = jugador.cameraHolder.GetComponentInChildren<Camera>();
+        escenaServicio = gameObject.AddComponent<EscenaServicio>();
         var objetos = Resources.LoadAll<ObjetoInventario>("Inventario");
         armas = objetos.Where(o => o.categoria == CategoriaObjeto.Armas && !o.propPistola)
             .OrderBy(o => o.nombre).ToArray();
@@ -145,6 +149,20 @@ public sealed class LocalesCiudad : MonoBehaviour
             jugador.mascara.gameObject.SetActive(false);
         }
         if (local == 3) gameObject.AddComponent<OperacionesCiudad>().Inicializar(jugador,raiz.transform);
+        if (local == Hospital || local == Comisaria)
+        {
+            var t = raiz.transform;
+            Texto(t,local == Hospital ? "C O N S U L T A   0 1" : "A T E N C I Ó N   A L   C I U D A D A N O",
+                new(0,1.98f,5.71f),0,.055f);
+            foreach (int signo in new[] { -1, 1 })
+            {
+                Caja(t,"Asiento de espera",new(signo*3.81f,.29f,-.25f),new(1.40f,.58f,2.1f),acento);
+                Caja(t,"Respaldo",new(signo*4.42f,.75f,-.25f),new(.18f,.58f,2.1f),metal);
+                Caja(t,"Zócalo",new(signo*5.37f,.13f,0),new(.1f,.26f,11.6f),acento);
+            }
+            Caja(t,local == Hospital ? "Archivador de consulta" : "Registro",
+                new(-3.7f,.82f,4.4f),new(1.36f,1.64f,.76f),metal);
+        }
         if (local==4)
         {
             var t=raiz.transform;
@@ -168,6 +186,13 @@ public sealed class LocalesCiudad : MonoBehaviour
         Vector3 calle = HaciaCalle[local];
         Vector3 acera = Puertas[local];
         Transform edificio = fachadas != null && local < fachadas.Length ? fachadas[local] : null;
+        if (local == Hospital || local == Comisaria)
+            edificio = GameObject.Find(local == Hospital ? "Building_Hospital" : "Building_Comisaria")?.transform;
+        if ((local == Hospital || local == Comisaria) && edificio == null)
+        {
+            accesos[local] = new Vector3(0,-10000,0);
+            return;
+        }
         var rayo = new Ray(acera + calle * 4f + Vector3.up, -calle);
         Vector3 paredExterior = acera - calle * 2.5f;
         Vector3 normal = calle;
@@ -294,12 +319,37 @@ public sealed class LocalesCiudad : MonoBehaviour
             cerca = 5;
             if (kb.eKey.wasPressedThisFrame)
             {
+                if (dentro == Hospital || dentro == Comisaria)
+                {
+                    PresentarServicio(dentro);
+                    return;
+                }
                 if(dentro==Taller) plazaTaller=Mathf.Clamp(Progreso.Instancia.Contador("garaje-ultimo"),0,ConduccionCiudad.PlazasMejorables-1);
                 panel = true;
                 jugador.BloquearParaInventario(true);
                 jugador.SetCursor(false);
             }
         }
+    }
+
+    void PresentarServicio(int local)
+    {
+        bool hospital = local == Hospital;
+        void Terminar()
+        {
+            if (hospital)
+            {
+                Progreso.Instancia.AvanzarTiempo(15);
+                Aviso("Consulta terminada · Han pasado 15 minutos.");
+            }
+            else
+            {
+                Progreso.Instancia.PonerFlag("resguardo-comisaria", true);
+                Aviso("Visita registrada · Resguardo de atención.");
+            }
+        }
+        escenaServicio.Reproducir(jugador, ojos, interiores[local] + new Vector3(0,1.16f,3.0f),
+            hospital ? EscenaServicio.Lugar.Hospital : EscenaServicio.Lugar.Comisaria, Terminar);
     }
 
     void RevisarHora(DateTime antes,DateTime despues)
@@ -390,7 +440,8 @@ public sealed class LocalesCiudad : MonoBehaviour
         indicacion ??= new GUIStyle(GUI.skin.label) { fontSize=15,alignment=TextAnchor.MiddleCenter };
         if (!panel)
         {
-            string accion = dentro<0 ? "Entrar · "+Nombres[cerca] : cerca == 4 ? "Salir" : cerca == 5 ? "Mostrador" : cerca==6 ? "Dormir y guardar"
+            string accion = dentro<0 ? "Entrar · "+Nombres[cerca] : cerca == 4 ? "Salir" : cerca == 5
+                ? (dentro == Hospital ? "Pedir consulta" : dentro == Comisaria ? "Pedir resguardo" : "Mostrador") : cerca==6 ? "Dormir y guardar"
                 : cerca==7 ? "Descansar una hora" : "Entrar · "+Nombres[cerca];
             var r = new Rect(Screen.width*.5f-165,Screen.height*.68f,330,34);
             GUI.Box(r,GUIContent.none);

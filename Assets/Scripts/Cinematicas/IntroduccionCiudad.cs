@@ -9,7 +9,7 @@ public sealed class IntroduccionCiudad : MonoBehaviour
     public const string ReiniciarAlJugar = "wrongday-historia-terminada";
     static bool historiaEnCurso;
     public static bool EnHistoriaDirigida => historiaEnCurso;
-    public static bool EnCinematica => historiaEnCurso || EscenaTerminal.EnCurso;
+    public static bool EnCinematica => historiaEnCurso || EscenaTerminal.EnCurso || EscenaServicio.EnCurso;
     const string Numero = "historia-numero-oculto";
     const string Primero = "Tenemos a tu familia. Está viva.";
     const string Segundo = "100.000 euros antes de que termine el mes. Te diremos dónde entregarlos.";

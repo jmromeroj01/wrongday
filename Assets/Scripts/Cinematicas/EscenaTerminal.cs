@@ -58,7 +58,7 @@ public sealed class EscenaTerminal : MonoBehaviour
         new(4, 2, 48, "Acaba esto. Luego puedes pensar en casa.", "ESPERANDO SECUENCIA")
     };
 
-    sealed class Brazo
+    internal sealed class Brazo
     {
         readonly Transform hombro, codo, mano;
         Quaternion baseHombro, baseCodo, baseMano;

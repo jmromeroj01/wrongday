@@ -21,7 +21,7 @@ public sealed class OperacionesCiudad : MonoBehaviour
     Progreso progreso;
     Vector3 banco;
     Vector3 puertaFabrica=AccesoFabrica;
-    Transform panelCamara, maletin, cargaFabrica, señal;
+    Transform panelCamara, maletin, cargaFabrica, señal, carpetaArchivo;
     readonly List<Transform> camarasBanco=new();
     readonly List<GameObject> pilotosBanco=new();
     readonly List<Animator> guardiasBanco=new(), respuestaBanco=new();
@@ -39,6 +39,7 @@ public sealed class OperacionesCiudad : MonoBehaviour
     float mensajeHasta, mantener, mostrarClaveHasta;
     MisionDef activa;
     EscenaTerminal escenaTerminal;
+    EscenaServicio escenaArchivo;
     string misionPuzzle;
 
     public void Inicializar(CamaraPrimeraPersona control,Transform vestíbulo)
@@ -49,6 +50,7 @@ public sealed class OperacionesCiudad : MonoBehaviour
         cuerpo=control.GetComponent<CharacterController>();
         progreso=Progreso.Instancia;
         escenaTerminal=gameObject.AddComponent<EscenaTerminal>();
+        escenaArchivo=gameObject.AddComponent<EscenaServicio>();
         banco=vestíbulo.position;
         var shader=Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
         muro=new Material(shader){color=new Color(.43f,.46f,.47f)};
@@ -127,6 +129,13 @@ public sealed class OperacionesCiudad : MonoBehaviour
         Tabique(raiz,22);
         Tabique(raiz,36);
         Caja(raiz,"Mesa de archivo",new(-6,.53f,12),new(2,1.06f,1.15f),metal);
+        carpetaArchivo = new GameObject("Carpeta del archivo").transform;
+        carpetaArchivo.SetParent(raiz,false);
+        carpetaArchivo.localPosition = PuestosBanco[0] + Vector3.up * 1.064f;
+        Caja(carpetaArchivo,"Cubierta inferior",new(0,.01f,0),new(.35f,.020f,.263f),detalle,false);
+        Caja(carpetaArchivo,"Canto de las hojas",new(0,.026f,0),new(.32f,.012f,.238f),muro,false);
+        Caja(carpetaArchivo,"Cubierta superior",new(0,.037f,0),new(.35f,.010f,.263f),detalle,false);
+        Caja(carpetaArchivo,"Etiqueta",new(.045f,.043f,.035f),new(.17f,.003f,.073f),muro,false);
         Caja(raiz,"Puesto de símbolos",new(6,.59f,26),new(1.25f,1.18f,.9f),metal);
         panelCamara=Caja(raiz,"Puerta de cámara",new(0,1.83f,36),new(3.15f,3.66f,.43f),metal);
         for(int i=0;i<4;i++)
@@ -430,6 +439,7 @@ public sealed class OperacionesCiudad : MonoBehaviour
         int etapa=activa!=null ? Etapa(activa) : -1;
         bool golpe=activa?.id==GranGolpe;
         bool enBanco=DentroBanco(posicion);
+        carpetaArchivo.gameObject.SetActive(golpe && etapa==1 && !EscenaServicio.EnCurso);
         ActualizarSeguridad(golpe?etapa:-1,enBanco,posicion);
         PersonalBanco(enBanco,golpe && etapa>=1 && etapa<=3,posicion);
         if(golpe && etapa==4 && bancoAnterior && !enBanco && !siguiendo) IniciarPersecucion(4);
@@ -510,6 +520,20 @@ public sealed class OperacionesCiudad : MonoBehaviour
             }
         }
         if(etapa>=5 || !Cerca(punto) || (golpe ? !DentroBanco(posicion) : !interiorFabrica)) { mantener=0; return; }
+        if(golpe && etapa==1)
+        {
+            señal.gameObject.SetActive(false);
+            estado="E · Abrir la carpeta del archivo";
+            if(kb.eKey.wasPressedThisFrame)
+            {
+                bool SigueEnArchivo()=>activa?.id==GranGolpe && Etapa(activa)==1
+                    && DentroBanco(jugador.transform.position) && !alarmaInterior;
+                if(SigueEnArchivo())
+                    escenaArchivo.Reproducir(jugador,ojos,punto+Vector3.up*1.063f,EscenaServicio.Lugar.Archivo,
+                        ()=>Completar(1),SigueEnArchivo);
+            }
+            return;
+        }
         estado=(etapa==1?"Mantén E · ":"E · ")+activa.objetivos[etapa];
         if(etapa==1)
         {
