@@ -1,0 +1,154 @@
+﻿using UnityEngine;
+using UnityEngine.InputSystem;
+
+[DefaultExecutionOrder(180)]
+public sealed class Pachanga : MonoBehaviour
+{
+    [SerializeField] GameObject modelo;
+    [SerializeField] RuntimeAnimatorController controlador;
+    CamaraPrimeraPersona jugador;
+    Camera cam;
+    Renderer estadio;
+    CanchaBarrio cancha;
+    PartidoBarrio partido;
+    readonly AnimacionFutbolista[] actores = new AnimacionFutbolista[8];
+    Vector3 posicion, foco;
+    Quaternion rotacion;
+    float campoVisual, acumulado;
+    CursorLockMode bloqueo;
+    bool cursor, cerca;
+    public static bool EnCurso { get; private set; }
+
+    void Start()
+    {
+        enabled = gameObject.scene.name == "MapaV1";
+        estadio = GetComponent<Renderer>();
+    }
+
+    void Update()
+    {
+        var k = Keyboard.current;
+        if (k == null) return;
+        if (partido == null)
+        {
+            if (!jugador) jugador = FindAnyObjectByType<CamaraPrimeraPersona>();
+            cerca = jugador && jugador.isActiveAndEnabled && !EnCurso && !jugador.EnEscenaDirigida
+                && !jugador.MovilEnUso && !jugador.InventarioEnUso && !PausaJuego.Activa
+                && !IntroduccionCiudad.EnCinematica && !TransicionEscena.EnCurso && !ConduccionCiudad.AlVolante
+                && Cursor.lockState == CursorLockMode.Locked && estadio.bounds.SqrDistance(jugador.transform.position) < 16;
+            if (cerca && k.fKey.wasPressedThisFrame) Iniciar();
+            return;
+        }
+        if (k.escapeKey.wasPressedThisFrame || (partido.Final && k.enterKey.wasPressedThisFrame))
+        {
+            Salir();
+            return;
+        }
+        Vector2 mov = new Vector2((k.dKey.isPressed?1:0)-(k.aKey.isPressed?1:0),
+            (k.wKey.isPressed?1:0)-(k.sKey.isPressed?1:0)).normalized;
+        var mouse = Mouse.current;
+        Vector2 objetivo = new Vector2(18,0);
+        if (mouse != null)
+        {
+            var r = cam.ScreenPointToRay(mouse.position.ReadValue());
+            var plano = new Plane(Vector3.up, cancha.raiz.position);
+            if (plano.Raycast(r,out float distancia))
+            {
+                var p = cancha.raiz.InverseTransformPoint(r.GetPoint(distancia));
+                objetivo = new Vector2(p.x,p.z);
+            }
+        }
+        int goles = partido.locales + partido.visitantes;
+        bool terminado = partido.Final;
+        if (!terminado)
+        {
+            if (k.spaceKey.wasPressedThisFrame) partido.Regate(mov,objetivo);
+            if (k.eKey.wasPressedThisFrame) partido.Pasar(objetivo);
+            if (mouse != null && mouse.leftButton.wasReleasedThisFrame) partido.Tirar(objetivo);
+            acumulado += Mathf.Min(.15f,Time.deltaTime);
+            const float paso = 1f/60;
+            while (acumulado >= paso)
+            {
+                partido.Avanzar(paso,mov,k.leftShiftKey.isPressed,mouse != null && mouse.leftButton.isPressed);
+                acumulado -= paso;
+            }
+        }
+        if (partido.sonido > 0) { cancha.Toque(partido.sonido); partido.sonido = 0; }
+        if (partido.locales + partido.visitantes > goles) cancha.Celebrar();
+        if (!terminado && partido.Final) cancha.Silbar();
+        for (int i=0;i<actores.Length;i++) actores[i].Mover(partido.equipo[i],Time.deltaTime);
+        cancha.balon.localPosition = new Vector3(partido.balon.x,partido.altura,partido.balon.y);
+        cancha.balon.Rotate(Vector3.Cross(Vector3.up,new Vector3(partido.velocidadBalon.x,0,partido.velocidadBalon.y))*Time.deltaTime*180);
+        var cap = partido.equipo[PartidoBarrio.Capitan].punto;
+        cancha.marca.localPosition = new Vector3(cap.x,.05f,cap.y);
+        cancha.AnimarPublico(Time.time,partido.aplauso);
+        var centro = Vector2.Lerp(cap,partido.balon,.6f);
+        foco = Vector3.Lerp(foco,new Vector3(centro.x*.7f,0,centro.y*.45f),1-Mathf.Exp(-5*Time.deltaTime));
+    }
+
+    void Iniciar()
+    {
+        cam = jugador.cameraHolder.GetComponentInChildren<Camera>();
+        if (!cam || !modelo || !controlador) return;
+        posicion = cam.transform.localPosition;
+        rotacion = cam.transform.localRotation;
+        campoVisual = cam.fieldOfView;
+        bloqueo = Cursor.lockState;
+        cursor = Cursor.visible;
+        partido = new PartidoBarrio();
+        EnCurso = true;
+        cerca = false;
+        try
+        {
+            jugador.FijarEscenaDirigida(true);
+            jugador.SetCursor(false);
+            cancha = new CanchaBarrio(transform);
+            for (int i=0;i<actores.Length;i++)
+            {
+                var camiseta = i==0?cancha.oro:i==4?cancha.verde:i<4?cancha.azul:cancha.coral;
+                actores[i] = new AnimacionFutbolista(modelo,controlador,cancha.raiz,camiseta,i+1);
+                actores[i].Mover(partido.equipo[i],0);
+            }
+            foco = Vector3.zero;
+            acumulado = 0;
+            cam.fieldOfView = 65;
+            cancha.Silbar();
+        }
+        catch (System.Exception error) { Salir(); Debug.LogException(error,this); }
+    }
+
+    void LateUpdate()
+    {
+        if (partido == null) return;
+        for (int i=0;i<actores.Length;i++) actores[i].Posar(partido.equipo[i]);
+        var destino = cancha.raiz.TransformPoint(foco);
+        var vista = cancha.raiz.TransformPoint(foco+new Vector3(0,20,-13));
+        cam.transform.SetPositionAndRotation(vista,Quaternion.LookRotation(destino-vista));
+    }
+
+    void OnDisable() { if (partido != null) Salir(); }
+    void Salir()
+    {
+        partido = null;
+        cancha?.Dispose();
+        cancha = null;
+        EnCurso = false;
+        if (jugador) { jugador.FijarEscenaDirigida(false); jugador.SetCursor(bloqueo==CursorLockMode.Locked); }
+        if (cam) { cam.transform.SetLocalPositionAndRotation(posicion,rotacion); cam.fieldOfView = campoVisual; }
+        Cursor.lockState = bloqueo;
+        Cursor.visible = cursor;
+    }
+
+    void OnGUI()
+    {
+        if (cerca) GUI.Box(new Rect(Screen.width/2-125,Screen.height-90,250,32),"F   ·   Jugar una pachanga 4 contra 4");
+        if (partido == null) return;
+        int segundos = Mathf.CeilToInt(partido.tiempo);
+        GUI.Box(new Rect(Screen.width/2-165,18,330,48),
+            $"BARRIO   {partido.locales}   —   {partido.visitantes}   VISITANTES\n{segundos/60}:{segundos%60:00}");
+        if (partido.Final || partido.reposo>0)
+            GUI.Box(new Rect(Screen.width/2-180,80,360,32),partido.Final?"Final del partido   ·   Intro para volver":partido.aviso);
+        GUI.Box(new Rect(0,Screen.height-55,Screen.width,55),
+            $"WASD mover   ·   Mayús correr   ·   Espacio regate / entrada   ·   E pasar   ·   Esc salir\nApunta con el ratón y mantén el clic para cargar el tiro   ·   Potencia {partido.carga:P0}");
+    }
+}

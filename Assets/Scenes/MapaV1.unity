@@ -225780,15 +225780,15 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1471001616}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 60, y: 1.35, z: 38.038}
+  m_LocalRotation: {x: 0, y: 1, z: 0, w: 0}
+  m_LocalPosition: {x: 225.664, y: 1.35, z: 269.62}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1909558050}
   - {fileID: 138872384}
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 180, z: 0}
 --- !u!114 &1471001618
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -225943,7 +225943,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Movil
   canciones: []
   teclaMovil: 27
-  imagenInicio: {fileID: 0}
   imagenChats: {fileID: 0}
   imagenChat: {fileID: 0}
   fuenteRegular: {fileID: 0}
