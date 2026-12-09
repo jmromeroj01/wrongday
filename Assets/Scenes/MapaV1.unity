@@ -117546,6 +117546,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c8cbd23140064dcebce0ab580626ddbc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  modeloConductor: {fileID: 919132149155446097, guid: 99cd80d91c954aedbee53a32c123f84c, type: 3}
+  animaciones: {fileID: 9100000, guid: 9716093220072304eafed94fd044698a, type: 2}
   modelos:
   - {fileID: 100000, guid: a119eb0fa059db34bbaef286c1af1696, type: 3}
   - {fileID: 100000, guid: 81835658bbd378143a0f525b8552f557, type: 3}
@@ -117569,7 +117571,16 @@ MonoBehaviour:
   - {fileID: 100000, guid: a119eb0fa059db34bbaef286c1af1696, type: 3}
   - {fileID: 100000, guid: 81835658bbd378143a0f525b8552f557, type: 3}
   - {fileID: 100000, guid: c98da428142c39c42bb62c454958cd1f, type: 3}
-  velocidadMaxima: 15
+  canciones:
+  - {fileID: 8300000, guid: feb0f383e7c14ab7aaaacc43de274faa, type: 3}
+  - {fileID: 8300000, guid: cae542764ea94692a8246fc9ecdbce7e, type: 3}
+  - {fileID: 8300000, guid: 28a6a3fb89ed4c53813a2b878216ed09, type: 3}
+  - {fileID: 8300000, guid: 2bc113b232d544c38cb9af66e16ab688, type: 3}
+  locuciones:
+  - {fileID: 8300000, guid: ef396a92483e4462a92b10084c5e7427, type: 3}
+  - {fileID: 8300000, guid: 0fb5a361bb8b424ab30b1caef7335be9, type: 3}
+  - {fileID: 8300000, guid: 0b3d6e6a14914e24abb8a5ef4e8babcc, type: 3}
+  velocidadMaxima: 27
   aceleracion: 5.2
   frenado: 10
 --- !u!114 &791100057

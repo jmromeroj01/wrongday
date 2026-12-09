@@ -943,22 +943,22 @@ public partial class Movil : MonoBehaviour
         int filasTotales = zonasApp.Length / AppsPorFila;
         bool movido = false;
 
-        if (kb.aKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame)
+        if (kb.aKey.wasPressedThisFrame || (!ConduccionCiudad.AlVolante && kb.leftArrowKey.wasPressedThisFrame))
         {
             col = (col + AppsPorFila - 1) % AppsPorFila;
             movido = true;
         }
-        if (kb.dKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame)
+        if (kb.dKey.wasPressedThisFrame || (!ConduccionCiudad.AlVolante && kb.rightArrowKey.wasPressedThisFrame))
         {
             col = (col + 1) % AppsPorFila;
             movido = true;
         }
-        if (kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame)
+        if (kb.wKey.wasPressedThisFrame || (!ConduccionCiudad.AlVolante && kb.upArrowKey.wasPressedThisFrame))
         {
             fila = (fila + filasTotales - 1) % filasTotales;
             movido = true;
         }
-        if (kb.sKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame)
+        if (kb.sKey.wasPressedThisFrame || (!ConduccionCiudad.AlVolante && kb.downArrowKey.wasPressedThisFrame))
         {
             fila = (fila + 1) % filasTotales;
             movido = true;
@@ -981,7 +981,7 @@ public partial class Movil : MonoBehaviour
 
     void ControlarChats(Keyboard kb, bool aceptar)
     {
-        if (kb.backspaceKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame)
+        if (kb.backspaceKey.wasPressedThisFrame || (!ConduccionCiudad.AlVolante && kb.leftArrowKey.wasPressedThisFrame))
         {
             IrA(Pantalla.Inicio);
             return;
@@ -993,12 +993,12 @@ public partial class Movil : MonoBehaviour
             return;
         }
 
-        if (kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame)
+        if (kb.wKey.wasPressedThisFrame || (!ConduccionCiudad.AlVolante && kb.upArrowKey.wasPressedThisFrame))
         {
             seleccion = (seleccion - 1 + n) % n;
             Refrescar();
         }
-        else if (kb.sKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame)
+        else if (kb.sKey.wasPressedThisFrame || (!ConduccionCiudad.AlVolante && kb.downArrowKey.wasPressedThisFrame))
         {
             seleccion = (seleccion + 1) % n;
             Refrescar();
@@ -1011,7 +1011,7 @@ public partial class Movil : MonoBehaviour
 
     void ControlarChat(Keyboard kb, bool aceptar)
     {
-        if (kb.backspaceKey.wasPressedThisFrame || kb.leftArrowKey.wasPressedThisFrame)
+        if (kb.backspaceKey.wasPressedThisFrame || (!ConduccionCiudad.AlVolante && kb.leftArrowKey.wasPressedThisFrame))
         {
             VolverAChats();
             return;
@@ -1025,11 +1025,11 @@ public partial class Movil : MonoBehaviour
 
         // Subir y bajar por el historial (mantener pulsado)
         float dir = 0f;
-        if (kb.wKey.isPressed || kb.upArrowKey.isPressed)
+        if (kb.wKey.isPressed || (!ConduccionCiudad.AlVolante && kb.upArrowKey.isPressed))
         {
             dir += 1f;
         }
-        if (kb.sKey.isPressed || kb.downArrowKey.isPressed)
+        if (kb.sKey.isPressed || (!ConduccionCiudad.AlVolante && kb.downArrowKey.isPressed))
         {
             dir -= 1f;
         }
@@ -1210,7 +1210,7 @@ public partial class Movil : MonoBehaviour
             return false;                                  // La cámara de diálogo aún está volviendo
         }
 
-        return jugador != null && jugador.enabled && jugador.PuedeUsarMovil;
+        return jugador != null && (ConduccionCiudad.AlVolante || (jugador.enabled && jugador.PuedeUsarMovil));
     }
 
     void Buscar()

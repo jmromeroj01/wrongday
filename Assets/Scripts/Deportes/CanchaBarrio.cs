@@ -39,28 +39,20 @@ internal sealed class CanchaBarrio : IDisposable
             Linea(new(2.85f*Mathf.Cos(a),.026f,2.85f*Mathf.Sin(a)),new(2.85f*Mathf.Cos(b),.026f,2.85f*Mathf.Sin(b)),.09f,blanco);
         }
         Caja(raiz,new(0,.025f,0),new(.22f,.03f,.22f),blanco);
-        foreach(int s in new[]{-1,1})
+        foreach(int lado in new[]{-1,1})
         {
-            Rectangulo(s*18,-4.5f,s*13.8f,4.5f);
-            float x=s*18,tras=x+s*1.1f, h=PartidoBarrio.Larguero,z=PartidoBarrio.Poste;
-            foreach(float lado in new[]{-z,z})
+            float x=lado*PartidoBarrio.Fondo, poste=PartidoBarrio.Poste, alto=PartidoBarrio.Larguero;
+            Rectangulo(x,-5.5f,lado*13.8f,5.5f);
+            Linea(new(x,alto,-poste),new(x,alto,poste),.11f,blanco);
+            foreach(float z in new[]{-poste,poste})
+                Linea(new(x,0,z),new(x,alto,z),.11f,blanco);
+            for(float z=-poste;z<=poste+.01f;z+=.375f)
             {
-                Linea(new(x,0,lado),new(x,h,lado),.10f,blanco);
-                Linea(new(x,h,lado),new(tras,h*.80f,lado),.065f,blanco);
-                Linea(new(tras,0,lado),new(tras,h*.80f,lado),.06f,blanco);
-            }
-            Linea(new(x,h,-z),new(x,h,z),.10f,blanco);
-            for(int i=0;i<=16;i++)
-            {
-                float l=Mathf.Lerp(-z,z,i/16f);
-                Linea(new(tras,0,l),new(tras,h*.80f,l),.022f,blanco);
-                Linea(new(tras,h*.80f,l),new(x,h,l),.018f,blanco);
+                Linea(new(x,alto,z),new(x+lado,alto*.8f,z),.025f,blanco);
+                Linea(new(x+lado,alto*.8f,z),new(x+lado,0,z),.025f,blanco);
             }
             for(int j=0;j<=6;j++)
-            {
-                float y=h*.8f*j/6;
-                Linea(new(tras,y,-z),new(tras,y,z),.022f,blanco);
-            }
+                Linea(new(x+lado,alto*.8f*j/6,-poste),new(x+lado,alto*.8f*j/6,poste),.025f,blanco);
         }
         var piel=new[]{Pintura("Ocre",new(.67f,.42f,.29f)),Pintura("Arena",new(.92f,.73f,.53f)),Pintura("Cobre",new(.44f,.27f,.20f))};
         Material[] camisetas={azul,coral,oro,verde,blanco};

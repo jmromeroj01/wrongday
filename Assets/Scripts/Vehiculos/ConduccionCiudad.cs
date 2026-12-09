@@ -6,18 +6,19 @@ public sealed class ConduccionCiudad : MonoBehaviour
 {
     [SerializeField] CamaraPrimeraPersona jugador;
     [SerializeField] GameObject[] modelos;
-    [SerializeField, Min(1)] float velocidadMaxima = 15f;
+    [SerializeField, Min(1)] float velocidadMaxima = 27f;
     [SerializeField, Min(1)] float aceleracion = 5.2f;
     [SerializeField, Min(1)] float frenado = 10f;
     static readonly Vector3[] Plazas =
     {
-        new(65.8f,.08f,25f), new(92f,.08f,66.1f),
+        new(253.8f,.08f,14.25f), new(261f,.08f,14.25f),
         new(332.6626f,.08f,44.99067f), new(330.8f,.08f,88f)
     };
 
     sealed class Coche
     {
         public int plaza;
+        public System.Action desalojar;
         public float motor, transmision, frenos;
         public Rigidbody cuerpo;
         public BoxCollider caja;
@@ -41,14 +42,24 @@ public sealed class ConduccionCiudad : MonoBehaviour
     Material goma, aluminio, cuero, tapiceria, revestimiento;
     Coche cerca, conduciendo;
     float velocidad, giro, gasVisual, frenoVisual;
-    int vistaCabina;
+    [SerializeField] AudioClip[] canciones, locuciones;
+    AudioSource radio;
+    bool emitiendo, locutor;
+    int cancion, locucion;
+    EfectosDerrape neumaticos;
+    int vistaCabina, intermitente;
+    float rumboMovimiento, inicioSenal;
+    Transform luces;
+    Material ambar;
+    bool destello;
+    public static Camera CamaraConductor => AlVolante ? Activa.vista : null;
     public static ConduccionCiudad Activa { get; private set; }
     public static bool AlVolante => Activa != null && Activa.conduciendo != null;
     public static int PlazasMejorables => Plazas.Length;
     public static int NivelMejora(int plaza,string mejora) =>
-        Mathf.Clamp(Progreso.Instancia.Contador($"garaje-{plaza}-{mejora}"),0,2);
+        plaza<0 ? 0 : Mathf.Clamp(Progreso.Instancia.Contador($"garaje-{plaza}-{mejora}"),0,2);
 
-    public static string NombrePlaza(int plaza) => new[] { "Calle inicial","Avenida central","Taller","Fábrica" }[plaza];
+    public static string NombrePlaza(int plaza) => new[] { "Parking sur 1","Parking sur 2","Taller","Fábrica" }[plaza];
     float MaximaActual => velocidadMaxima*conduciendo.motor;
     public static bool EsCocheActual(Collider collider) => AlVolante && collider.attachedRigidbody==Activa.conduciendo.cuerpo;
     public static Vector3 PosicionSegura(Vector3 posicion) => AlVolante ? Activa.puntoAntesDeSubir : posicion;
@@ -80,28 +91,74 @@ public sealed class ConduccionCiudad : MonoBehaviour
             if (modelo == null) continue;
             Vector3 plaza = Plazas[i];
             if (Suelo(plaza,out float altura)) plaza.y=altura+.035f;
-            var raiz = Instantiate(modelo,plaza,Quaternion.Euler(0,i==0 ? 0 : 90,0),transform);
+            var raiz = Instantiate(modelo,plaza,Quaternion.Euler(0,i<2 ? 180 : 90,0),transform);
             raiz.name = "Aparcado · " + modelo.name;
-            var cuerpo = raiz.AddComponent<Rigidbody>();
-            cuerpo.isKinematic = true;
-            cuerpo.useGravity = false;
-            cuerpo.interpolation = RigidbodyInterpolation.Interpolate;
-            var caja = raiz.AddComponent<BoxCollider>();
-            caja.center = new Vector3(0,.68f,0);
-            caja.size = new Vector3(1.8f,1.34f,3.8f);
-            var claxon = raiz.AddComponent<AudioSource>();
-            claxon.playOnAwake = false;
-            claxon.clip = sonidoClaxon;
-            claxon.spatialBlend = 1f;
-            claxon.minDistance = 3f;
-            claxon.maxDistance = 55f;
-            claxon.rolloffMode = AudioRolloffMode.Linear;
-            claxon.volume = .7f;
-            aparcados.Add(new Coche { plaza=i,cuerpo=cuerpo,caja=caja,carroceria=raiz.GetComponentsInChildren<Renderer>(),claxon=claxon });
+            Registrar(raiz,i);
         }
+        var grupo = GameObject.Find("Vehiculos_Aparcados");
+        var calles = GameObject.Find("Carreteras");
+        if (grupo)
+            foreach (Transform coche in grupo.transform)
+            {
+                if (!coche.name.StartsWith("Vehicle_")) continue;
+                if (calles && EnCarril(coche.position, calles.transform)) coche.gameObject.SetActive(false);
+                else Registrar(coche.gameObject);
+            }
         CrearCabina();
     }
 
+    // Los módulos de calzada tienen 20 m de largo. Los bordillos quedan fuera del carril.
+    static bool EnCarril(Vector3 punto, Transform calles)
+    {
+        foreach (Transform tramo in calles)
+        {
+            if (!tramo.gameObject.activeInHierarchy) continue;
+            var d = Quaternion.Inverse(tramo.rotation) * (punto - tramo.position);
+            bool cruce = tramo.name.Contains("Intersection") || tramo.name.Contains("Corner");
+            if (cruce && Mathf.Abs(d.x)<4.5f && Mathf.Abs(d.z)<4.5f) return true;
+            if (!tramo.name.StartsWith("Road Lane")) continue;
+            // La dirección se deduce de los módulos vecinos para respetar los giros del mapa.
+            if (Mathf.Abs(d.x)>11 || Mathf.Abs(d.z)>11) continue;
+            foreach (Transform vecino in calles)
+            {
+                if (vecino==tramo || !vecino.name.StartsWith("Road") ||
+                    !(vecino.name.Contains("Lane") || vecino.name.Contains("Intersection") || vecino.name.Contains("Corner"))) continue;
+                Vector3 eje = vecino.position-tramo.position;
+                float largo=eje.magnitude;
+                if (largo<19 || largo>21) continue;
+                Vector3 delta=punto-tramo.position;
+                float avance=Vector3.Dot(delta,eje/largo);
+                if (avance>=0 && avance<=10.1f && (delta-eje*(avance/largo)).sqrMagnitude<20.25f) return true;
+            }
+        }
+        return false;
+    }
+
+    public void Registrar(GameObject raiz, int plaza=-1, System.Action desalojar=null)
+    {
+        if (!raiz.TryGetComponent<Rigidbody>(out var cuerpo)) cuerpo=raiz.AddComponent<Rigidbody>();
+        cuerpo.isKinematic=true;
+        cuerpo.useGravity=false;
+        cuerpo.interpolation=RigidbodyInterpolation.Interpolate;
+        if (!raiz.TryGetComponent<BoxCollider>(out var caja))
+        {
+            caja=raiz.AddComponent<BoxCollider>();
+            var filtro=raiz.GetComponent<MeshFilter>();
+            if (filtro && filtro.sharedMesh)
+            {
+                caja.center=filtro.sharedMesh.bounds.center;
+                caja.size=filtro.sharedMesh.bounds.size;
+            }
+            else { caja.center=new Vector3(0,.68f,0); caja.size=new Vector3(1.8f,1.34f,3.8f); }
+        }
+        var claxon=raiz.AddComponent<AudioSource>();
+        claxon.playOnAwake=false;
+        claxon.clip=sonidoClaxon;
+        claxon.spatialBlend=1;
+        claxon.maxDistance=55;
+        aparcados.Add(new Coche {plaza=plaza,cuerpo=cuerpo,caja=caja,claxon=claxon,
+            carroceria=raiz.GetComponentsInChildren<Renderer>(),desalojar=desalojar});
+    }
     void Update()
     {
         var teclado = Keyboard.current;
@@ -109,6 +166,20 @@ public sealed class ConduccionCiudad : MonoBehaviour
         if (AlVolante)
         {
             if (PausaJuego.Activa || TransicionEscena.EnCurso) return;
+            if (!jugador.MovilEnUso)
+            {
+                if (teclado.zKey.wasPressedThisFrame) Senalizar(-1);
+                if (teclado.xKey.wasPressedThisFrame) Senalizar(1);
+            }
+            if (teclado.f6Key.wasPressedThisFrame || (!jugador.MovilEnUso && teclado.rKey.wasPressedThisFrame))
+            {
+                emitiendo=!emitiendo;
+                if (!emitiendo) radio.Pause();
+                else if (radio.clip) radio.UnPause();
+            }
+            if (emitiendo) EmitirRadio();
+            ActualizarLuces();
+            if (jugador.MovilEnUso) return;
             if (teclado.gKey.wasPressedThisFrame && Mathf.Abs(velocidad)<.35f && ProbarSalida(out var alSuelo))
             {
                 Bajar(alSuelo);
@@ -128,11 +199,11 @@ public sealed class ConduccionCiudad : MonoBehaviour
         float mejor = 3.5f;
         foreach (var coche in aparcados)
         {
-            Vector3 delta = coche.caja.bounds.center-vista.transform.position;
+            Vector3 delta = coche.caja.ClosestPoint(vista.transform.position)-vista.transform.position;
             float distancia=delta.magnitude;
             if (distancia>=mejor || Vector3.Dot(vista.transform.forward,delta.normalized)<.35f) continue;
             if (Physics.Raycast(vista.transform.position,delta.normalized,out var impacto,distancia,
-                    Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) && impacto.collider!=coche.caja) continue;
+                    Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore) && impacto.collider.attachedRigidbody!=coche.cuerpo) continue;
             cerca=coche;
             mejor=distancia;
         }
@@ -162,13 +233,25 @@ public sealed class ConduccionCiudad : MonoBehaviour
 
     void Subir(Coche coche)
     {
+        coche.desalojar?.Invoke();
+        coche.desalojar=null;
         conduciendo=coche;
         coche.motor=1f+.13f*NivelMejora(coche.plaza,"motor");
         coche.transmision=1f+.17f*NivelMejora(coche.plaza,"transmision");
         coche.frenos=1f+.24f*NivelMejora(coche.plaza,"frenos");
-        Progreso.Instancia.PonerContador("garaje-ultimo",coche.plaza);
+        if (coche.plaza>=0) Progreso.Instancia.PonerContador("garaje-ultimo",coche.plaza);
         cerca=null;
         velocidad=giro=gasVisual=frenoVisual=0f;
+        rumboMovimiento=coche.cuerpo.rotation.eulerAngles.y;
+        MontarLuces(coche.caja);
+        if (!radio)
+        {
+            radio=gameObject.AddComponent<AudioSource>();
+            radio.playOnAwake=false;
+            radio.spatialBlend=0;
+        }
+        neumaticos=coche.cuerpo.gameObject.AddComponent<EfectosDerrape>();
+        neumaticos.Preparar(coche.caja);
         vistaCabina=0;
         puntoAntesDeSubir=jugador.transform.position;
         padreCamara=vista.transform.parent;
@@ -195,8 +278,10 @@ public sealed class ConduccionCiudad : MonoBehaviour
         if (!AlVolante || PausaJuego.Activa || TransicionEscena.EnCurso || Keyboard.current==null) return;
         var teclado=Keyboard.current;
         var cuerpo=conduciendo.cuerpo;
-        bool freno=teclado.spaceKey.isPressed;
-        bool adelante=teclado.wKey.isPressed && !freno, atras=teclado.sKey.isPressed && !freno;
+        bool movil=jugador.MovilEnUso;
+        bool freno=teclado.rightCtrlKey.isPressed || (!movil && teclado.spaceKey.isPressed);
+        bool adelante=(teclado.upArrowKey.isPressed || (!movil && teclado.wKey.isPressed)) && !freno;
+        bool atras=(teclado.downArrowKey.isPressed || (!movil && teclado.sKey.isPressed)) && !freno;
         float maxima=MaximaActual;
         float respuesta=aceleracion*conduciendo.transmision;
         float fuerzaFreno=frenado*conduciendo.frenos;
@@ -206,16 +291,24 @@ public sealed class ConduccionCiudad : MonoBehaviour
         float paso=Time.fixedDeltaTime;
         velocidad=Mathf.MoveTowards(velocidad,objetivo,(freno||cambio ? fuerzaFreno :
             !adelante&&!atras ? respuesta*.38f : respuesta)*paso);
-        float mando=(teclado.dKey.isPressed?1f:0f)-(teclado.aKey.isPressed?1f:0f);
+        bool derecha=teclado.rightArrowKey.isPressed || (!movil && teclado.dKey.isPressed);
+        bool izquierda=teclado.leftArrowKey.isPressed || (!movil && teclado.aKey.isPressed);
+        float mando=(derecha?1f:0f)-(izquierda?1f:0f);
         giro=Mathf.MoveTowards(giro,mando,paso*4f);
         float rapidez=Mathf.Abs(velocidad);
-        float virar=giro*Mathf.Sign(velocidad)*Mathf.Lerp(88,41,Mathf.Clamp01(rapidez/maxima))
+        bool derrape=teclado.leftShiftKey.isPressed && velocidad>6f;
+        float virar=(derrape ? 1.65f : 1f)*giro*Mathf.Sign(velocidad)*Mathf.Lerp(88,41,Mathf.Clamp01(rapidez/maxima))
             *Mathf.Clamp01(rapidez/2f)*paso;
         Quaternion rotacion=cuerpo.rotation*Quaternion.Euler(0,virar,0);
-        Vector3 avance=rotacion*Vector3.forward*velocidad*paso;
+        float rumbo=rotacion.eulerAngles.y;
+        float angulo=Mathf.Clamp(Mathf.DeltaAngle(rumbo,rumboMovimiento),-47f,47f);
+        rumboMovimiento=Mathf.LerpAngle(rumbo+angulo,rumbo,1f-Mathf.Exp(-(derrape?1.5f:10f)*paso));
+        if (derrape) velocidad=Mathf.MoveTowards(velocidad,0,Mathf.Abs(angulo)*.042f*paso);
+        Vector3 avance=Quaternion.Euler(0,rumboMovimiento,0)*Vector3.forward*velocidad*paso;
         Vector3 origen=cuerpo.position;
         if(avance.sqrMagnitude>.000001f && Choca(origen,rotacion,avance))
         {
+            neumaticos.Ajustar(0);
             velocidad=0;
             return;
         }
@@ -224,9 +317,11 @@ public sealed class ConduccionCiudad : MonoBehaviour
             destino.y=Mathf.MoveTowards(origen.y,piso+.035f,paso*3.5f);
         else
         {
+            neumaticos.Ajustar(0);
             velocidad=0;
             return;
         }
+        neumaticos.Ajustar(derrape ? Mathf.InverseLerp(4,35,Mathf.Abs(angulo))*Mathf.InverseLerp(5,12,rapidez) : 0);
         cuerpo.MovePosition(destino);
         cuerpo.MoveRotation(rotacion);
         jugador.transform.position=destino+Vector3.up;
@@ -236,8 +331,8 @@ public sealed class ConduccionCiudad : MonoBehaviour
     {
         var caja=conduciendo.caja;
         // Se deja margen vertical en la base para pasar por bordillos bajos.
-        Vector3 mitad=new(.82f,.44f,1.77f);
-        int n=Physics.BoxCastNonAlloc(origen+rotacion*caja.center+Vector3.up*.16f,mitad,avance.normalized,
+        Vector3 mitad=Vector3.Scale(caja.size*.46f,caja.transform.lossyScale); mitad.y*=.72f;
+        int n=Physics.BoxCastNonAlloc(origen+rotacion*Vector3.Scale(caja.center,caja.transform.lossyScale)+Vector3.up*.16f,mitad,avance.normalized,
             impactos,rotacion,avance.magnitude+.05f,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
         for(int i=0;i<n;i++)
         {
@@ -266,7 +361,9 @@ public sealed class ConduccionCiudad : MonoBehaviour
         var raiz=conduciendo.cuerpo.transform;
         foreach(float lado in new[] {-1f,1f})
         {
-            Vector3 candidato=raiz.position+raiz.right*lado*1.85f;
+            var caja=conduciendo.caja;
+            Vector3 candidato=caja.transform.TransformPoint(caja.center)+raiz.right*lado*(caja.size.x*Mathf.Abs(raiz.lossyScale.x)*.5f+.9f);
+            candidato.y=raiz.position.y;
             if(!Suelo(candidato,out var piso)) continue;
             salida=new Vector3(candidato.x,piso+1.02f,candidato.z);
             if (!Physics.CheckCapsule(salida+Vector3.up*.37f,salida-Vector3.up*.37f,.42f,
@@ -278,6 +375,13 @@ public sealed class ConduccionCiudad : MonoBehaviour
 
     void Bajar(Vector3 salida)
     {
+        if (jugador.MovilEnUso) Movil.CerrarPorJornada();
+        if (luces) Destroy(luces.gameObject);
+        neumaticos.Ajustar(0);
+        Destroy(neumaticos);
+        radio.Pause();
+        emitiendo=false;
+        intermitente=0;
         float rumbo=conduciendo.cuerpo.rotation.eulerAngles.y;
         MostrarCarroceria(true);
         cabina.SetActive(false);
@@ -449,12 +553,64 @@ public sealed class ConduccionCiudad : MonoBehaviour
         return pieza.transform;
     }
 
+    void MontarLuces(BoxCollider caja)
+    {
+        if (!ambar)
+        {
+            ambar=new Material(aluminio);
+            ambar.color=new Color(1,.42f,.025f);
+            ambar.EnableKeyword("_EMISSION");
+            ambar.SetColor("_EmissionColor",ambar.color*2.5f);
+        }
+        luces=new GameObject("Intermitentes").transform;
+        luces.SetParent(caja.transform,false);
+        var mitad=caja.size*.5f;
+        foreach (int lado in new[]{-1,1})
+        {
+            var par=new GameObject(lado<0?"Izquierda":"Derecha").transform;
+            par.SetParent(luces,false);
+            foreach (int extremo in new[]{-1,1})
+            {
+                var punto=caja.center+new Vector3(lado*mitad.x*.85f,-mitad.y*.12f,extremo*(mitad.z+.025f));
+                Pieza(par,"Piloto",punto,new Vector3(.20f,.09f,.07f),ambar);
+            }
+            par.gameObject.SetActive(false);
+        }
+    }
+
+    void EmitirRadio()
+    {
+        if (!radio.isPlaying)
+        {
+            if (canciones==null || canciones.Length==0) return;
+            locutor=!locutor && locuciones!=null && locuciones.Length>0;
+            radio.clip=locutor ? locuciones[locucion++ % locuciones.Length] : canciones[cancion++ % canciones.Length];
+            if (!radio.clip) return;
+            radio.Play();
+        }
+        float borde=Mathf.Min(radio.time, radio.clip.length-radio.time);
+        radio.volume=(locutor ? .83f : .52f)*Mathf.Clamp01(borde/.16f);
+    }
+
+    void Senalizar(int lado)
+    {
+        intermitente=intermitente==lado ? 0 : lado;
+        inicioSenal=Time.time;
+    }
+
+    void ActualizarLuces()
+    {
+        destello=intermitente!=0 && Mathf.Repeat(Time.time-inicioSenal,.76f)<.38f;
+        luces.GetChild(0).gameObject.SetActive(destello && intermitente<0);
+        luces.GetChild(1).gameObject.SetActive(destello && intermitente>0);
+    }
+
     void OnGUI()
     {
-        if(PausaJuego.Activa || (cerca==null && !AlVolante)) return;
+        if(PausaJuego.Activa || (jugador && jugador.MovilEnUso) || (cerca==null && !AlVolante)) return;
         string texto=AlVolante
-            ? $"{Mathf.RoundToInt(Mathf.Abs(velocidad)*3.6f)} km/h    W/S Pedales    A/D Volante    Clic Claxon    V Pedalera    C Cámara    G Salir"
-            : "G   Conducir";
+            ? $"{Mathf.RoundToInt(Mathf.Abs(velocidad)*3.6f)} km/h   {(destello ? (intermitente<0 ? "◀" : "▶") : " ")}   W/S Pedales   A/D Girar   Mayús Derrape   Z/X Intermitentes   M Móvil (conducir con flechas)   R Radio   G Salir"
+            : cerca.desalojar!=null ? "G   Sacar al conductor y conducir" : "G   Conducir";
         var size=GUI.skin.box.CalcSize(new GUIContent(texto));
         GUI.Box(new Rect(Screen.width*.5f-size.x*.5f-16,Screen.height-53,size.x+32,30),texto);
     }
@@ -462,6 +618,7 @@ public sealed class ConduccionCiudad : MonoBehaviour
     void OnDestroy()
     {
         if (Activa==this) Activa=null;
+        Destroy(ambar);
         Destroy(goma);
         Destroy(aluminio);
         Destroy(cuero);

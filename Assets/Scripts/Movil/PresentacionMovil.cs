@@ -40,13 +40,30 @@ public sealed class PresentacionMovil : MonoBehaviour
     Quaternion rotacionOriginal;
     Quaternion manoOriginal, jugadorOriginal;
     float fovOriginal, nearOriginal, reloj, toqueRestante, encuadre;
-    bool cerrarPendiente;
+    bool cerrarPendiente, enCoche;
     CursorLockMode cursorAnterior;
     bool cursorVisibleAnterior;
     readonly RaycastHit[] impactos = new RaycastHit[20];
 
     public bool Abrir(CamaraPrimeraPersona control)
     {
+        if (Estado == Fase.Cerrado && control && ConduccionCiudad.CamaraConductor)
+        {
+            jugador=control;
+            Camara=ConduccionCiudad.CamaraConductor;
+            cursorAnterior=Cursor.lockState;
+            cursorVisibleAnterior=Cursor.visible;
+            nearOriginal=Camara.nearClipPlane;
+            Camara.nearClipPlane=Mathf.Min(nearOriginal,.025f);
+            enCoche=true;
+            CrearTelefono();
+            Anclaje.localPosition=new Vector3(.055f,-.015f,.22f);
+            telefono.gameObject.SetActive(true);
+            jugador.BloquearParaMovil(true);
+            jugador.SetCursor(false);
+            Estado=Fase.Listo;
+            return true;
+        }
         if (Estado != Fase.Cerrado || control == null || !control.enabled
             || control.animator == null || control.cameraHolder == null) return false;
 
@@ -94,6 +111,7 @@ public sealed class PresentacionMovil : MonoBehaviour
 
     public void SolicitarCierre()
     {
+        if (enCoche) { Cancelar(); return; }
         if (Estado == Fase.Sacar) cerrarPendiente = true;
         else if (Estado == Fase.Listo)
         {
@@ -106,19 +124,20 @@ public sealed class PresentacionMovil : MonoBehaviour
 
     public void Tocar()
     {
-        if (!Interactivo || toqueRestante > 0f) return;
+        if (enCoche || !Interactivo || toqueRestante > 0f) return;
         toqueRestante = tocar != null ? tocar.length : 0.52f;
         Disparar("Phone_Tap");
     }
 
     public void AntesDeAnimar()
     {
-        if (Estado != Fase.Cerrado && pose != null) pose.Restaurar();
+        if (!enCoche && Estado != Fase.Cerrado && pose != null) pose.Restaurar();
     }
 
     public void Actualizar(float dt)
     {
         if (Estado == Fase.Cerrado) return;
+        if (enCoche) { if (!ConduccionCiudad.AlVolante) Cancelar(); return; }
         if (jugador == null || !jugador.enabled || Camara == null || pose == null)
         {
             Cancelar();
@@ -214,13 +233,13 @@ public sealed class PresentacionMovil : MonoBehaviour
         if (telefono != null) Destroy(telefono.gameObject);
         if (Anclaje != null) Destroy(Anclaje.gameObject);
         Anclaje = new GameObject("Anclaje del teléfono").transform;
-        Anclaje.SetParent(pose.Mano, false);
+        Anclaje.SetParent(enCoche ? Camara.transform : pose.Mano, false);
         telefono = new GameObject("Teléfono del jugador").transform;
-        Vector3 escala = pose.Mano.lossyScale;
+        Vector3 escala = Anclaje.lossyScale;
         float menor = Mathf.Min(escala.x, Mathf.Min(escala.y, escala.z));
         float mayor = Mathf.Max(escala.x, Mathf.Max(escala.y, escala.z));
         // Una escala desigual deforma el cristal si hereda los giros de la muñeca.
-        bool uniforme = menor > 0f && mayor - menor < 0.005f;
+        bool uniforme = enCoche || menor > 0f && mayor - menor < 0.005f;
         telefono.SetParent(uniforme ? Anclaje : transform, false);
         if (uniforme) telefono.localScale = Vector3.one / mayor;
         Shader shader = Shader.Find("Universal Render Pipeline/Lit");
@@ -288,14 +307,17 @@ public sealed class PresentacionMovil : MonoBehaviour
     {
         if (Estado == Fase.Cerrado) return;
         Estado = Fase.Cerrado;
-        if (pose != null) pose.Restaurar();
+        if (!enCoche && pose != null) pose.Restaurar();
         if (telefono != null) { telefono.gameObject.SetActive(false); Destroy(telefono.gameObject); }
         if (Anclaje != null) Destroy(Anclaje.gameObject);
         Anclaje = null;
         if (Camara != null)
         {
-            Camara.transform.SetLocalPositionAndRotation(posicionOriginal, rotacionOriginal);
-            Camara.fieldOfView = fovOriginal;
+            if (!enCoche)
+            {
+                Camara.transform.SetLocalPositionAndRotation(posicionOriginal, rotacionOriginal);
+                Camara.fieldOfView = fovOriginal;
+            }
             Camara.nearClipPlane = nearOriginal;
         }
         if (jugador != null)
@@ -305,7 +327,7 @@ public sealed class PresentacionMovil : MonoBehaviour
             Cursor.lockState = cursorAnterior;
             Cursor.visible = cursorVisibleAnterior;
         }
-        if (animator != null)
+        if (!enCoche && animator != null)
         {
             int capa = animator.GetLayerIndex("Teléfono");
             if (capa >= 0)
@@ -316,6 +338,7 @@ public sealed class PresentacionMovil : MonoBehaviour
                 animator.Play("Teléfono.Inactivo", capa, 0f);
             }
         }
+        enCoche = false;
         cerrarPendiente = false;
     }
 

@@ -1,14 +1,27 @@
 using UnityEngine;
 
+[DefaultExecutionOrder(40)]
 public sealed class TraficoCiudad : MonoBehaviour
 {
     [SerializeField] GameObject[] modelos;
+    [SerializeField] GameObject modeloConductor;
+    [SerializeField] RuntimeAnimatorController animaciones;
     const float Radio = 4.5f;
     static readonly Vector3[][] Circuitos =
     {
         new[] { P(3.4f,3.4f),P(116.6f,3.4f),P(116.6f,56.6f),P(3.4f,56.6f) },
-        new[] { P(3.4f,63.4f),P(116.6f,63.4f),P(116.6f,116.6f),P(3.4f,116.6f) }
+        new[] { P(3.4f,63.4f),P(116.6f,63.4f),P(116.6f,116.6f),P(3.4f,116.6f) },
+        Manzana(240,120,320,240), Manzana(240,240,320,320),
+        Manzana(120,320,240,400), Manzana(240,320,320,400),
+        Manzana(0,240,120,320)
     };
+
+    static Vector3[] Manzana(float oeste,float sur,float este,float norte)
+    {
+        const float carril=3.4f;
+        return new[] {P(oeste+carril,sur+carril),P(este-carril,sur+carril),
+            P(este-carril,norte-carril),P(oeste+carril,norte-carril)};
+    }
 
     sealed class Vehiculo
     {
@@ -25,12 +38,15 @@ public sealed class TraficoCiudad : MonoBehaviour
 
     void Start()
     {
-        coches = new Vehiculo[modelos.Length];
+        var conduccion=ConduccionCiudad.Activa;
+        if (!conduccion || modelos==null || modelos.Length==0) return;
+        coches = new Vehiculo[Circuitos.Length*3];
         for (int i=0;i<coches.Length;i++)
         {
-            if (modelos[i] == null) continue;
-            var go = Instantiate(modelos[i],transform);
-            go.name = "Tráfico · "+modelos[i].name;
+            var modelo=modelos[i%modelos.Length];
+            if (!modelo) continue;
+            var go = Instantiate(modelo,transform);
+            go.name = "Tráfico · "+modelo.name;
             var cuerpo = go.GetComponent<Rigidbody>();
             if (cuerpo == null) cuerpo=go.AddComponent<Rigidbody>();
             cuerpo.isKinematic=true;
@@ -42,12 +58,51 @@ public sealed class TraficoCiudad : MonoBehaviour
                 caja.center=new Vector3(0,.75f,0);
                 caja.size=new Vector3(1.9f,1.5f,4.2f);
             }
-            var coche = new Vehiculo { cuerpo=cuerpo,ruta=Circuitos[i%2],
-                distancia=i*61f+12f,maximo=7f+i%3*.65f };
+            var coche = new Vehiculo { cuerpo=cuerpo,ruta=Circuitos[i%Circuitos.Length],
+                distancia=(i/Circuitos.Length)*87f+(i%Circuitos.Length)*11f+12f,maximo=7f+i%3*.65f };
             coches[i]=coche;
             Pose(coche,coche.distancia,out var p,out var f);
             cuerpo.position=p;
             cuerpo.rotation=Quaternion.LookRotation(f);
+            int indice=i;
+            var conductor = modeloConductor ? Instantiate(modeloConductor,go.transform,false) : null;
+            if (conductor)
+            {
+                conductor.name="Conductor";
+                conductor.transform.localPosition=new Vector3(-.36f,.42f,.06f);
+                conductor.transform.localScale=Vector3.one*.78f;
+                var rig=conductor.GetComponentInChildren<Animator>();
+                if (rig && rig.isHuman)
+                {
+                    foreach (var pierna in new[]{HumanBodyBones.LeftUpperLeg,HumanBodyBones.RightUpperLeg})
+                    {
+                        var muslo=rig.GetBoneTransform(pierna);
+                        if (muslo) muslo.Rotate(go.transform.right,-75,Space.World);
+                    }
+                }
+            }
+            // El conductor se registra aparte: la cámara interior sólo oculta la carrocería.
+            if (conductor) conductor.transform.SetParent(transform,true);
+            conduccion.Registrar(go,desalojar:() =>
+            {
+                coches[indice]=null;
+                if (!conductor) return;
+                conductor.transform.SetParent(transform,true);
+                Vector3 salida=go.transform.position-go.transform.right*2.15f-go.transform.forward*.7f;
+                if (Physics.Raycast(salida+Vector3.up*2,Vector3.down,out var suelo,4,
+                    Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)) salida.y=suelo.point.y;
+                conductor.transform.SetPositionAndRotation(salida,Quaternion.LookRotation(-go.transform.right));
+                conductor.transform.localScale=Vector3.one;
+                var rig=conductor.GetComponentInChildren<Animator>();
+                if (rig && animaciones)
+                {
+                    rig.runtimeAnimatorController=animaciones;
+                    rig.Rebind();
+                    rig.SetBool("IsGrounded",true);
+                }
+                Destroy(conductor,20f);
+            });
+            if (conductor) conductor.transform.SetParent(go.transform,true);
         }
     }
 
@@ -68,7 +123,7 @@ public sealed class TraficoCiudad : MonoBehaviour
                 if (objeto.attachedRigidbody==coche.cuerpo) continue;
                 if (objeto.GetComponentInParent<CamaraPrimeraPersona>() != null
                     || objeto.GetComponentInParent<NpcDialogo>() != null
-                    || objeto.GetComponentInParent<TraficoCiudad>() == this) { frenar=true; break; }
+                    || objeto.attachedRigidbody != null) { frenar=true; break; }
             }
             coche.velocidad=Mathf.MoveTowards(coche.velocidad,frenar?0:coche.maximo,Time.fixedDeltaTime*(frenar?9:2.6f));
             coche.distancia+=coche.velocidad*Time.fixedDeltaTime;
