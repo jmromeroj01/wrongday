@@ -202,5 +202,6 @@ public partial class Progreso
     {
         minutosMundo = 0;
         movimientos.Clear();
+        vehiculosGuardados.Clear();   // Partida nueva: los coches vuelven a su sitio original
     }
 }

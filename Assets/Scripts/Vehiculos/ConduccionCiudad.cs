@@ -24,6 +24,10 @@ public sealed class ConduccionCiudad : MonoBehaviour
         public BoxCollider caja;
         public Renderer[] carroceria;
         public AudioSource claxon;
+        public CocheDeportivo deportivo;     // null en los coches normales
+        public Transform[] ruedas;           // solo en los modelos con ruedas sueltas (WHEEL_FL...)
+        public Quaternion[] giroInicialRuedas;
+        public float radioRueda;
     }
 
     readonly List<Coche> aparcados = new();
@@ -60,7 +64,16 @@ public sealed class ConduccionCiudad : MonoBehaviour
         plaza<0 ? 0 : Mathf.Clamp(Progreso.Instancia.Contador($"garaje-{plaza}-{mejora}"),0,2);
 
     public static string NombrePlaza(int plaza) => new[] { "Parking sur 1","Parking sur 2","Taller","Fábrica" }[plaza];
-    float MaximaActual => velocidadMaxima*conduciendo.motor;
+    float MaximaActual => velocidadMaxima*conduciendo.motor*MultiplicadorVelocidad();
+    AudioSource motorSonido;
+    AudioClip sonidoMotor;
+    float vueltaRuedas;
+
+    float MultiplicadorVelocidad()
+    {
+        if (conduciendo.deportivo == null) return 1f;
+        return conduciendo.deportivo.multiplicadorVelocidad;
+    }
     public static bool EsCocheActual(Collider collider) => AlVolante && collider.attachedRigidbody==Activa.conduciendo.cuerpo;
     public static Vector3 PosicionSegura(Vector3 posicion) => AlVolante ? Activa.puntoAntesDeSubir : posicion;
     public static bool SalirPorJornada(Vector3 salida)
@@ -93,6 +106,8 @@ public sealed class ConduccionCiudad : MonoBehaviour
             if (Suelo(plaza,out float altura)) plaza.y=altura+.035f;
             var raiz = Instantiate(modelo,plaza,Quaternion.Euler(0,i<2 ? 180 : 90,0),transform);
             raiz.name = "Aparcado · " + modelo.name;
+            // Id fijo para el guardado de vehículos: la plaza no cambia entre partidas
+            raiz.AddComponent<IdentidadVehiculo>().id = "plaza-" + i;
             Registrar(raiz,i);
         }
         var grupo = GameObject.Find("Vehiculos_Aparcados");
@@ -104,6 +119,9 @@ public sealed class ConduccionCiudad : MonoBehaviour
                 if (calles && EnCarril(coche.position, calles.transform)) coche.gameObject.SetActive(false);
                 else Registrar(coche.gameObject);
             }
+        // Coches de lujo escondidos por el mapa (Vehicles/LuxuryCars): se conducen con este mismo sistema
+        foreach (var lujo in FindObjectsByType<CocheDeportivo>(FindObjectsSortMode.None))
+            Registrar(lujo.gameObject);
         CrearCabina();
     }
 
@@ -156,8 +174,70 @@ public sealed class ConduccionCiudad : MonoBehaviour
         claxon.clip=sonidoClaxon;
         claxon.spatialBlend=1;
         claxon.maxDistance=55;
-        aparcados.Add(new Coche {plaza=plaza,cuerpo=cuerpo,caja=caja,claxon=claxon,
-            carroceria=raiz.GetComponentsInChildren<Renderer>(),desalojar=desalojar});
+        var coche=new Coche {plaza=plaza,cuerpo=cuerpo,caja=caja,claxon=claxon,
+            carroceria=raiz.GetComponentsInChildren<Renderer>(),desalojar=desalojar};
+        coche.deportivo=raiz.GetComponent<CocheDeportivo>();
+        BuscarRuedas(coche,raiz.transform);
+        aparcados.Add(coche);
+    }
+
+    // Los coches de lujo traen las ruedas como piezas sueltas (WHEEL_FL, WHEEL_FR, WHEEL_RL, WHEEL_RR)
+    static void BuscarRuedas(Coche coche, Transform raiz)
+    {
+        var lista=new List<Transform>();
+        foreach (Transform hijo in raiz)
+            if (hijo.name.ToUpper().StartsWith("WHEEL_")) lista.Add(hijo);
+        if (lista.Count==0) return;
+        coche.ruedas=lista.ToArray();
+        coche.giroInicialRuedas=new Quaternion[lista.Count];
+        for (int i=0;i<lista.Count;i++) coche.giroInicialRuedas[i]=lista[i].localRotation;
+        var malla=lista[0].GetComponent<Renderer>();
+        coche.radioRueda=malla ? Mathf.Max(.2f,malla.bounds.size.y*.5f) : .35f;
+    }
+
+    void GirarRuedas()
+    {
+        if (conduciendo.ruedas==null) return;
+        vueltaRuedas+=velocidad/conduciendo.radioRueda*Mathf.Rad2Deg*Time.deltaTime;
+        vueltaRuedas%=360f;
+        for (int i=0;i<conduciendo.ruedas.Length;i++)
+        {
+            var rueda=conduciendo.ruedas[i];
+            float direccion=0f;
+            // Las delanteras (FL y FR) también giran con el volante
+            if (rueda.name.ToUpper().EndsWith("FL") || rueda.name.ToUpper().EndsWith("FR")) direccion=giro*28f;
+            rueda.localRotation=Quaternion.Euler(0,direccion,0)*conduciendo.giroInicialRuedas[i]*Quaternion.Euler(vueltaRuedas,0,0);
+        }
+    }
+
+    // Sonido de motor sencillo hecho con ondas, igual que el claxon. Se repite sin cortes.
+    static AudioClip CrearMotor()
+    {
+        const int frecuencia = 22050;
+        var muestras = new float[frecuencia];
+        var azar = new System.Random(7);
+        float ruido = 0;
+        for (int i=0;i<muestras.Length;i++)
+        {
+            float t = (float)i/frecuencia;
+            float baseMotor = 2*Mathf.PI*48*t;
+            ruido = ruido*.92f + ((float)azar.NextDouble()-.5f)*.08f;
+            muestras[i] = .30f*Mathf.Sin(baseMotor) + .20f*Mathf.Sin(2*baseMotor) + .11f*Mathf.Sin(3*baseMotor)
+                + .06f*Mathf.Sin(6*baseMotor) + .07f*Mathf.Sign(Mathf.Sin(baseMotor*.5f))*Mathf.Sin(4*baseMotor) + ruido;
+        }
+        var clip = AudioClip.Create("Motor",muestras.Length,1,frecuencia,false);
+        clip.SetData(muestras,0);
+        return clip;
+    }
+
+    void ActualizarMotor()
+    {
+        if (!motorSonido) return;
+        float tono=1f;
+        if (conduciendo.deportivo!=null) tono=conduciendo.deportivo.tonoMotor;
+        float carga=Mathf.Clamp01(Mathf.Abs(velocidad)/MaximaActual);
+        motorSonido.pitch=Mathf.Lerp(motorSonido.pitch,(.7f+carga*1.25f+gasVisual*.12f)*tono,Time.deltaTime*6f);
+        motorSonido.volume=PausaJuego.Activa ? 0f : .16f+carga*.12f;
     }
     void Update()
     {
@@ -165,7 +245,9 @@ public sealed class ConduccionCiudad : MonoBehaviour
         if (teclado == null || vista == null) return;
         if (AlVolante)
         {
+            ActualizarMotor();
             if (PausaJuego.Activa || TransicionEscena.EnCurso) return;
+            GirarRuedas();
             if (!jugador.MovilEnUso)
             {
                 if (teclado.zKey.wasPressedThisFrame) Senalizar(-1);
@@ -250,6 +332,22 @@ public sealed class ConduccionCiudad : MonoBehaviour
             radio.playOnAwake=false;
             radio.spatialBlend=0;
         }
+        if (!motorSonido)
+        {
+            sonidoMotor=CrearMotor();
+            motorSonido=gameObject.AddComponent<AudioSource>();
+            motorSonido.clip=sonidoMotor;
+            motorSonido.loop=true;
+            motorSonido.playOnAwake=false;
+            motorSonido.spatialBlend=0;
+        }
+        motorSonido.pitch=.7f;
+        motorSonido.Play();
+        vueltaRuedas=0f;
+        // Los deportivos son más bajos: la cabina se encoge un poco para que la vista quede a su altura
+        float escalaCabina=1f;
+        if (coche.deportivo!=null) escalaCabina=coche.deportivo.alturaCabina;
+        cabina.transform.localScale=Vector3.one*escalaCabina;
         neumaticos=coche.cuerpo.gameObject.AddComponent<EfectosDerrape>();
         neumaticos.Preparar(coche.caja);
         vistaCabina=0;
@@ -282,9 +380,23 @@ public sealed class ConduccionCiudad : MonoBehaviour
         bool freno=teclado.rightCtrlKey.isPressed || (!movil && teclado.spaceKey.isPressed);
         bool adelante=(teclado.upArrowKey.isPressed || (!movil && teclado.wKey.isPressed)) && !freno;
         bool atras=(teclado.downArrowKey.isPressed || (!movil && teclado.sKey.isPressed)) && !freno;
+        // Valores de un coche normal. Los deportivos los cambian con su componente CocheDeportivo.
+        float multAceleracion=1f, multFrenado=1f, rapidezVolante=1f, giroExtra=1f;
+        float agarreDerrape=1.5f, anguloMaximo=47f, frenoDeMano=0f;
+        var deportivo=conduciendo.deportivo;
+        if (deportivo!=null)
+        {
+            multAceleracion=deportivo.multiplicadorAceleracion;
+            multFrenado=deportivo.multiplicadorFrenado;
+            rapidezVolante=deportivo.rapidezVolante;
+            giroExtra=deportivo.giroExtra;
+            agarreDerrape=deportivo.agarreDerrape;
+            anguloMaximo=deportivo.anguloMaximoDerrape;
+            frenoDeMano=deportivo.frenoDeMano;
+        }
         float maxima=MaximaActual;
-        float respuesta=aceleracion*conduciendo.transmision;
-        float fuerzaFreno=frenado*conduciendo.frenos;
+        float respuesta=aceleracion*conduciendo.transmision*multAceleracion;
+        float fuerzaFreno=frenado*conduciendo.frenos*multFrenado;
         float objetivo=adelante ? maxima : atras ? -maxima*.36f : 0f;
         bool cambio=velocidad*objetivo<0;
         if(cambio) objetivo=0;
@@ -294,16 +406,16 @@ public sealed class ConduccionCiudad : MonoBehaviour
         bool derecha=teclado.rightArrowKey.isPressed || (!movil && teclado.dKey.isPressed);
         bool izquierda=teclado.leftArrowKey.isPressed || (!movil && teclado.aKey.isPressed);
         float mando=(derecha?1f:0f)-(izquierda?1f:0f);
-        giro=Mathf.MoveTowards(giro,mando,paso*4f);
+        giro=Mathf.MoveTowards(giro,mando,paso*4f*rapidezVolante);
         float rapidez=Mathf.Abs(velocidad);
         bool derrape=teclado.leftShiftKey.isPressed && velocidad>6f;
-        float virar=(derrape ? 1.65f : 1f)*giro*Mathf.Sign(velocidad)*Mathf.Lerp(88,41,Mathf.Clamp01(rapidez/maxima))
+        float virar=(derrape ? 1.65f : 1f)*giroExtra*giro*Mathf.Sign(velocidad)*Mathf.Lerp(88,41,Mathf.Clamp01(rapidez/maxima))
             *Mathf.Clamp01(rapidez/2f)*paso;
         Quaternion rotacion=cuerpo.rotation*Quaternion.Euler(0,virar,0);
         float rumbo=rotacion.eulerAngles.y;
-        float angulo=Mathf.Clamp(Mathf.DeltaAngle(rumbo,rumboMovimiento),-47f,47f);
-        rumboMovimiento=Mathf.LerpAngle(rumbo+angulo,rumbo,1f-Mathf.Exp(-(derrape?1.5f:10f)*paso));
-        if (derrape) velocidad=Mathf.MoveTowards(velocidad,0,Mathf.Abs(angulo)*.042f*paso);
+        float angulo=Mathf.Clamp(Mathf.DeltaAngle(rumbo,rumboMovimiento),-anguloMaximo,anguloMaximo);
+        rumboMovimiento=Mathf.LerpAngle(rumbo+angulo,rumbo,1f-Mathf.Exp(-(derrape?agarreDerrape:10f)*paso));
+        if (derrape) velocidad=Mathf.MoveTowards(velocidad,0,(Mathf.Abs(angulo)*.042f+frenoDeMano)*paso);
         Vector3 avance=Quaternion.Euler(0,rumboMovimiento,0)*Vector3.forward*velocidad*paso;
         Vector3 origen=cuerpo.position;
         if(avance.sqrMagnitude>.000001f && Choca(origen,rotacion,avance))
@@ -380,6 +492,7 @@ public sealed class ConduccionCiudad : MonoBehaviour
         neumaticos.Ajustar(0);
         Destroy(neumaticos);
         radio.Pause();
+        if (motorSonido) motorSonido.Stop();
         emitiendo=false;
         intermitente=0;
         float rumbo=conduciendo.cuerpo.rotation.eulerAngles.y;
@@ -416,6 +529,7 @@ public sealed class ConduccionCiudad : MonoBehaviour
         MostrarCarroceria(vistaCabina==2);
         cabina.SetActive(vistaCabina!=2);
         Vector3 p=vistaCabina==2 ? new(0,3.5f,-7.1f) : vistaCabina==1 ? new(-.37f,1.04f,-.02f) : new(-.37f,1.49f,-.27f);
+        if (vistaCabina!=2) p*=cabina.transform.localScale.y;   // en los deportivos la cabina es más baja
         Quaternion r=Quaternion.Euler(vistaCabina==1?52f:vistaCabina==2?17f:7f,0,0);
         vista.transform.localPosition=Vector3.Lerp(vista.transform.localPosition,p,factor);
         vista.transform.localRotation=Quaternion.Slerp(vista.transform.localRotation,r,factor);
@@ -625,5 +739,6 @@ public sealed class ConduccionCiudad : MonoBehaviour
         Destroy(tapiceria);
         Destroy(revestimiento);
         Destroy(sonidoClaxon);
+        if (sonidoMotor) Destroy(sonidoMotor);
     }
 }

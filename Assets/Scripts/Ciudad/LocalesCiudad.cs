@@ -7,6 +7,14 @@ public sealed class LocalesCiudad : MonoBehaviour
 {
     [SerializeField] CamaraPrimeraPersona jugador;
     [SerializeField] Transform[] fachadas;
+    [Tooltip("Puerta de cada local (mismo orden que los nombres). Si está vacía se usa la puerta de cajas de siempre.")]
+    [SerializeField] GameObject[] puertasEntrada;
+    [Header("Casa del protagonista (opcional)")]
+    [Tooltip("Cama de la casa del protagonista: se duerme y se guarda en ella, y ahí se despierta. Vacío = solo 'Mi piso'.")]
+    [SerializeField] Transform camaCasa;
+    [Tooltip("Sillón de la casa del protagonista para descansar una hora")]
+    [SerializeField] Transform sillonCasa;
+    int accionCasa = -1;   // 6 = dormir, 7 = descansar (las mismas acciones que en "Mi piso")
     const string Encargo = "noche-de-ensayo";
     const string Favor = "pedido-del-bar";
     const int Taller=5, Cafeteria=6, Estacion=7, Hospital=8, Comisaria=9;
@@ -85,7 +93,18 @@ public sealed class LocalesCiudad : MonoBehaviour
             Caja(raiz.transform, "Pared", new(signo*5.5f,1.5f,0),new(.2f,3,12),pared);
             if(local!=3 || signo<0) Caja(raiz.transform, "Pared", new(0,1.5f,signo*6),new(11,3,.2f),pared);
         }
-        Caja(raiz.transform, "Salida", new(0,1.05f,-5.87f),new(1.45f,2.1f,.12f),acento);
+        var salidaLocal = Caja(raiz.transform, "Salida", new(0,1.05f,-5.87f),new(1.45f,2.1f,.12f),acento);
+        GameObject modeloSalida = ModeloPuerta(local);
+        if (modeloSalida != null && local != 3)
+        {
+            // Por dentro la puerta es solo decorativa: para salir se sigue usando E como siempre
+            salidaLocal.GetComponent<Renderer>().enabled = false;
+            var puertaSalida = Instantiate(modeloSalida,raiz.transform);
+            puertaSalida.name = "Puerta de salida";
+            puertaSalida.transform.SetLocalPositionAndRotation(new Vector3(0,0,-5.87f),Quaternion.Euler(0,180,0));
+            var control = puertaSalida.GetComponent<PuertaInteractiva>();
+            if (control != null) Destroy(control);
+        }
         Texto(raiz.transform,"SALIDA",new(0,2.16f,-5.78f),180,.065f);
         if (local!=4)
         {
@@ -218,13 +237,43 @@ public sealed class LocalesCiudad : MonoBehaviour
         var entrada = new GameObject("Puerta · "+Nombres[local]);
         entrada.transform.SetParent(transform,false);
         entrada.transform.SetPositionAndRotation(paredExterior + normal * .11f,Quaternion.LookRotation(-normal));
-        Caja(entrada.transform,"Marco de entrada",new(0,.98f,.04f),new(1.35f,1.96f,.10f),metal)
+        GameObject modelo = ModeloPuerta(local);
+        if (modelo == null)
+        {
+            Caja(entrada.transform,"Marco de entrada",new(0,.98f,.04f),new(1.35f,1.96f,.10f),metal)
+                .GetComponent<Collider>().enabled = false;
+            Caja(entrada.transform,"Hoja de puerta",new(0,.93f,-.035f),new(1.18f,1.85f,.08f),madera)
+                .GetComponent<Collider>().enabled = false;
+            Caja(entrada.transform,"Placa",new(0,2.15f,-.025f),new(1.83f,.28f,.075f),acento)
+                .GetComponent<Collider>().enabled = false;
+            Texto(entrada.transform,Nombres[local],new(0,2.15f,-.076f),0,.031f);
+            return;
+        }
+        // Puerta del pack: se abre sola al acercarse y se entra con E como siempre.
+        // Detrás va un fondo oscuro para que al abrirse parezca que hay un recibidor.
+        Caja(entrada.transform,"Recibidor oscuro",new(0,1.05f,.05f),new(1.02f,2.1f,.04f),Oscuro())
             .GetComponent<Collider>().enabled = false;
-        Caja(entrada.transform,"Hoja de puerta",new(0,.93f,-.035f),new(1.18f,1.85f,.08f),madera)
+        var puerta = Instantiate(modelo,entrada.transform);
+        puerta.name = "Puerta";
+        puerta.transform.SetLocalPositionAndRotation(new Vector3(0,0,-.02f),Quaternion.identity);
+        var control = puerta.GetComponent<PuertaInteractiva>();
+        if (control != null) control.abrirAlAcercarse = true;
+        Caja(entrada.transform,"Placa",new(0,2.42f,-.045f),new(1.83f,.28f,.075f),acento)
             .GetComponent<Collider>().enabled = false;
-        Caja(entrada.transform,"Placa",new(0,2.15f,-.025f),new(1.83f,.28f,.075f),acento)
-            .GetComponent<Collider>().enabled = false;
-        Texto(entrada.transform,Nombres[local],new(0,2.15f,-.076f),0,.031f);
+        Texto(entrada.transform,Nombres[local],new(0,2.42f,-.096f),0,.031f);
+    }
+
+    GameObject ModeloPuerta(int local)
+    {
+        if (puertasEntrada == null || local >= puertasEntrada.Length) return null;
+        return puertasEntrada[local];
+    }
+
+    Material oscuro;
+    Material Oscuro()
+    {
+        if (oscuro == null) oscuro = MaterialDe(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"), new Color(.03f,.025f,.02f));
+        return oscuro;
     }
 
     public static int CantidadLocales => Nombres.Length;
@@ -287,9 +336,20 @@ public sealed class LocalesCiudad : MonoBehaviour
             return;
         }
         cerca = -1;
+        accionCasa = -1;
         if (!jugador.enabled || jugador.EnEscenaDirigida || jugador.MovilEnUso || jugador.InventarioEnUso || jugador.EnInteraccionMascara
             || PausaJuego.Activa || TransicionEscena.EnCurso || Cursor.lockState != CursorLockMode.Locked) return;
-        if (dentro < 0)
+        if (dentro < 0 && camaCasa != null && AUnPaso(camaCasa.position,2.45f))
+        {
+            accionCasa=6;
+            if(kb.eKey.wasPressedThisFrame) TerminarJornada(false);
+        }
+        else if (dentro < 0 && sillonCasa != null && AUnPaso(sillonCasa.position,1.9f))
+        {
+            accionCasa=7;
+            if(kb.eKey.wasPressedThisFrame) Progreso.Instancia.AvanzarTiempo(60);
+        }
+        else if (dentro < 0)
         {
             cerca = Array.FindIndex(accesos,p=>AUnPaso(p,2.25f));
             if (cerca>=0 && kb.eKey.wasPressedThisFrame)
@@ -367,7 +427,14 @@ public sealed class LocalesCiudad : MonoBehaviour
         Movil.CerrarPorJornada();
         GestorDialogo.Instancia.InterrumpirJornada();
         Vector3 llegada=interiores[4]+Cama+new Vector3(1.42f,1.04f,0);
-        if(!ConduccionCiudad.SalirPorJornada(llegada)) Mover(llegada,0);
+        float giroLlegada=0;
+        if(camaCasa!=null)
+        {
+            // Se despierta en su casa, de pie junto a la cama
+            llegada=camaCasa.position+camaCasa.right*1.45f+Vector3.up*1.04f;
+            giroLlegada=camaCasa.eulerAngles.y+90f;
+        }
+        if(!ConduccionCiudad.SalirPorJornada(llegada)) Mover(llegada,giroLlegada);
         jugador.SetCursor(true);
         var p=Progreso.Instancia;
         if(multa) p.SumarContador("dinero",-100);
@@ -435,14 +502,16 @@ public sealed class LocalesCiudad : MonoBehaviour
             GUI.DrawTexture(new Rect(0,0,Screen.width,Screen.height),Texture2D.whiteTexture);
             GUI.color=color;
         }
-        if (cerca < 0 && !panel) return;
+        if (cerca < 0 && accionCasa < 0 && !panel) return;
         titulo ??= new GUIStyle(GUI.skin.label) { fontSize=25,fontStyle=FontStyle.Bold,wordWrap=true };
         indicacion ??= new GUIStyle(GUI.skin.label) { fontSize=15,alignment=TextAnchor.MiddleCenter };
         if (!panel)
         {
-            string accion = dentro<0 ? "Entrar · "+Nombres[cerca] : cerca == 4 ? "Salir" : cerca == 5
+            string accion = cerca<0 ? "" : dentro<0 ? "Entrar · "+Nombres[cerca] : cerca == 4 ? "Salir" : cerca == 5
                 ? (dentro == Hospital ? "Pedir consulta" : dentro == Comisaria ? "Pedir resguardo" : "Mostrador") : cerca==6 ? "Dormir y guardar"
                 : cerca==7 ? "Descansar una hora" : "Entrar · "+Nombres[cerca];
+            if (accionCasa==6) accion="Dormir y guardar";
+            else if (accionCasa==7) accion="Descansar una hora";
             var r = new Rect(Screen.width*.5f-165,Screen.height*.68f,330,34);
             GUI.Box(r,GUIContent.none);
             GUI.Label(r,"E   "+accion,indicacion);

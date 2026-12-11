@@ -54,6 +54,7 @@ class DatosPartida
     public string fecha;
     public double minutosMundo;
     public List<MovimientoEconomico> movimientos;
+    public List<DatosVehiculo> vehiculos;
 }
 
 // Guarda TODO el progreso: misiones, trabajos, dinero, cosas que has hecho y dónde estás.
@@ -502,6 +503,7 @@ public partial class Progreso : MonoBehaviour
         d.fecha = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
         d.minutosMundo = minutosMundo;
         d.movimientos = movimientos;
+        d.vehiculos = CopiaVehiculos();
 
         try
         {
@@ -596,6 +598,7 @@ public partial class Progreso : MonoBehaviour
                 ? "Assets/Scenes/PruebaCamara.unity" : d.escenaPosicion;
             minutosMundo = double.IsNaN(d.minutosMundo) ? 0 : Math.Clamp(d.minutosMundo, 0, MinutosMaximos);
             if (d.movimientos != null) movimientos.AddRange(d.movimientos);
+            LeerVehiculos(d.vehiculos);
         }
         catch (Exception e)
         {
