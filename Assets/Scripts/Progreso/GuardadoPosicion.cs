@@ -29,6 +29,11 @@ public class GuardadoPosicion : MonoBehaviour
         Progreso progreso = Progreso.Instancia;
         progreso.tienePosicion = true;
         progreso.posicionGuardada = ConduccionCiudad.PosicionSegura(transform.position);
+        // El casino del sótano solo existe mientras estás dentro: se guarda en la puerta del bar
+        if (CasinoClandestino.EstaDentro(transform.position))
+        {
+            progreso.posicionGuardada = CasinoClandestino.PuertaBar + new Vector3(.4f, .15f, -1.6f);
+        }
         progreso.giroGuardado = transform.eulerAngles.y;
         progreso.escenaPosicionGuardada = gameObject.scene.path;
     }

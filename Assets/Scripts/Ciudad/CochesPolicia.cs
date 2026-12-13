@@ -4,7 +4,7 @@ using UnityEngine;
 // Coches patrulla durante las persecuciones de la policía.
 //  · Cuando SeguridadCiudad tiene un nivel de búsqueda, aparecen coches (uno por nivel, máximo 3)
 //    en una calle cercana y vienen hacia ti siguiendo las calles (RutaCiudad).
-//  · Llevan rotulación, barra de luces rojas y azules que parpadean, y sirena.
+//  · Usan el coche de policía del asset SimplePoly City, con destellos rojo/azul y sirena.
 //  · Si vas a pie, al llegar frenan y bajan dos agentes (los mismos de SeguridadCiudad).
 //  · Si vas en coche, te persiguen; si te cierran y te quedas parado, te detienen.
 //  · Al acabar la persecución se van (se destruyen).
@@ -30,6 +30,7 @@ public class CochesPolicia : MonoBehaviour
     readonly List<Patrullero> coches = new List<Patrullero>();
     float proximoCoche, paradoJuntoAPolicia;
     CamaraPrimeraPersona jugador;
+    static CatalogoLocales catalogo;
     static AudioClip sonidoSirena;
     static Material rojo, azul, apagado;
 
@@ -139,7 +140,11 @@ public class CochesPolicia : MonoBehaviour
     {
         Vector3 salida;
         if (!RutaCiudad.PuntoDeCalle(objetivo, 60f, 140f, out salida)) return;
-        GameObject modelo = TraficoCiudad.ModeloCoche(1);
+        // Modelo de coche de policía del asset SimplePoly City (referenciado en CatalogoLocales)
+        if (catalogo == null) catalogo = Resources.Load<CatalogoLocales>("Locales/CatalogoLocales");
+        GameObject modelo = null;
+        if (catalogo != null) modelo = catalogo.Buscar("Vehicle_Police Car");
+        if (modelo == null) modelo = TraficoCiudad.ModeloCoche(1);
         if (modelo == null) return;
         GameObject coche = Instantiate(modelo);
         coche.name = "Coche patrulla";
@@ -176,7 +181,7 @@ public class CochesPolicia : MonoBehaviour
         RetirarTodos();
     }
 
-    // ───────────────────────────── Aspecto: rótulos, luces y sirena ─────────────────────────────
+    // ───────────────────────────── Luces y sirena ─────────────────────────────
     void Equipar(Patrullero p, GameObject coche)
     {
         // Medidas del coche para poner las piezas en el sitio (techo y laterales)
@@ -190,7 +195,6 @@ public class CochesPolicia : MonoBehaviour
         Transform t = coche.transform;
         float techo = medidas.max.y - t.position.y;
         float ancho = Mathf.Min(medidas.size.x, medidas.size.z);
-        float largo = Mathf.Max(medidas.size.x, medidas.size.z);
 
         if (rojo == null)
         {
@@ -198,25 +202,12 @@ public class CochesPolicia : MonoBehaviour
             azul = DecoracionLocales.Color(new Color(.1f, .3f, 1f), true);
             apagado = DecoracionLocales.Color(new Color(.12f, .12f, .14f));
         }
-        Material franja = DecoracionLocales.Color(new Color(.08f, .2f, .55f));
-        Material blanco = DecoracionLocales.Color(new Color(.95f, .95f, .95f));
-
-        // Barra de luces en el techo: base oscura y dos mitades (roja a la izquierda, azul a la derecha)
-        DecoracionLocales.Caja(t, "Barra de luces", new Vector3(0, techo + .04f, 0), new Vector3(ancho * .6f, .08f, .3f), apagado);
-        p.barraRoja = DecoracionLocales.Caja(t, "Luz roja", new Vector3(-ancho * .16f, techo + .12f, 0), new Vector3(ancho * .26f, .09f, .26f), rojo).GetComponent<Renderer>();
-        p.barraAzul = DecoracionLocales.Caja(t, "Luz azul", new Vector3(ancho * .16f, techo + .12f, 0), new Vector3(ancho * .26f, .09f, .26f), azul).GetComponent<Renderer>();
+        // El modelo del asset ya trae su rotulación y su barra; solo añadimos los destellos encima
+        Vector3 medida = new Vector3(ancho * .22f, .06f, .22f);
+        p.barraRoja = DecoracionLocales.Caja(t, "Destello rojo", new Vector3(-ancho * .15f, techo + .02f, 0), medida, apagado).GetComponent<Renderer>();
+        p.barraAzul = DecoracionLocales.Caja(t, "Destello azul", new Vector3(ancho * .15f, techo + .02f, 0), medida, apagado).GetComponent<Renderer>();
         p.luzRoja = Luz(t, new Vector3(-ancho * .2f, techo + .4f, 0), new Color(1f, .15f, .1f));
         p.luzAzul = Luz(t, new Vector3(ancho * .2f, techo + .4f, 0), new Color(.15f, .35f, 1f));
-
-        // Franjas y rótulo "POLICÍA" a los dos lados
-        for (int lado = -1; lado <= 1; lado += 2)
-        {
-            float x = lado * (ancho * .5f + .015f);
-            DecoracionLocales.Caja(t, "Franja", new Vector3(x, .75f, 0), new Vector3(.02f, .22f, largo * .82f), franja);
-            DecoracionLocales.Letrero(t, "POLICÍA", new Vector3(x + lado * .01f, 1.0f, 0), 1.3f, .26f,
-                new Color(.95f, .95f, .95f), new Color(.08f, .2f, .55f), lado * -90f, .02f, false);
-        }
-        DecoracionLocales.Caja(t, "Capó blanco", new Vector3(0, techo - .02f, 0), new Vector3(ancho * .7f, .02f, largo * .25f), blanco);
 
         // Sirena: sonido en 3D que se oye al acercarse
         p.sirena = coche.AddComponent<AudioSource>();

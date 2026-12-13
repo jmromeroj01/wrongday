@@ -460,6 +460,7 @@ public sealed class LocalesCiudad : MonoBehaviour
         durmiendo=true;
         if(panel) Cerrar();
         Movil.CerrarPorJornada();
+        CasinoClandestino.CerrarPorJornada();
         GestorDialogo.Instancia.InterrumpirJornada();
         Vector3 llegada=interiores[4]+Cama+new Vector3(1.42f,1.04f,0);
         float giroLlegada=0;
@@ -523,6 +524,7 @@ public sealed class LocalesCiudad : MonoBehaviour
     {
         if(OperacionesCiudad.EnFabrica(posicion)) return OperacionesCiudad.MapaFabrica;
         if(OperacionesCiudad.DentroBanco(posicion)) return PuntoLocal(3);
+        if(CasinoClandestino.EstaDentro(posicion)) return CasinoClandestino.PuertaBar;   // el casino está bajo el bar
         if(posicion.y > -18f || posicion.y < -24f) return posicion;
         int local = Mathf.RoundToInt((posicion.x-50f)/24f);
         return local>=0 && local<Puertas.Length ? PuntoLocal(local) : posicion;

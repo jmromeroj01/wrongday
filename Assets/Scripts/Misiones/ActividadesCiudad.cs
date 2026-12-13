@@ -18,7 +18,7 @@ public class ActividadesCiudad : MonoBehaviour
     public static bool TimbaAbierta { get; private set; }
 
     // Pantallas que ocupan toda la vista (la timba o un dibujo): el HUD se esconde mientras están abiertas
-    public static bool TapaElHud { get { return TimbaAbierta || RecuerdosCiudad.DibujoAbierto; } }
+    public static bool TapaElHud { get { return TimbaAbierta || RecuerdosCiudad.DibujoAbierto || CasinoClandestino.Jugando; } }
 
     void Update()
     {
@@ -410,9 +410,15 @@ public class ActividadesCiudad : MonoBehaviour
         if (!timbaAbierta)
         {
             Vector3 pie = jugador.transform.position;
-            cercaTimba = !ConduccionCiudad.AlVolante && EsDeNoche() && PuedeEmpezar()
+            cercaTimba = !ConduccionCiudad.AlVolante && CasinoClandestino.EsDeNoche(progreso) && PuedeEmpezar()
                 && Vector3.Distance(new Vector3(pie.x, 0, pie.z), PuertaBar) < 3.5f;
-            if (cercaTimba && k.fKey.wasPressedThisFrame) AbrirTimba();
+            if (cercaTimba && k.fKey.wasPressedThisFrame)
+            {
+                // De noche se baja al casino de verdad; el panel antiguo solo queda de reserva
+                if (CasinoClandestino.Instancia == null) gameObject.AddComponent<CasinoClandestino>();
+                if (CasinoClandestino.Instancia != null) CasinoClandestino.Instancia.Entrar();
+                else AbrirTimba();
+            }
             return;
         }
         if (k.escapeKey.wasPressedThisFrame && !manoEnCurso) { CerrarTimba(); return; }
@@ -543,7 +549,7 @@ public class ActividadesCiudad : MonoBehaviour
         if (PausaJuego.Activa || Event.current.type != EventType.Repaint || IntroduccionCiudad.EnCinematica) return;
         GUI.depth = -50;   // la mesa de la timba tapa el HUD
         if (timbaAbierta) { DibujarTimba(); return; }
-        if (cercaTimba) EstiloWD.Indicacion("F · Timba en la trastienda del bar");
+        if (cercaTimba) EstiloWD.Indicacion("F · Bajar al sótano del bar", 1f, -1f, 52f);   // encima de "E · Entrar" del bar
         if (cercaCarrera) EstiloWD.Indicacion("Y · Carrera ilegal · apuestas 500 €, ganas 1.500 €");
         // Pista discreta mientras conduces, abajo a la izquierda
         if (ConduccionCiudad.AlVolante && !taxiActivo && !carreraActiva && !AccionCampana.EnCombate && !cercaCarrera)

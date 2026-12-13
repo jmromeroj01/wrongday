@@ -186,10 +186,16 @@ public static class EstiloWD
     // alfa: para aparecer/desaparecer suave. avance (0..1): barra de "mantén pulsado"; -1 si no hay.
     public static void Indicacion(string texto, float alfa, float avance)
     {
+        Indicacion(texto, alfa, avance, 0f);
+    }
+
+    // subir: píxeles hacia arriba, para cuando hay dos indicaciones a la vez (por ejemplo, bar y casino)
+    public static void Indicacion(string texto, float alfa, float avance, float subir)
+    {
         if (Event.current.type != EventType.Repaint) return;
         Matrix4x4 anterior = EmpezarEscala();
         string tecla, accion;
-        float y = AltoVirtual - 190f;
+        float y = AltoVirtual - 190f - subir;
         if (SepararIndicacion(texto, out tecla, out accion))
         {
             GUIStyle medida = Estilo(Letra.Media, 21, Papel);

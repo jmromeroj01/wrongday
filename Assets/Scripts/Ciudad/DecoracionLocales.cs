@@ -49,6 +49,7 @@ public static class DecoracionLocales
         GameObject encontrado;
         if (modelos.TryGetValue(nombre, out encontrado)) return encontrado;
         encontrado = Resources.Load<GameObject>("Locales/Modelos/" + nombre);
+        if (encontrado == null) encontrado = Resources.Load<GameObject>("Casino/Modelos/" + nombre);   // piezas del casino
         if (encontrado == null)
         {
             if (catalogo == null) catalogo = Resources.Load<CatalogoLocales>("Locales/CatalogoLocales");
