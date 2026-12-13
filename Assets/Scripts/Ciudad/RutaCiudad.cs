@@ -86,28 +86,39 @@ public sealed class RutaCiudad : MonoBehaviour
         }
     }
 
-    int Cercano(Vector3 punto)
+    // ── Para la persecución de la campaña: caminos por las calles reales del mapa ──
+
+    // Centros de calle por los que hay que pasar para ir de un sitio a otro (vacío si no hay camino)
+    public static List<Vector3> Camino(Vector3 desde,Vector3 hasta)
     {
-        float mejor=float.PositiveInfinity;
-        int id=-1;
-        for(int i=0;i<centros.Count;i++)
-        {
-            if(enlaces[i].Count==0) continue;
-            float distancia=(centros[i]-punto).sqrMagnitude;
-            if(distancia>=mejor) continue;
-            mejor=distancia;
-            id=i;
-        }
-        return id;
+        var lista=new List<Vector3>();
+        if(actual==null || actual.enlaces==null) return lista;
+        int origen=actual.Cercano(desde), fin=actual.Cercano(hasta);
+        if(origen<0 || fin<0) return lista;
+        actual.BuscarNodos(origen,fin,lista);
+        return lista;
     }
 
-    void Calcular()
+    // Un cruce o tramo de calle que esté entre "minimo" y "maximo" metros de "cerca"
+    public static bool PuntoDeCalle(Vector3 cerca,float minimo,float maximo,out Vector3 punto)
     {
-        recorrido.Clear();
-        ultimoOrigen=LocalesCiudad.PosicionDeMapa(jugador.position);
-        if(centros.Count==0 || enlaces==null) return;
-        int origen=Cercano(ultimoOrigen), fin=Cercano(destino);
-        if(origen<0 || fin<0) return;
+        punto=cerca;
+        if(actual==null || actual.enlaces==null) return false;
+        var validos=new List<Vector3>();
+        for(int i=0;i<actual.centros.Count;i++)
+        {
+            if(actual.enlaces[i].Count==0) continue;
+            float distancia=Vector3.Distance(actual.centros[i],new Vector3(cerca.x,0,cerca.z));
+            if(distancia>=minimo && distancia<=maximo) validos.Add(actual.centros[i]);
+        }
+        if(validos.Count==0) return false;
+        punto=validos[Random.Range(0,validos.Count)];
+        return true;
+    }
+
+    // A* sencillo sobre los tramos de calle. Rellena "lista" con los centros del camino.
+    bool BuscarNodos(int origen,int fin,List<Vector3> lista)
+    {
         var precios=new float[centros.Count];
         var previos=new int[centros.Count];
         var cerrados=new bool[centros.Count];
@@ -134,9 +145,35 @@ public sealed class RutaCiudad : MonoBehaviour
                 previos[vecino]=candidato;
             }
         }
-        if(float.IsPositiveInfinity(precios[fin])) return;
-        for(int nodo=fin;nodo>=0;nodo=previos[nodo]) recorrido.Add(centros[nodo]);
-        recorrido.Reverse();
+        if(float.IsPositiveInfinity(precios[fin])) return false;
+        for(int nodo=fin;nodo>=0;nodo=previos[nodo]) lista.Add(centros[nodo]);
+        lista.Reverse();
+        return true;
+    }
+
+    int Cercano(Vector3 punto)
+    {
+        float mejor=float.PositiveInfinity;
+        int id=-1;
+        for(int i=0;i<centros.Count;i++)
+        {
+            if(enlaces[i].Count==0) continue;
+            float distancia=(centros[i]-punto).sqrMagnitude;
+            if(distancia>=mejor) continue;
+            mejor=distancia;
+            id=i;
+        }
+        return id;
+    }
+
+    void Calcular()
+    {
+        recorrido.Clear();
+        ultimoOrigen=LocalesCiudad.PosicionDeMapa(jugador.position);
+        if(centros.Count==0 || enlaces==null) return;
+        int origen=Cercano(ultimoOrigen), fin=Cercano(destino);
+        if(origen<0 || fin<0) return;
+        if(!BuscarNodos(origen,fin,recorrido)) return;
         recorrido.Insert(0,ProyectarEnCalle(ultimoOrigen,origen));
         recorrido.Add(ProyectarEnCalle(destino,fin));
         if(visor!=null) { visor.enabled=true; return; }
@@ -170,23 +207,69 @@ public sealed class RutaCiudad : MonoBehaviour
 
     void OnGUI()
     {
-        if(!activa || recorrido.Count==0 || visor==null || jugador==null || PausaJuego.Activa
-            || TransicionEscena.EnCurso || GUIEventNoEsDibujo()) return;
+        if(!activa || recorrido.Count==0 || visor==null || jugador==null || PausaJuego.Activa || IntroduccionCiudad.EnCinematica
+            || TransicionEscena.EnCurso || ActividadesCiudad.TapaElHud || GUIEventNoEsDibujo()) return;
         float lado=Mathf.Clamp(Screen.height*.27f,130,250);
         var rect=new Rect(Screen.width-lado-24,24,lado,lado);
-        GUI.Box(new Rect(rect.x-3,rect.y-3,rect.width+6,rect.height+6),GUIContent.none);
+        // Marco fino de papel y una sombra suave, en vez de la caja por defecto de Unity
+        EstiloWD.Plano(new Rect(rect.x-2,rect.y-2,rect.width+4,rect.height+4),new Color(0,0,0,.45f));
+        EstiloWD.Plano(new Rect(rect.x-1,rect.y-1,rect.width+2,1),EstiloWD.PapelApagado);
+        EstiloWD.Plano(new Rect(rect.x-1,rect.yMax,rect.width+2,1),EstiloWD.PapelApagado);
+        EstiloWD.Plano(new Rect(rect.x-1,rect.y,1,rect.height),EstiloWD.PapelApagado);
+        EstiloWD.Plano(new Rect(rect.xMax,rect.y,1,rect.height),EstiloWD.PapelApagado);
         GUI.BeginGroup(rect);
         GUI.DrawTexture(new Rect(0,0,lado,lado),captura);
         for(int i=1;i<recorrido.Count;i++)
             Linea(EnMapa(recorrido[i-1],lado),EnMapa(recorrido[i],lado));
         Color anterior=GUI.color;
-        GUI.color=new Color(.48f,.9f,1);
-        GUI.DrawTexture(new Rect(lado*.5f-4,lado*.5f-4,8,8),Texture2D.whiteTexture);
+        // Flecha del jugador: gira según hacia dónde mira (el norte del minimapa es +Z)
+        if(texturaFlecha==null) texturaFlecha=CrearFlecha();
+        var matrizAntes=GUI.matrix;
+        var centro=new Vector2(lado*.5f,lado*.5f);
+        float giro=jugador.eulerAngles.y;
+        // al volante el jugador no gira: la flecha sigue la dirección del coche
+        if(ConduccionCiudad.CamaraConductor!=null) giro=ConduccionCiudad.CamaraConductor.transform.eulerAngles.y;
+        GUIUtility.RotateAroundPivot(giro,centro);
+        GUI.color=EstiloWD.Ambar;
+        GUI.DrawTexture(new Rect(centro.x-9,centro.y-11,18,22),texturaFlecha);
+        GUI.matrix=matrizAntes;
         GUI.color=anterior;
         GUI.EndGroup();
     }
 
     static bool GUIEventNoEsDibujo() => Event.current.type!=EventType.Repaint;
+
+    Texture2D texturaFlecha;
+
+    // Dibuja una flecha blanca (punta hacia arriba) con un borde oscuro para que se vea sobre cualquier calle
+    static Texture2D CrearFlecha()
+    {
+        int ancho=18, alto=22;
+        var textura=new Texture2D(ancho,alto,TextureFormat.RGBA32,false);
+        textura.filterMode=FilterMode.Bilinear;
+        for(int y=0;y<alto;y++)
+        {
+            for(int x=0;x<ancho;x++)
+            {
+                // y=alto-1 es la parte de arriba de la textura (la punta)
+                float desdeArriba=alto-1-y;
+                float mitad=(ancho-1)*.5f;
+                float anchoFila=desdeArriba/(alto-1)*mitad;
+                float distancia=Mathf.Abs(x-mitad);
+                // la base tiene una muesca en el centro para que parezca una flecha de GPS
+                bool enMuesca=desdeArriba>alto*.7f && distancia<(desdeArriba-alto*.7f)*1.2f;
+                Color color=Color.clear;
+                if(distancia<=anchoFila && !enMuesca)
+                {
+                    if(distancia>anchoFila-1.6f || desdeArriba<1.5f) color=new Color(.05f,.05f,.08f,1);
+                    else color=Color.white;
+                }
+                textura.SetPixel(x,y,color);
+            }
+        }
+        textura.Apply();
+        return textura;
+    }
 
     Vector2 EnMapa(Vector3 punto,float lado)
     {

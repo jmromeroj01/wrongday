@@ -43,6 +43,17 @@ public sealed class InventarioJugador : MonoBehaviour
         Progreso.Instancia.Guardar();
         return objeto.nombre + " · comprado";
     }
+    // La campaña te da una pistola antes de un tiroteo si no llevas ninguna
+    public static bool DarPistolaSiFalta()
+    {
+        if (instancia == null) return false;
+        if (TieneCategoria(CategoriaObjeto.Armas)) return true;
+        if (!instancia.catalogo.TryGetValue("m1911_oscura", out var pistola)) return false;
+        if (instancia.Disponible(pistola) < 1) return false;
+        instancia.Añadir(pistola, 1);
+        return true;
+    }
+
 #if UNITY_EDITOR
     public static bool PrepararEquipoPruebaBanco()
     {
@@ -79,7 +90,7 @@ public sealed class InventarioJugador : MonoBehaviour
     bool cursorVisibleAnterior;
     Texture2D blanco, iconoMascara;
     GUIStyle titulo, texto, pequeño, boton, slot, cifra;
-    static readonly Color Oro = new(.90f,.73f,.46f);
+    static readonly Color Oro = new(.85f,.64f,.30f);   // ámbar de la guía de estilo (EstiloWD)
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void Reiniciar() { instancia = null; recogibles.Clear(); }
@@ -263,7 +274,7 @@ public sealed class InventarioJugador : MonoBehaviour
 
         if (abierto)
         {
-            if (kb.iKey.wasPressedThisFrame || kb.escapeKey.wasPressedThisFrame) Cerrar();
+            if (kb.tabKey.wasPressedThisFrame || kb.escapeKey.wasPressedThisFrame) Cerrar();
             return;
         }
         if (!PuedeUsar()) return;
@@ -272,7 +283,7 @@ public sealed class InventarioJugador : MonoBehaviour
             AlternarRapido();
             return;
         }
-        if (kb.iKey.wasPressedThisFrame)
+        if (kb.tabKey.wasPressedThisFrame)   // el inventario se abre con Tab
         {
             abierto = true;
             cursorAnterior = Cursor.lockState;
@@ -569,7 +580,8 @@ public sealed class InventarioJugador : MonoBehaviour
     void DispararArma()
     {
         if(camaraInteraccion==null) return;
-        SeguridadCiudad.Incidente(1,jugador.transform.position);
+        // en los tiroteos de la campaña los disparos no son un delito tuyo: no viene la policía
+        if(!AccionCampana.EnCombate) SeguridadCiudad.Incidente(1,jugador.transform.position);
         Vector3 boca=bocaArma!=null ? bocaArma.position : objetoEnMano.transform.TransformPoint(0,.1f,.19f);
         if(sonidoArma==null)
         {
@@ -603,6 +615,7 @@ public sealed class InventarioJugador : MonoBehaviour
             impacto=hit;
         }
         if(impacto.collider==null) return;
+        AccionCampana.Impacto(impacto.collider,impacto.point);
         SeguridadCiudad.ImpactoPatrulla(impacto.collider,jugador.transform.position);
         SeguridadCiudad.ImpactoCivil(impacto.collider,100,jugador.transform.position);
         var marca=GameObject.CreatePrimitive(PrimitiveType.Quad);
@@ -752,12 +765,16 @@ public sealed class InventarioJugador : MonoBehaviour
     {
         blanco=Texture2D.whiteTexture;
         iconoMascara=Resources.Load<Texture2D>("Inventario/IconoMascara");
-        titulo=new GUIStyle(GUI.skin.label){fontSize=38,fontStyle=FontStyle.Bold,normal={textColor=new Color(.95f,.91f,.82f)}};
-        texto=new GUIStyle(GUI.skin.label){fontSize=18,wordWrap=true,normal={textColor=Color.white}};
-        pequeño=new GUIStyle(texto){fontSize=14,normal={textColor=new Color(.76f,.81f,.86f)}};
-        boton=new GUIStyle(pequeño){alignment=TextAnchor.MiddleCenter,fontStyle=FontStyle.Bold};
-        slot=new GUIStyle(pequeño){alignment=TextAnchor.LowerLeft,padding=new RectOffset(9,9,6,8),fontStyle=FontStyle.Bold};
-        cifra=new GUIStyle(pequeño){alignment=TextAnchor.MiddleCenter,fontStyle=FontStyle.Bold,normal={textColor=Oro}};
+        // Letras de la guía de estilo: Barlow Condensed para títulos y Barlow para el resto
+        Font condensada=Resources.Load<Font>("UI/Fuentes/BarlowCondensed-SemiBold");
+        Font media=Resources.Load<Font>("UI/Fuentes/Barlow-Medium");
+        Font negrita=Resources.Load<Font>("UI/Fuentes/Barlow-SemiBold");
+        titulo=new GUIStyle(GUI.skin.label){font=condensada,fontSize=44,normal={textColor=EstiloWD.Papel}};
+        texto=new GUIStyle(GUI.skin.label){font=media,fontSize=18,wordWrap=true,normal={textColor=EstiloWD.Papel}};
+        pequeño=new GUIStyle(texto){font=media,fontSize=15,normal={textColor=EstiloWD.PapelApagado}};
+        boton=new GUIStyle(pequeño){font=negrita,alignment=TextAnchor.MiddleCenter,normal={textColor=EstiloWD.Papel}};
+        slot=new GUIStyle(pequeño){font=media,alignment=TextAnchor.LowerLeft,padding=new RectOffset(9,9,6,8),normal={textColor=EstiloWD.Papel}};
+        cifra=new GUIStyle(pequeño){font=negrita,alignment=TextAnchor.MiddleCenter,normal={textColor=Oro}};
     }
     void Fondo(Rect rect, Color color)
     {
@@ -765,21 +782,19 @@ public sealed class InventarioJugador : MonoBehaviour
     }
     bool Boton(Rect rect,string mensaje)
     {
-        Fondo(rect,rect.Contains(Event.current.mousePosition)?new Color(.32f,.29f,.23f):new Color(.18f,.21f,.25f));
+        Fondo(rect,rect.Contains(Event.current.mousePosition)?new Color(.24f,.20f,.13f):new Color(.13f,.135f,.15f));
         return GUI.Button(rect,mensaje,boton);
     }
 
     void OnGUI()
     {
-        if (jugador == null || TransicionEscena.EnCurso) return;
+        if (jugador == null || TransicionEscena.EnCurso || IntroduccionCiudad.EnCinematica) return;
         if (titulo == null) Estilos();
         if (avanceUi < .001f)
         {
             if (PuedeUsar() && Cercano() is RecogibleInventario item)
             {
-                var rect=new Rect(Screen.width/2f-175,Screen.height*.72f,350,42);
-                Fondo(rect,new Color(.08f,.10f,.13f,.9f));
-                GUI.Label(rect,"E  ·  Recoger " + item.objeto.nombre,boton);
+                EstiloWD.Indicacion("E · Recoger " + item.objeto.nombre);
             }
             if (Time.unscaledTime<avisoHasta) GUI.Label(new Rect(25,25,400,60),aviso,texto);
             return;
@@ -791,20 +806,20 @@ public sealed class InventarioJugador : MonoBehaviour
         float factor=Mathf.Min(Screen.width/1120f,Screen.height/760f);
         GUI.matrix=Matrix4x4.Scale(Vector3.one*factor)*matrizAnterior;
         float ancho=Screen.width/factor, alto=Screen.height/factor;
-        Fondo(new Rect(0,0,ancho,alto),new Color(.02f,.035f,.045f,.68f*avanceUi));
+        Fondo(new Rect(0,0,ancho,alto),new Color(.01f,.01f,.015f,.6f*avanceUi));
         var panel=new Rect((ancho-1064)/2,(alto-688)/2+18*(1-avanceUi),1064,688);
         GUI.color=new Color(1,1,1,avanceUi);
-        Fondo(panel,new Color(.074f,.103f,.121f,.99f*avanceUi));
+        Fondo(panel,new Color(.055f,.058f,.068f,.98f*avanceUi));
         Fondo(new Rect(panel.x,panel.y,panel.width,3),Oro);
         GUI.BeginGroup(panel);
 
         GUI.Label(new Rect(30,19,180,27),"WRONG DAY",pequeño);
         GUI.Label(new Rect(28,38,540,55),"Inventario",titulo);
-        if (Boton(new Rect(887,38,147,43),"Cerrar    I")) Cerrar();
+        if (Boton(new Rect(887,38,147,43),"Cerrar    Tab")) Cerrar();
 
         int usados=datos.espacios.FindAll(e=>e.cantidad>0).Count;
         GUI.Label(new Rect(32,107,185,25),"CAPACIDAD",pequeño);
-        Fondo(new Rect(225,119,245,5),new Color(.17f,.22f,.25f));
+        Fondo(new Rect(225,119,245,5),EstiloWD.Linea);
         Fondo(new Rect(225,119,245*usados/(float)Capacidad,5),Oro);
         GUI.Label(new Rect(486,106,130,25),usados+" / "+Capacidad,pequeño);
 
@@ -816,14 +831,14 @@ public sealed class InventarioJugador : MonoBehaviour
             if(filtro==f-1) Fondo(new Rect(r.x,r.yMax-2,r.width,2),Oro);
         }
 
-        Fondo(new Rect(660,108,374,519),new Color(.092f,.128f,.147f));
-        Fondo(new Rect(660,108,1,519),new Color(.21f,.26f,.28f));
+        Fondo(new Rect(660,108,374,519),new Color(.08f,.083f,.095f));
+        Fondo(new Rect(660,108,1,519),EstiloWD.Linea);
         string manoActual = catalogo.TryGetValue(datos.equipo??"",out var equipo) ? equipo.nombre : "Vacía";
         string mascaraActual = jugador.mascaraPuesta ? "Puesta"
             : jugador.ponerMascara != null && jugador.ponerMascara.Guardada ? "En inventario" : "—";
         GUI.Label(new Rect(681,124,330,26),"MANO  ·  "+manoActual,pequeño);
         GUI.Label(new Rect(681,153,330,26),"MÁSCARA  ·  "+mascaraActual,pequeño);
-        Fondo(new Rect(680,189,334,1),new Color(.22f,.26f,.28f));
+        Fondo(new Rect(680,189,334,1),EstiloWD.Linea);
 
         var mascara = jugador.ponerMascara;
         bool tieneMascara = mascara != null && !mascara.Comprada && (mascara.Guardada || jugador.mascaraPuesta);
@@ -843,8 +858,8 @@ public sealed class InventarioJugador : MonoBehaviour
             bool sobre=r.Contains(Event.current.mousePosition);
             if (sobre) encima=i;
             bool elegido=i==seleccionado;
-            Fondo(r,elegido?new Color(.23f,.213f,.16f):sobre?new Color(.173f,.218f,.24f):new Color(.119f,.156f,.176f));
-            if(elegido || sobre) Fondo(new Rect(r.x,r.y, r.width,2),elegido?Oro:new Color(.49f,.54f,.52f));
+            Fondo(r,elegido?new Color(.20f,.17f,.11f):sobre?new Color(.15f,.155f,.17f):new Color(.10f,.105f,.12f));
+            if(elegido || sobre) Fondo(new Rect(r.x,r.y, r.width,2),elegido?Oro:EstiloWD.PapelApagado);
             if (!esMascara) GUI.Label(new Rect(r.x+8,r.y+4,27,23),(i+1).ToString("00"),pequeño);
             if (esMascara)
             {

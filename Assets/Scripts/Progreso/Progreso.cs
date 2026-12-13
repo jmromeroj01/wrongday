@@ -148,6 +148,11 @@ public partial class Progreso : MonoBehaviour
     }
 
     // ---------- CONTADORES (dinero, amabilidad, objetos...) ----------
+    public bool TieneContador(string nombre)
+    {
+        return contadores.ContainsKey(nombre);
+    }
+
     public int Contador(string nombre)
     {
         int valor;
@@ -193,6 +198,13 @@ public partial class Progreso : MonoBehaviour
     }
 
     public IReadOnlyList<MisionDef> Catalogo => catalogo;
+
+    // Para misiones que se definen en código (la campaña de investigación): se añaden al catálogo una vez
+    public void RegistrarMision(MisionDef mision)
+    {
+        if (mision == null || BuscarMision(mision.id) != null) return;
+        catalogo.Add(mision);
+    }
 
     public MisionDef BuscarMision(string id)
     {

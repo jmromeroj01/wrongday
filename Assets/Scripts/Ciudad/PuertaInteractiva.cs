@@ -223,21 +223,13 @@ public class PuertaInteractiva : MonoBehaviour
     void OnGUI()
     {
         if (apuntada != this && Time.unscaledTime > avisoHasta) return;
-        if (PausaJuego.Activa) return;
-        if (estilo == null)
-        {
-            estilo = new GUIStyle(GUI.skin.label);
-            estilo.fontSize = 15;
-            estilo.alignment = TextAnchor.MiddleCenter;
-        }
+        if (PausaJuego.Activa || IntroduccionCiudad.EnCinematica) return;
+        if (Time.unscaledTime < avisoHasta) EstiloWD.MensajeCorto(avisoCerrada);
+        if (apuntada != this) return;
         string texto;
-        if (Time.unscaledTime < avisoHasta) texto = avisoCerrada;
-        else if (cerradaConLlave) texto = "E   Probar la puerta";
-        else if (abierta) texto = "E   Cerrar la puerta";
-        else texto = "E   Abrir la puerta";
-
-        Rect caja = new Rect(Screen.width * .5f - 165, Screen.height * .68f, 330, 34);
-        GUI.Box(caja, GUIContent.none);
-        GUI.Label(caja, texto, estilo);
+        if (cerradaConLlave) texto = "E · Probar la puerta";
+        else if (abierta) texto = "E · Cerrar la puerta";
+        else texto = "E · Abrir la puerta";
+        EstiloWD.Indicacion(texto);
     }
 }

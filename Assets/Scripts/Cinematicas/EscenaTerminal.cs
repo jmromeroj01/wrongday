@@ -236,7 +236,7 @@ public sealed class EscenaTerminal : MonoBehaviour
     {
         if (actual != this) return;
         RestaurarPose();
-        if (jugador == null || camara == null || !jugador.isActiveAndEnabled || !vigente()
+        if (jugador == null || camara == null || !jugador.isActiveAndEnabled || (vigente != null && !vigente())
             || TransicionEscena.EnCurso)
         {
             Cancelar();

@@ -9,6 +9,20 @@ public sealed class SeguridadCiudad : MonoBehaviour
     static SeguridadCiudad actual;
     public static bool HayBusqueda => actual!=null && actual.nivel>0;
     public static int Detenciones => actual!=null ? actual.detenciones : 0;
+    public static int Nivel => actual!=null ? actual.nivel : 0;
+
+    // Los coches patrulla (CochesPolicia) bajan agentes a pie junto al coche
+    public static void BajarAgente(Vector3 punto)
+    {
+        if(actual==null || actual.nivel==0 || actual.patrulla.Count>=6) return;
+        actual.CrearPatrullaEn(punto);
+    }
+
+    // Te han cerrado el paso con los coches y te has parado: detención
+    public static void DetencionEnCoche()
+    {
+        if(actual!=null && actual.nivel>0) actual.Detener(actual.nivel);
+    }
 
     public static void ConfirmarAlarma()
     {
@@ -33,6 +47,24 @@ public sealed class SeguridadCiudad : MonoBehaviour
         foreach(var render in actor.GetComponentsInChildren<SkinnedMeshRenderer>()) render.SetPropertyBlock(uniforme);
         return actor;
     }
+    public static Animator CrearMaton(Transform padre)
+    {
+        if(actual==null || actual.modeloPatrulla==null) return null;
+        var modelo=Instantiate(actual.modeloPatrulla,padre,false);
+        modelo.name="Modelo";
+        modelo.transform.localPosition=Vector3.zero;
+        modelo.transform.localRotation=Quaternion.identity;
+        modelo.enabled=true;
+        modelo.applyRootMotion=false;
+        modelo.cullingMode=AnimatorCullingMode.AlwaysAnimate;
+        modelo.SetBool("IsGrounded",true);
+        foreach(var collider in modelo.GetComponentsInChildren<Collider>()) collider.enabled=false;
+        var traje=new MaterialPropertyBlock();
+        traje.SetColor("_BaseColor",new Color(.13f,.13f,.14f));
+        foreach(var render in modelo.GetComponentsInChildren<SkinnedMeshRenderer>()) render.SetPropertyBlock(traje);
+        return modelo;
+    }
+
     readonly List<NavMeshAgent> patrulla=new();
     readonly Dictionary<NpcDialogo,Civil> civiles=new();
     Vector3 peligro;
@@ -55,7 +87,12 @@ public sealed class SeguridadCiudad : MonoBehaviour
         public Quaternion giroCaida;
     }
 
-    void Awake() { actual=this; dia=Progreso.Instancia.FechaMundo.DayOfYear; }
+    void Awake()
+    {
+        actual=this;
+        dia=Progreso.Instancia.FechaMundo.DayOfYear;
+        if(GetComponent<CochesPolicia>()==null) gameObject.AddComponent<CochesPolicia>();   // coches con sirena
+    }
 
     public static void Registrar(NpcDialogo dialogo,Animator animador,NavMeshAgent agente)
     {
@@ -74,6 +111,9 @@ public sealed class SeguridadCiudad : MonoBehaviour
     public static void Incidente(int gravedad,Vector3 lugar)
     {
         if(actual==null) return;
+        // Un delito nuevo que la policía descubre (no cuenta cada disparo de la misma persecución)
+        // Las persecuciones de la investigación (CampanaSecreta) no son delitos del jugador: no restan ética
+        if(actual.nivel==0 && !CampanaSecreta.PersecucionNarrativa) FinalHistoria.CambiarEtica(-5,"Delito descubierto","delitos_descubiertos");
         actual.peligro=lugar;
         actual.ultimaAlerta=actual.ultimaVista=Time.time;
         if(Time.time>=actual.siguienteSubida || gravedad>=3 || actual.nivel==0)
@@ -93,6 +133,7 @@ public sealed class SeguridadCiudad : MonoBehaviour
         if(civil.salud<=0)
         {
             civil.caido=true;
+            FinalHistoria.CambiarEtica(-15,"Civil abatido","civiles_asesinados");
             if(civil.agente!=null) civil.agente.enabled=false;
             npc.enabled=false;
             civil.colisionOriginal=new bool[civil.colision.Length];
@@ -212,6 +253,13 @@ public sealed class SeguridadCiudad : MonoBehaviour
         var circulo=Random.insideUnitCircle.normalized*(25f+Random.Range(0,11f));
         if(!NavMesh.SamplePosition(objetivo+new Vector3(circulo.x,0,circulo.y),out var suelo,10f,NavMesh.AllAreas))
             return;
+        CrearPatrullaEn(suelo.position);
+    }
+
+    void CrearPatrullaEn(Vector3 punto)
+    {
+        if(modeloPatrulla==null) return;
+        if(!NavMesh.SamplePosition(punto,out var suelo,10f,NavMesh.AllAreas)) return;
         var raiz=new GameObject("Patrulla de la ciudad");
         raiz.transform.SetPositionAndRotation(suelo.position,Quaternion.identity);
         var modelo=Instantiate(modeloPatrulla,raiz.transform,false);
@@ -277,9 +325,22 @@ public sealed class SeguridadCiudad : MonoBehaviour
 
     void OnGUI()
     {
-        if(nivel==0 || PausaJuego.Activa) return;
-        GUI.Box(new Rect(Screen.width*.5f-130,25,260,31),
-            contacto>0 ? "POLICÍA  ·  Detención inminente" : $"POLICÍA  ·  Búsqueda {nivel}/4");
+        if(nivel==0 || PausaJuego.Activa || IntroduccionCiudad.EnCinematica) return;
+        if(Event.current.type!=EventType.Repaint) return;
+        // Nivel de búsqueda: rótulo en rojo ladrillo y cuatro marcas (las llenas son el nivel)
+        var matriz=EstiloWD.EmpezarEscala();
+        float centro=EstiloWD.AnchoVirtual*.5f;
+        string texto="POLICÍA  ·  TE BUSCAN";
+        if(contacto>0) texto="POLICÍA  ·  DETENCIÓN INMINENTE";
+        EstiloWD.Texto(new Rect(0,96,EstiloWD.AnchoVirtual,26),texto,
+            EstiloWD.Estilo(EstiloWD.Letra.Condensada,20,EstiloWD.Ladrillo,TextAnchor.UpperCenter));
+        for(int i=0;i<4;i++)
+        {
+            Color color=EstiloWD.Linea;
+            if(i<nivel) color=EstiloWD.Ladrillo;
+            EstiloWD.Plano(new Rect(centro-58+i*30,126,26,4),color);
+        }
+        GUI.matrix=matriz;
     }
 
     void OnDestroy()

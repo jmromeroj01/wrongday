@@ -1,0 +1,664 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+// Parte de los finales que pasa en la casa del protagonista:
+//  - Prólogo (todos los finales): el último día, el calendario, el dinero sobre la mesa y la foto de la familia.
+//  - Epílogo (distinto en cada final): el regreso a casa... o la casa vacía.
+//
+// Todo se coloca en coordenadas de la casa (origen en la puerta de la calle, +Z hacia el fondo),
+// así que si se mueve la casa la cinemática sigue funcionando.
+// La cámara es la del jugador, igual que en la entrega: el protagonista nunca se ve, la historia es en primera persona.
+internal sealed class CasaFinal : IDisposable
+{
+    public const string NombreInterior = "Interior · Casa del protagonista";
+    public const float DuracionPrologo = 14f;
+
+    // Un plano de cámara: entre "inicio" y "fin" va de un punto a otro mirando de un foco a otro
+    class Plano
+    {
+        public float inicio, fin, fov;
+        public Vector3 desde, hasta, mirarDesde, mirarHasta;
+        public bool enMano;   // planos subjetivos: se nota un poco la respiración
+    }
+
+    // Una frase de subtítulo. "familia" cambia el color para distinguir quién habla sin inventar nombres.
+    class Linea
+    {
+        public float inicio, fin;
+        public string texto;
+        public bool familia;
+    }
+
+    // Punto de paso de un actor: en el instante "t" está en "p"
+    class Marca
+    {
+        public float t;
+        public Vector3 p;
+    }
+
+    public readonly bool Valida;
+    public float DuracionEpilogo { get; private set; }
+
+    readonly Transform casa;
+    readonly Camera camara;
+    readonly TipoFinal final;
+    readonly int etica;
+    readonly long dinero;
+    readonly int objetivo;
+    readonly GameObject escenario;
+
+    readonly List<Plano> prologo = new List<Plano>();
+    readonly List<Plano> epilogo = new List<Plano>();
+    readonly List<Linea> lineasPrologo = new List<Linea>();
+    readonly List<Linea> lineasEpilogo = new List<Linea>();
+    readonly List<float> cortesPrologo = new List<float>();
+    readonly List<float> cortesEpilogo = new List<float>();
+
+    // Familia (solo si vuelve a casa)
+    readonly Animator[] actores = new Animator[2];
+    readonly PoseMovil[] poses = new PoseMovil[2];
+    readonly List<Marca>[] recorridos = { new List<Marca>(), new List<Marca>() };
+    readonly List<Marca>[] saltos = { new List<Marca>(), new List<Marca>() };   // cambios de sitio durante un fundido
+    float abrazoDesde = -1, abrazoHasta = -1;
+
+    // Para dejarlo todo como estaba
+    GestorEdificios gestor;
+    bool gestorActivo;
+    readonly List<Renderer> rendersApagados = new List<Renderer>();
+    readonly List<Light> lucesCasa = new List<Light>();
+    readonly List<bool> lucesEncendidas = new List<bool>();
+    readonly List<Light> lucesNuevas = new List<Light>();
+    Material cristal;
+    Color cristalColor, cristalEmision;
+    Color ambienteAntes;
+    AmbientMode modoAntes;
+    bool luzPreparada;
+
+    readonly List<Material> materiales = new List<Material>();
+    readonly AudioSource sonido;
+    readonly AudioClip puertaCerrando;
+    bool puertaSonada;
+    float mesa = .84f;
+    string rotulo = "";
+
+    public CasaFinal(Camera camara, Animator[] reparto, TipoFinal final, int etica, long dinero, int objetivo, AudioClip puertaCerrando)
+    {
+        this.camara = camara;
+        this.final = final;
+        this.etica = etica;
+        this.dinero = dinero;
+        this.objetivo = objetivo;
+        this.puertaCerrando = puertaCerrando;
+        GameObject interior = GameObject.Find(NombreInterior);
+        if (interior == null) return;
+        casa = interior.transform;
+        Valida = true;
+
+        escenario = new GameObject("Final · Casa");
+        escenario.transform.SetParent(casa, false);
+        sonido = escenario.AddComponent<AudioSource>();
+        sonido.spatialBlend = 0;
+
+        MedirMesa();
+        DineroSobreLaMesa();
+        if (FinalHistoria.FamiliaASalvo(final) && reparto != null)
+        {
+            for (int i = 0; i < 2 && i < reparto.Length; i++)
+                actores[i] = CrearActor(reparto[i], i);
+        }
+        MontarPrologo();
+        if (final == TipoFinal.Redencion) MontarRedencion();
+        else if (final == TipoFinal.PrecioDelDinero) MontarPrecio();
+        else if (final == TipoFinal.EnQueTeHasConvertido) MontarPerdido();
+        else MontarDemasiadoTarde();
+        MostrarFamilia(false);
+    }
+
+    // ───────────────────────────── Preparación ─────────────────────────────
+
+    void MedirMesa()
+    {
+        // Altura real de la mesa del comedor (lanzando un rayo hacia abajo); si falla, la medida del modelo
+        Vector3 arriba = casa.TransformPoint(new Vector3(3.4f, 2f, 8f));
+        RaycastHit golpe;
+        if (Physics.Raycast(arriba, Vector3.down, out golpe, 2.5f))
+        {
+            float altura = casa.InverseTransformPoint(golpe.point).y;
+            if (altura > .5f && altura < 1.2f) mesa = altura;
+        }
+    }
+
+    // La bolsa con los fajos encima de la mesa: llena si hay dinero, casi vacía si no
+    void DineroSobreLaMesa()
+    {
+        Material cuero = Material(new Color(.23f, .145f, .089f));
+        Material billetes = Material(new Color(.64f, .75f, .56f));
+        Vector3 centro = new Vector3(3.25f, mesa, 7.85f);
+        Caja("Bolsa", centro + new Vector3(0, .1f, 0), new Vector3(.42f, .2f, .3f), cuero, 0);
+        Caja("Asa", centro + new Vector3(0, .24f, 0), new Vector3(.16f, .04f, .04f), cuero, 0);
+        int fajos = 10;
+        if (dinero < objetivo) fajos = Mathf.Clamp(Mathf.RoundToInt(10f * dinero / Mathf.Max(1, objetivo)), 1, 9);
+        for (int i = 0; i < fajos; i++)
+        {
+            float x = .35f + (i % 3) * .17f;
+            float y = .025f + (i / 3) * .05f;
+            float z = -.1f + ((i / 3) % 2) * .06f;
+            Caja("Fajo de billetes", centro + new Vector3(x, y, z), new Vector3(.15f, .045f, .07f), billetes, 3 * i);
+        }
+    }
+
+    Material Material(Color color)
+    {
+        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null) shader = Shader.Find("Standard");
+        Material m = new Material(shader);
+        m.color = color;
+        materiales.Add(m);
+        return m;
+    }
+
+    void Caja(string nombre, Vector3 centro, Vector3 tamaño, Material material, float giro)
+    {
+        GameObject pieza = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        pieza.name = nombre;
+        UnityEngine.Object.Destroy(pieza.GetComponent<Collider>());
+        pieza.GetComponent<Renderer>().sharedMaterial = material;
+        pieza.transform.SetParent(escenario.transform, false);
+        pieza.transform.localPosition = centro;
+        pieza.transform.localRotation = Quaternion.Euler(0, giro, 0);
+        pieza.transform.localScale = tamaño;
+    }
+
+    Animator CrearActor(Animator modelo, int indice)
+    {
+        if (modelo == null) return null;
+        Animator actor = UnityEngine.Object.Instantiate(modelo, escenario.transform);
+        actor.name = "Familia " + (indice + 1);
+        actor.applyRootMotion = false;
+        actor.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        actor.SetBool("IsGrounded", true);
+        foreach (Renderer r in actor.GetComponentsInChildren<Renderer>()) r.forceRenderingOff = false;
+        foreach (Collider c in actor.GetComponentsInChildren<Collider>()) c.enabled = false;
+        foreach (Rigidbody r in actor.GetComponentsInChildren<Rigidbody>()) { r.isKinematic = true; r.useGravity = false; }
+        PoseMovil pose = actor.gameObject.AddComponent<PoseMovil>();
+        if (pose.Vincular(actor)) poses[indice] = pose;
+        return actor;
+    }
+
+    void MostrarFamilia(bool visible)
+    {
+        for (int i = 0; i < actores.Length; i++)
+            if (actores[i] != null && actores[i].gameObject.activeSelf != visible) actores[i].gameObject.SetActive(visible);
+    }
+
+    // Enciende la casa aunque el jugador esté lejos y pone la luz propia de cada final
+    void PrepararLuz()
+    {
+        if (luzPreparada) return;
+        luzPreparada = true;
+        gestor = UnityEngine.Object.FindAnyObjectByType<GestorEdificios>();
+        if (gestor != null)
+        {
+            gestorActivo = gestor.enabled;
+            gestor.enabled = false;   // que no apague la casa ni cambie las ventanas mientras dura el final
+        }
+        foreach (Renderer r in casa.GetComponentsInChildren<Renderer>(true))
+        {
+            if (r.enabled) continue;
+            r.enabled = true;
+            rendersApagados.Add(r);
+        }
+        foreach (Light l in casa.GetComponentsInChildren<Light>(true))
+        {
+            lucesCasa.Add(l);
+            lucesEncendidas.Add(l.enabled);
+        }
+        foreach (Renderer r in casa.GetComponentsInChildren<Renderer>(true))
+        {
+            if (r.name != "Cristal de ventana") continue;
+            cristal = r.sharedMaterial;
+            cristalColor = cristal.color;
+            cristalEmision = cristal.GetColor("_EmissionColor");
+            break;
+        }
+        ambienteAntes = RenderSettings.ambientLight;
+        modoAntes = RenderSettings.ambientMode;
+        RenderSettings.ambientMode = AmbientMode.Flat;
+
+        // Cada final tiene su luz
+        bool lamparas = true;
+        Color ambiente, ventana, colorLuz;
+        float intensidad;
+        if (final == TipoFinal.Redencion)
+        {
+            ambiente = new Color(.36f, .29f, .22f); ventana = new Color(1f, .8f, .55f);
+            colorLuz = new Color(1f, .76f, .46f); intensidad = 3.2f;
+        }
+        else if (final == TipoFinal.PrecioDelDinero)
+        {
+            ambiente = new Color(.24f, .24f, .25f); ventana = new Color(.6f, .64f, .68f);
+            colorLuz = new Color(.95f, .93f, .88f); intensidad = 1.6f;
+        }
+        else if (final == TipoFinal.EnQueTeHasConvertido)
+        {
+            lamparas = false;
+            ambiente = new Color(.09f, .11f, .16f); ventana = new Color(.22f, .32f, .52f);
+            colorLuz = new Color(.55f, .68f, 1f); intensidad = 2.4f;
+        }
+        else
+        {
+            lamparas = false;
+            ambiente = new Color(.06f, .06f, .07f); ventana = new Color(.06f, .08f, .12f);
+            colorLuz = new Color(.72f, .74f, .8f); intensidad = 1.3f;
+        }
+        RenderSettings.ambientLight = ambiente;
+        for (int i = 0; i < lucesCasa.Count; i++)
+            if (lucesCasa[i] != null) lucesCasa[i].enabled = lamparas;
+        if (cristal != null)
+        {
+            cristal.color = ventana;
+            cristal.SetColor("_EmissionColor", ventana * 1.3f);
+        }
+        // Luz que entra por el ventanal del salón (con sombras suaves) y un relleno flojo en la cocina
+        LuzNueva(new Vector3(4.9f, 2.3f, .45f), colorLuz, intensidad, 9f, true);
+        LuzNueva(new Vector3(3.4f, 2.6f, 8.2f), Color.Lerp(colorLuz, Color.white, .4f), intensidad * .45f, 6f, false);
+        if (!lamparas) LuzNueva(new Vector3(6.6f, 3.6f + 2.4f, 4.6f), colorLuz, intensidad * .5f, 6f, false);   // cuarto de los niños
+    }
+
+    void LuzNueva(Vector3 punto, Color color, float intensidad, float alcance, bool sombras)
+    {
+        GameObject objeto = new GameObject("Luz del final");
+        objeto.transform.SetParent(escenario.transform, false);
+        objeto.transform.localPosition = punto;
+        Light luz = objeto.AddComponent<Light>();
+        luz.type = LightType.Point;
+        luz.color = color;
+        luz.intensity = intensidad;
+        luz.range = alcance;
+        luz.shadows = sombras ? LightShadows.Soft : LightShadows.None;
+        lucesNuevas.Add(luz);
+    }
+
+    // ───────────────────────────── Ayudas para montar las escenas ─────────────────────────────
+
+    void PlanoEn(List<Plano> lista, List<float> cortes, float inicio, float fin, Vector3 desde, Vector3 hasta,
+        Vector3 mirarDesde, Vector3 mirarHasta, float fov, bool enMano, bool conFundido)
+    {
+        Plano p = new Plano();
+        p.inicio = inicio; p.fin = fin; p.fov = fov;
+        p.desde = desde; p.hasta = hasta; p.mirarDesde = mirarDesde; p.mirarHasta = mirarHasta;
+        p.enMano = enMano;
+        lista.Add(p);
+        if (conFundido) cortes.Add(inicio);
+    }
+
+    void Decir(List<Linea> lista, float inicio, float fin, string texto, bool familia)
+    {
+        Linea l = new Linea();
+        l.inicio = inicio; l.fin = fin; l.texto = texto; l.familia = familia;
+        lista.Add(l);
+    }
+
+    void Paso(int actor, float t, Vector3 punto)
+    {
+        Marca m = new Marca();
+        m.t = t; m.p = punto;
+        recorridos[actor].Add(m);
+    }
+
+    // Detalles de la casa que se repiten entre finales (posiciones medidas en ConstruirCasaProtagonista)
+    static readonly Vector3 FotoSalon = new Vector3(8.27f, 1.75f, .95f);
+    static readonly Vector3 DibujoSalon = new Vector3(8.27f, 1.75f, 3.35f);
+    static readonly Vector3 CalendarioCocina = new Vector3(8.27f, 1.7f, 7.8f);
+    static readonly Vector3 Juguetes = new Vector3(6.6f, 3.6f + .3f, 4.6f);
+    const float Ojos = 1.62f;
+
+    // ───────────────────────────── Prólogo: el último día ─────────────────────────────
+
+    void MontarPrologo()
+    {
+        Vector3 bolsa = new Vector3(3.4f, mesa + .1f, 7.9f);
+        PlanoEn(prologo, cortesPrologo, 0f, 4.6f, new Vector3(7.25f, 1.64f, 7.55f), new Vector3(7.7f, 1.68f, 7.72f),
+            CalendarioCocina + Vector3.left * .02f, CalendarioCocina, 36f, false, false);
+        PlanoEn(prologo, cortesPrologo, 4.6f, 9.6f, new Vector3(2.15f, 1.55f, 6.85f), new Vector3(2.55f, 1.38f, 7.2f),
+            bolsa + Vector3.right * .15f, bolsa, 40f, false, true);
+        PlanoEn(prologo, cortesPrologo, 9.6f, DuracionPrologo, new Vector3(6.85f, 1.72f, 1.05f), new Vector3(7.45f, 1.74f, .98f),
+            FotoSalon + Vector3.back * .05f, FotoSalon, 38f, false, true);
+
+        long faltan = Math.Max(0, objetivo - dinero);
+        if (final == TipoFinal.Redencion)
+        {
+            Decir(lineasPrologo, 5.6f, 9.2f, "Cien mil. Está todo.", false);
+            Decir(lineasPrologo, 10.6f, 13.4f, "Hoy vuelven a casa.", false);
+        }
+        else if (final == TipoFinal.PrecioDelDinero)
+        {
+            Decir(lineasPrologo, 5.8f, 9.2f, "Cien mil. Ya está.", false);
+            Decir(lineasPrologo, 11f, 13.4f, "Hoy se termina todo esto.", false);
+        }
+        else if (final == TipoFinal.EnQueTeHasConvertido)
+        {
+            Decir(lineasPrologo, 6.4f, 9.2f, "Cien mil euros.", false);
+        }
+        else
+        {
+            Decir(lineasPrologo, 5.8f, 9.3f, "Faltan " + faltan.ToString("N0", new System.Globalization.CultureInfo("es-ES")) + " euros.", false);
+            Decir(lineasPrologo, 10.8f, 13.4f, "No me da tiempo...", false);
+        }
+    }
+
+    // ───────────────────────────── Final 1: Redención ─────────────────────────────
+
+    void MontarRedencion()
+    {
+        DuracionEpilogo = 48f;
+        Vector3 puerta = new Vector3(.3f, Ojos, .9f);
+        // Entran en casa y miran a su alrededor (plano general desde el fondo del salón)
+        PlanoEn(epilogo, cortesEpilogo, 0f, 9f, new Vector3(7.4f, 2.3f, 5.4f), new Vector3(7.0f, 2.15f, 5.05f),
+            new Vector3(.8f, 1.1f, .9f), new Vector3(2.0f, 1.1f, 3.4f), 50f, false, false);
+        Paso(0, 0f, new Vector3(.5f, 0, 1.1f)); Paso(0, 3.2f, new Vector3(2.6f, 0, 3.9f));
+        Paso(1, .6f, new Vector3(-.2f, 0, .8f)); Paso(1, 4.6f, new Vector3(2.0f, 0, 4.6f));
+        // Se giran hacia él, silencio, y se acercan
+        PlanoEn(epilogo, cortesEpilogo, 9f, 23f, puerta, new Vector3(.45f, 1.6f, 1.05f),
+            new Vector3(2.3f, 1.5f, 4.2f), new Vector3(.75f, 1.45f, 2.0f), 52f, true, false);
+        Paso(0, 11.5f, new Vector3(2.6f, 0, 3.9f)); Paso(0, 13.7f, new Vector3(1.15f, 0, 1.95f));
+        Paso(1, 12.5f, new Vector3(2.0f, 0, 4.6f)); Paso(1, 15.4f, new Vector3(.05f, 0, 2.05f));
+        // Sin "abrazo" por código: el modelo no tiene animación de abrazo y forzar los brazos los dejaba rígidos.
+        // Se acercan mucho y el plano se queda cerca de ellos, con su Idle.
+        Decir(lineasEpilogo, 12.2f, 15.6f, "Pensé que no volveríamos a verte.", true);
+        Decir(lineasEpilogo, 16.4f, 19.4f, "Os prometí que volvería a buscaros.", false);
+        Decir(lineasEpilogo, 19.9f, 23f, "Ya estamos juntos. Eso es lo que importa.", true);
+        // Detalles de la casa: el dibujo del salón y los juguetes del cuarto de los niños
+        PlanoEn(epilogo, cortesEpilogo, 23f, 27.5f, new Vector3(7.15f, 1.75f, 3.15f), new Vector3(7.55f, 1.76f, 3.3f),
+            DibujoSalon + Vector3.back * .05f, DibujoSalon, 38f, false, true);
+        PlanoEn(epilogo, cortesEpilogo, 27.5f, 31.5f, new Vector3(6.6f, 3.6f + 1.5f, 7.9f), new Vector3(6.6f, 3.6f + 1.38f, 7.35f),
+            Juguetes, Juguetes + Vector3.forward * .2f, 46f, false, true);
+        // La familia junto al ventanal, con la luz de la mañana
+        Saltar(0, 23f, new Vector3(4.45f, 0, .75f));
+        Saltar(1, 23f, new Vector3(5.3f, 0, .8f));
+        PlanoEn(epilogo, cortesEpilogo, 31.5f, 35f, new Vector3(6.9f, 1.55f, 2.6f), new Vector3(6.6f, 1.55f, 2.45f),
+            new Vector3(4.9f, 1.35f, .7f), new Vector3(4.85f, 1.4f, .7f), 44f, false, true);
+        // Último plano: el salón entero, tranquilo, y fundido lento
+        PlanoEn(epilogo, cortesEpilogo, 35f, DuracionEpilogo, new Vector3(2.0f, 2.0f, 5.4f), new Vector3(2.45f, 1.9f, 4.85f),
+            new Vector3(4.9f, 1.2f, .6f), new Vector3(4.9f, 1.15f, .6f), 52f, false, false);
+        rotuloEpilogo = "A la mañana siguiente";
+    }
+
+    // ───────────────────────────── Final 2: El precio del dinero ─────────────────────────────
+
+    void MontarPrecio()
+    {
+        DuracionEpilogo = 50f;
+        PlanoEn(epilogo, cortesEpilogo, 0f, 9.5f, new Vector3(7.4f, 2.3f, 5.4f), new Vector3(7.15f, 2.2f, 5.2f),
+            new Vector3(.8f, 1.1f, .9f), new Vector3(1.9f, 1.1f, 3.3f), 50f, false, false);
+        Paso(0, 0f, new Vector3(.5f, 0, 1.1f)); Paso(0, 3.2f, new Vector3(2.4f, 0, 4.0f));
+        Paso(1, 1f, new Vector3(-.2f, 0, .8f)); Paso(1, 5.2f, new Vector3(1.6f, 0, 5.0f));
+        // Conversación con distancia: solo uno se acerca, y no del todo
+        PlanoEn(epilogo, cortesEpilogo, 9.5f, 29.5f, new Vector3(.3f, Ojos, .9f), new Vector3(.38f, 1.6f, 1.0f),
+            new Vector3(2.0f, 1.5f, 4.4f), new Vector3(1.7f, 1.5f, 3.1f), 50f, true, false);
+        Paso(0, 13f, new Vector3(2.4f, 0, 4.0f)); Paso(0, 14.1f, new Vector3(1.75f, 0, 2.95f));
+        Decir(lineasEpilogo, 15.2f, 19.8f, "¿Qué has tenido que hacer para conseguir todo ese dinero?", true);
+        Decir(lineasEpilogo, 21.2f, 24.2f, "Lo que hacía falta para traeros de vuelta.", false);
+        Decir(lineasEpilogo, 25.8f, 29.4f, "Espero que algún día podamos dejar todo esto atrás.", true);
+        // La foto de antes: todo parece igual
+        PlanoEn(epilogo, cortesEpilogo, 29.5f, 34f, new Vector3(6.85f, 1.72f, 1.05f), new Vector3(7.3f, 1.74f, 1.0f),
+            FotoSalon + Vector3.back * .05f, FotoSalon, 38f, false, true);
+        // Ellos en la cocina; él se queda en el salón, mirando a través del paso
+        Saltar(0, 29.5f, new Vector3(1.55f, 0, 7.0f));
+        Saltar(1, 29.5f, new Vector3(.65f, 0, 7.6f));
+        PlanoEn(epilogo, cortesEpilogo, 34f, 43f, new Vector3(2.2f, Ojos, 2.8f), new Vector3(2.2f, Ojos, 3.0f),
+            new Vector3(1.4f, 1.3f, 7.2f), new Vector3(1.35f, 1.3f, 7.25f), 46f, true, true);
+        // Se aparta despacio, observándolos desde lejos
+        PlanoEn(epilogo, cortesEpilogo, 43f, DuracionEpilogo, new Vector3(2.2f, Ojos, 3.0f), new Vector3(2.55f, Ojos, 1.7f),
+            new Vector3(1.35f, 1.3f, 7.25f), new Vector3(1.3f, 1.3f, 7.3f), 46f, true, false);
+        rotuloEpilogo = "A la mañana siguiente";
+    }
+
+    // ───────────────────────────── Final 3: ¿En qué te has convertido? ─────────────────────────────
+
+    void MontarPerdido()
+    {
+        DuracionEpilogo = 62f;
+        // Entran y se quedan junto a la puerta, sin pasar al salón
+        PlanoEn(epilogo, cortesEpilogo, 0f, 10f, new Vector3(6.8f, 1.75f, 4.6f), new Vector3(6.6f, 1.72f, 4.45f),
+            new Vector3(.4f, 1.2f, 1.6f), new Vector3(.4f, 1.25f, 1.9f), 46f, false, false);
+        Paso(0, .5f, new Vector3(.4f, 0, .9f)); Paso(0, 1.7f, new Vector3(.85f, 0, 2.05f));
+        Paso(1, .8f, new Vector3(-.3f, 0, .7f)); Paso(1, 2.3f, new Vector3(-.15f, 0, 2.25f));
+        // Desde el salón: lejos de ellos
+        PlanoEn(epilogo, cortesEpilogo, 10f, 34f, new Vector3(3.9f, Ojos, 3.8f), new Vector3(3.75f, Ojos, 3.7f),
+            new Vector3(.4f, 1.45f, 2.1f), new Vector3(.45f, 1.5f, 2.1f), 44f, true, true);
+        Decir(lineasEpilogo, 12f, 14.8f, "Lo hice por vosotros.", false);
+        Decir(lineasEpilogo, 16.2f, 20.6f, "Nosotros nunca te pedimos que te convirtieras en esto.", true);
+        // Uno de ellos retrocede un poco, como si le diera miedo
+        Paso(1, 18f, new Vector3(-.15f, 0, 2.25f)); Paso(1, 18.6f, new Vector3(-.75f, 0, 2.45f));
+        Decir(lineasEpilogo, 24f, 27.6f, "Todo lo que he hecho ha sido para recuperaros.", false);
+        Decir(lineasEpilogo, 29.6f, 33.6f, "Pero... ¿qué queda de la persona que conocíamos?", true);
+        // Suben a las habitaciones sin decir nada más
+        Paso(0, 35f, new Vector3(.85f, 0, 2.05f)); Paso(0, 38f, new Vector3(-2.25f, 0, 2.45f)); Paso(0, 43.5f, new Vector3(-2.25f, 3.6f, 7.9f));
+        Paso(1, 34.6f, new Vector3(-.75f, 0, 2.45f)); Paso(1, 36.1f, new Vector3(-2.25f, 0, 2.5f)); Paso(1, 41.6f, new Vector3(-2.25f, 3.6f, 7.9f));
+        PlanoEn(epilogo, cortesEpilogo, 34f, 43f, new Vector3(2.6f, Ojos, 3.6f), new Vector3(2.55f, Ojos, 3.65f),
+            new Vector3(-1.2f, 1.4f, 2.6f), new Vector3(-2.3f, 3.2f, 6.2f), 50f, true, false);
+        // Él solo en el sofá, con la tele apagada; luego mira la foto de la familia
+        PlanoEn(epilogo, cortesEpilogo, 43f, 48f, new Vector3(3.45f, 1.18f, 2.2f), new Vector3(3.45f, 1.16f, 2.2f),
+            new Vector3(8f, 1.0f, 2.2f), new Vector3(8f, 1.0f, 2.1f), 48f, true, true);
+        PlanoEn(epilogo, cortesEpilogo, 48f, 53f, new Vector3(3.45f, 1.16f, 2.2f), new Vector3(3.45f, 1.16f, 2.2f),
+            new Vector3(8f, 1.0f, 2.1f), FotoSalon, 44f, true, false);
+        // La cámara se aleja despacio del sofá donde se ha quedado solo
+        PlanoEn(epilogo, cortesEpilogo, 53f, DuracionEpilogo, new Vector3(5.0f, 1.45f, 3.4f), new Vector3(7.3f, 2.45f, 5.4f),
+            new Vector3(3.4f, .8f, 2.2f), new Vector3(3.4f, .75f, 2.2f), 46f, false, true);
+        rotuloEpilogo = "Esa noche";
+    }
+
+    // ───────────────────────────── Final 4: Demasiado tarde ─────────────────────────────
+
+    void MontarDemasiadoTarde()
+    {
+        DuracionEpilogo = 50f;
+        // Vuelve solo. La puerta se cierra detrás de él.
+        PlanoEn(epilogo, cortesEpilogo, 0f, 12f, new Vector3(0f, Ojos, .55f), new Vector3(1.4f, 1.6f, 3.1f),
+            new Vector3(1.2f, 1.4f, 4f), new Vector3(5.0f, 1.2f, 2.4f), 54f, true, false);
+        PlanoEn(epilogo, cortesEpilogo, 12f, 19.5f, new Vector3(6.85f, 1.72f, 1.05f), new Vector3(7.4f, 1.74f, .98f),
+            FotoSalon + Vector3.back * .05f, FotoSalon, 38f, false, true);
+        PlanoEn(epilogo, cortesEpilogo, 19.5f, 27f, new Vector3(6.6f, 3.6f + 1.5f, 7.9f), new Vector3(6.6f, 3.6f + 1.42f, 7.5f),
+            Juguetes, Juguetes + Vector3.forward * .15f, 46f, false, true);
+        // La mesa del desayuno, puesta para cuatro, con la bolsa que no llegó a llenarse
+        PlanoEn(epilogo, cortesEpilogo, 27f, 36f, new Vector3(1.9f, 1.55f, 6.75f), new Vector3(2.2f, 1.45f, 7.0f),
+            new Vector3(3.4f, mesa, 8.0f), new Vector3(3.35f, mesa, 7.95f), 44f, true, true);
+        string reflexion;
+        if (etica >= 60) reflexion = "Lo hice todo bien... y aun así no llegué a tiempo.";
+        else if (etica < 30) reflexion = "Lo di todo. Hasta lo que no debía. Y no sirvió de nada.";
+        else reflexion = "Si hubiera tenido un día más...";
+        Decir(lineasEpilogo, 29.5f, 34.5f, reflexion, false);
+        // Plano largo del salón vacío y fundido lento
+        PlanoEn(epilogo, cortesEpilogo, 36f, DuracionEpilogo, new Vector3(7.4f, 2.3f, 5.4f), new Vector3(7.25f, 2.25f, 5.25f),
+            new Vector3(3.3f, .8f, 2.2f), new Vector3(3.3f, .8f, 2.25f), 50f, false, true);
+        rotuloEpilogo = "Esa noche";
+    }
+
+    string rotuloEpilogo = "";
+
+    void Saltar(int actor, float t, Vector3 punto)
+    {
+        Marca m = new Marca();
+        m.t = t; m.p = punto;
+        saltos[actor].Add(m);
+    }
+
+    // ───────────────────────────── Reproducción ─────────────────────────────
+
+    public void Prologo(float t)
+    {
+        PrepararLuz();
+        MostrarFamilia(false);
+        Camara(prologo, t);
+        rotulo = t > .5f && t < 4.2f ? "El último día del plazo" : "";
+    }
+
+    public void Epilogo(float t)
+    {
+        PrepararLuz();
+        bool conFamilia = FinalHistoria.FamiliaASalvo(final);
+        MostrarFamilia(conFamilia);
+        if (!puertaSonada && t > .7f)
+        {
+            puertaSonada = true;
+            if (puertaCerrando != null) sonido.PlayOneShot(puertaCerrando, .8f);
+        }
+        Camara(epilogo, t);
+        if (conFamilia)
+            for (int i = 0; i < actores.Length; i++) MoverActor(i, t);
+        rotulo = t > .6f && t < 4.4f ? rotuloEpilogo : "";
+    }
+
+    void Camara(List<Plano> planos, float t)
+    {
+        Plano actual = planos[planos.Count - 1];
+        for (int i = 0; i < planos.Count; i++)
+            if (t >= planos[i].inicio && t < planos[i].fin) { actual = planos[i]; break; }
+        float s = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(actual.inicio, actual.fin, t));
+        Vector3 ojos = Vector3.Lerp(actual.desde, actual.hasta, s);
+        Vector3 foco = Vector3.Lerp(actual.mirarDesde, actual.mirarHasta, s);
+        if (actual.enMano)
+            ojos += new Vector3(Mathf.Sin(t * .9f) * .012f, Mathf.Sin(t * 1.7f) * .01f, Mathf.Sin(t * .6f) * .008f);
+        Vector3 mundoOjos = casa.TransformPoint(ojos);
+        camara.transform.SetPositionAndRotation(mundoOjos, Quaternion.LookRotation(casa.TransformPoint(foco) - mundoOjos));
+        camara.fieldOfView = actual.fov;
+    }
+
+    // Mueve a un familiar por sus puntos de paso: anda cuando se desplaza y, parado, mira a la cámara
+    void MoverActor(int i, float t)
+    {
+        Animator actor = actores[i];
+        if (actor == null) return;
+        List<Marca> marcas = recorridos[i];
+        // Si hay un salto (cambio de sitio durante un fundido) ya pasado, manda él
+        Marca salto = null;
+        foreach (Marca m in saltos[i]) if (t >= m.t) salto = m;
+        Vector3 posicion = marcas.Count > 0 ? marcas[0].p : Vector3.zero;
+        Vector3 direccion = Vector3.zero;
+        bool andando = false;
+        for (int k = 0; k < marcas.Count; k++)
+        {
+            if (t >= marcas[k].t) posicion = marcas[k].p;
+            if (k + 1 < marcas.Count && t >= marcas[k].t && t < marcas[k + 1].t)
+            {
+                Vector3 a = marcas[k].p, b = marcas[k + 1].p;
+                float f = (t - marcas[k].t) / (marcas[k + 1].t - marcas[k].t);
+                posicion = Vector3.Lerp(a, b, f);
+                Vector3 plano = new Vector3(b.x - a.x, 0, b.z - a.z);
+                if (plano.magnitude > .05f) { andando = true; direccion = plano.normalized; }
+            }
+        }
+        if (salto != null)
+        {
+            bool despuesDelSalto = true;
+            foreach (Marca m in marcas) if (m.t > salto.t && t >= m.t) despuesDelSalto = false;
+            if (despuesDelSalto && !andando) posicion = salto.p;
+        }
+        Transform raiz = actor.transform;
+        raiz.position = casa.TransformPoint(posicion);
+        actor.SetFloat("Speed", andando ? 1f : 0f);
+        Vector3 mirar;
+        if (andando) mirar = casa.TransformDirection(direccion);
+        else
+        {
+            mirar = camara.transform.position - raiz.position;
+            mirar.y = 0;
+            // De espaldas a la cámara en los planos de la ventana / la cocina: miran a otro sitio
+            if (salto != null && t >= salto.t)
+                mirar = final == TipoFinal.Redencion ? casa.TransformDirection(Vector3.back) : casa.TransformDirection(i == 0 ? Vector3.left : Vector3.right);
+        }
+        if (mirar.sqrMagnitude > .001f)
+            raiz.rotation = Quaternion.Slerp(raiz.rotation, Quaternion.LookRotation(mirar.normalized), Time.unscaledDeltaTime * 3f);
+
+        // Abrazo: los brazos van hacia los hombros de la cámara (el protagonista)
+        PoseMovil pose = poses[i];
+        if (pose != null && abrazoDesde > 0 && t > abrazoDesde && t < abrazoHasta + 1f)
+        {
+            pose.Restaurar();
+            float peso = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(abrazoDesde, abrazoDesde + 1.6f, t))
+                * (1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(abrazoHasta - .4f, abrazoHasta + .6f, t)));
+            Vector3 hombro = camara.transform.position + Vector3.down * .31f;
+            Vector3 lado = camara.transform.right * .26f;
+            Vector3 hacia = (hombro - raiz.position); hacia.y = 0;
+            pose.PosarMascara(raiz, hombro + lado, hombro - lado, pose.OrientarAgarre(hacia.normalized, Vector3.down), 1, peso, peso, .25f, hombro);
+        }
+    }
+
+    // ───────────────────────────── Datos para la interfaz ─────────────────────────────
+
+    public string Rotulo { get { return rotulo; } }
+
+    // Fundido: negro al empezar cada parte, en los cortes marcados y al final del epílogo
+    public float NegroPrologo(float t)
+    {
+        return Negro(t, DuracionPrologo, cortesPrologo, 1.2f);
+    }
+
+    public float NegroEpilogo(float t)
+    {
+        float finLento = final == TipoFinal.Redencion || final == TipoFinal.EnQueTeHasConvertido ? 5f : 4f;
+        return Negro(t, DuracionEpilogo, cortesEpilogo, finLento);
+    }
+
+    static float Negro(float t, float duracion, List<float> cortes, float finLento)
+    {
+        float negro = 1f - Mathf.Clamp01(t / 1f);
+        foreach (float c in cortes)
+            negro = Mathf.Max(negro, 1f - Mathf.Clamp01(Mathf.Abs(t - c) / .45f));
+        negro = Mathf.Max(negro, Mathf.Clamp01((t - (duracion - finLento)) / finLento));
+        return negro;
+    }
+
+    public bool SubtituloPrologo(float t, out string texto, out float segundos, out bool familia)
+    {
+        return Buscar(lineasPrologo, t, out texto, out segundos, out familia);
+    }
+
+    public bool SubtituloEpilogo(float t, out string texto, out float segundos, out bool familia)
+    {
+        return Buscar(lineasEpilogo, t, out texto, out segundos, out familia);
+    }
+
+    static bool Buscar(List<Linea> lineas, float t, out string texto, out float segundos, out bool familia)
+    {
+        foreach (Linea l in lineas)
+        {
+            if (t >= l.inicio && t < l.fin)
+            {
+                texto = l.texto; segundos = t - l.inicio; familia = l.familia;
+                return true;
+            }
+        }
+        texto = ""; segundos = 0; familia = false;
+        return false;
+    }
+
+    // ───────────────────────────── Dejarlo todo como estaba ─────────────────────────────
+
+    bool deshecho;
+
+    public void Dispose()
+    {
+        if (deshecho) return;
+        deshecho = true;
+        if (luzPreparada)
+        {
+            RenderSettings.ambientLight = ambienteAntes;
+            RenderSettings.ambientMode = modoAntes;
+            for (int i = 0; i < lucesCasa.Count; i++)
+                if (lucesCasa[i] != null) lucesCasa[i].enabled = lucesEncendidas[i];
+            foreach (Renderer r in rendersApagados) if (r != null) r.enabled = false;
+            if (cristal != null)
+            {
+                cristal.color = cristalColor;
+                cristal.SetColor("_EmissionColor", cristalEmision);
+            }
+            if (gestor != null) gestor.enabled = gestorActivo;
+        }
+        foreach (Material m in materiales) UnityEngine.Object.Destroy(m);
+        if (escenario != null) UnityEngine.Object.Destroy(escenario);
+    }
+}

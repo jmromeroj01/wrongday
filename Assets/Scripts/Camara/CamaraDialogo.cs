@@ -207,83 +207,9 @@ public class CamaraDialogo : MonoBehaviour
             return;
         }
 
-        if (estiloPanel == null)
-        {
-            CrearEstilos();
-        }
-
-        // Todo se escala según la resolución de la pantalla
-        float escala = Screen.height / 1080f;
-        int letra = Mathf.Max(10, Mathf.RoundToInt(tamanoLetra * escala));
-
-        estiloTexto.fontSize = letra;
-        estiloTecla.fontSize = letra;
-
-        Vector2 medidaTexto = estiloTexto.CalcSize(new GUIContent(textoAccion));
-
-        float ladoTecla = letra * 1.9f;       // El cuadradito de la tecla
-        float margen = letra * 0.8f;
-        float separacion = letra * 0.7f;
-
-        float ancho = margen + ladoTecla + separacion + medidaTexto.x + margen * 1.1f;
-        float alto = ladoTecla + margen * 1.1f;
-
-        // ----- Animación de aparición -----
-        // El panel sube desde abajo, hace un pequeño "pop" al crecer y se vuelve visible poco a poco
-        float t = animAviso;
-        float alfa = Mathf.SmoothStep(0f, 1f, t);
-        float crecimiento = Mathf.LerpUnclamped(0.8f, 1f, EaseOutBack(t));
-        float desplazamientoY = (1f - EaseOutCubic(t)) * letra * 1.4f;
-
-        Rect panel = new Rect((Screen.width - ancho) / 2f,
-                              Screen.height * posicionVertical + desplazamientoY,
-                              ancho, alto);
-
-        Rect tecla = new Rect(panel.x + margen, panel.y + (alto - ladoTecla) / 2f - letra * 0.06f, ladoTecla, ladoTecla);
-        Rect teclaBase = new Rect(tecla.x, tecla.y + letra * 0.14f, tecla.width, tecla.height);
-        Rect texto = new Rect(tecla.xMax + separacion, panel.y, medidaTexto.x + 2f, alto);
-
-        // La tecla late suavemente para llamar la atención
-        float pulso = Mathf.Sin(Time.unscaledTime * 3.5f) * 0.5f + 0.5f;     // Va de 0 a 1
-        float escalaTecla = 1f + pulso * 0.05f;
-        Rect brillo = new Rect(tecla.center.x - ladoTecla * 0.75f, tecla.center.y - ladoTecla * 0.75f,
-                               ladoTecla * 1.5f, ladoTecla * 1.5f);
-
-        Matrix4x4 matrizOriginal = GUI.matrix;
-        GUIUtility.ScaleAroundPivot(new Vector2(crecimiento, crecimiento), panel.center);
-
-        // Sombra suave detrás del panel
-        float expansion = letra * 0.25f;
-        GUI.color = new Color(1f, 1f, 1f, alfa * 0.8f);
-        GUI.Box(new Rect(panel.x - expansion, panel.y - expansion + letra * 0.2f,
-                         panel.width + expansion * 2f, panel.height + expansion * 2f), GUIContent.none, estiloSombra);
-
-        // Panel semitransparente con borde fino
-        GUI.color = new Color(1f, 1f, 1f, alfa);
-        GUI.Box(panel, GUIContent.none, estiloPanel);
-
-        // Brillo que pulsa detrás de la tecla
-        GUI.color = new Color(1f, 1f, 1f, alfa * (0.06f + pulso * 0.1f));
-        GUI.Box(brillo, GUIContent.none, estiloTecla);
-
-        // La tecla (con su "grosor" de abajo, como una tecla real) con el latido
-        Matrix4x4 matrizPanel = GUI.matrix;
-        GUIUtility.ScaleAroundPivot(new Vector2(escalaTecla, escalaTecla), tecla.center);
-
-        GUI.color = new Color(1f, 1f, 1f, alfa);
-        GUI.Box(teclaBase, GUIContent.none, estiloTeclaBase);
-        GUI.Box(tecla, teclaTexto, estiloTecla);
-
-        GUI.matrix = matrizPanel;
-
-        // Texto con una sombrita para que se lea bien con cualquier fondo
-        estiloTexto.normal.textColor = new Color(0f, 0f, 0f, 0.6f * alfa);
-        GUI.Label(new Rect(texto.x + 1f, texto.y + 1.5f, texto.width, texto.height), textoAccion, estiloTexto);
-        estiloTexto.normal.textColor = new Color(1f, 1f, 1f, alfa);
-        GUI.Label(texto, textoAccion, estiloTexto);
-
-        GUI.matrix = matrizOriginal;
-        GUI.color = Color.white;
+        // Mismo indicador que el resto del juego (EstiloWD): tecla en papel y la acción al lado
+        float alfa = Mathf.SmoothStep(0f, 1f, animAviso);
+        EstiloWD.Indicacion(teclaTexto + " · " + textoAccion, alfa, -1f);
     }
 
     static float EaseOutCubic(float x)

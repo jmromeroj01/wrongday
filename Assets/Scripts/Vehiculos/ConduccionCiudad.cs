@@ -59,6 +59,15 @@ public sealed class ConduccionCiudad : MonoBehaviour
     public static Camera CamaraConductor => AlVolante ? Activa.vista : null;
     public static ConduccionCiudad Activa { get; private set; }
     public static bool AlVolante => Activa != null && Activa.conduciendo != null;
+    // Para las persecuciones de la campaña: dónde está el coche del jugador, a qué velocidad va
+    // y contra qué ha chocado la última vez (y con cuánta fuerza)
+    public static Vector3 PosicionCoche => AlVolante ? Activa.conduciendo.cuerpo.position : Vector3.zero;
+    public static float RapidezCoche => AlVolante ? Mathf.Abs(Activa.velocidad) : 0f;
+    public static Rigidbody CuerpoCoche => AlVolante ? Activa.conduciendo.cuerpo : null;
+    public static Rigidbody UltimoGolpeado { get; private set; }
+    public static float FuerzaUltimoGolpe { get; private set; }
+    public static float MomentoUltimoGolpe { get; private set; } = -10f;
+    Collider colliderChoque;
     public static int PlazasMejorables => Plazas.Length;
     public static int NivelMejora(int plaza,string mejora) =>
         plaza<0 ? 0 : Mathf.Clamp(Progreso.Instancia.Contador($"garaje-{plaza}-{mejora}"),0,2);
@@ -417,12 +426,30 @@ public sealed class ConduccionCiudad : MonoBehaviour
         rumboMovimiento=Mathf.LerpAngle(rumbo+angulo,rumbo,1f-Mathf.Exp(-(derrape?agarreDerrape:10f)*paso));
         if (derrape) velocidad=Mathf.MoveTowards(velocidad,0,(Mathf.Abs(angulo)*.042f+frenoDeMano)*paso);
         Vector3 avance=Quaternion.Euler(0,rumboMovimiento,0)*Vector3.forward*velocidad*paso;
-        Vector3 origen=cuerpo.position;
-        if(avance.sqrMagnitude>.000001f && Choca(origen,rotacion,avance))
+        // Si el coche ha quedado metido dentro de otro coche o de una pared, primero se le saca
+        Vector3 origen=cuerpo.position+Desatascar(cuerpo.position,rotacion);
+        Vector3 normalChoque;
+        if(avance.sqrMagnitude>.000001f && Choca(origen,rotacion,avance,out normalChoque))
         {
-            neumaticos.Ajustar(0);
-            velocidad=0;
-            return;
+            // En vez de quedarse clavado, el coche resbala a lo largo de lo que ha golpeado
+            // (como en los juegos de mundo abierto) y pierde velocidad.
+            // se apunta el golpe (lo usan las persecuciones para saber si has embestido a alguien)
+            UltimoGolpeado=colliderChoque!=null ? colliderChoque.attachedRigidbody : null;
+            FuerzaUltimoGolpe=Mathf.Abs(velocidad);
+            MomentoUltimoGolpe=Time.time;
+            normalChoque.y=0;
+            Vector3 resbalar=Vector3.ProjectOnPlane(avance,normalChoque.normalized);
+            velocidad*=.5f;
+            if(resbalar.sqrMagnitude>.000001f && !Choca(origen,rotacion,resbalar,out normalChoque)) avance=resbalar;
+            else
+            {
+                neumaticos.Ajustar(0);
+                velocidad=0;
+                // aunque no pueda avanzar, sí puede girar para salir
+                cuerpo.MovePosition(origen);
+                cuerpo.MoveRotation(rotacion);
+                return;
+            }
         }
         Vector3 destino=origen+avance;
         if (Suelo(destino,out var piso))
@@ -439,8 +466,58 @@ public sealed class ConduccionCiudad : MonoBehaviour
         jugador.transform.position=destino+Vector3.up;
     }
 
+    // Mira si la caja del coche está metida dentro de algo (otro coche, una farola, una pared)
+    // y devuelve cuánto hay que moverlo para sacarlo. El suelo y las rampas no cuentan.
+    readonly Collider[] solapados = new Collider[16];
+    Vector3 Desatascar(Vector3 posicion, Quaternion rotacion)
+    {
+        var caja=conduciendo.caja;
+        // misma caja que usa Choca (un poco más pequeña y levantada para no tocar bordillos)
+        Vector3 mitad=Vector3.Scale(caja.size*.46f,caja.transform.lossyScale); mitad.y*=.72f;
+        Vector3 centro=posicion+rotacion*Vector3.Scale(caja.center,caja.transform.lossyScale)+Vector3.up*.16f;
+        Vector3 empuje=Vector3.zero;
+        int n=Physics.OverlapBoxNonAlloc(centro,mitad,solapados,rotacion,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore);
+        for(int i=0;i<n;i++)
+        {
+            Collider otro=solapados[i];
+            if(otro==caja || otro.attachedRigidbody==conduciendo.cuerpo || otro.transform.IsChildOf(jugador.transform)) continue;
+            Vector3 direccion; float distancia;
+            if(!Physics.ComputePenetration(CajaPrueba(mitad),centro,rotacion,otro,otro.transform.position,otro.transform.rotation,out direccion,out distancia)) continue;
+            if(Mathf.Abs(direccion.y)>=.65f) continue;   // es suelo o techo, no un obstáculo
+            direccion.y=0;
+            empuje+=direccion.normalized*(distancia+.01f);
+        }
+        if(empuje.magnitude>.5f) empuje=empuje.normalized*.5f;   // se saca poco a poco, sin tirones
+        return empuje;
+    }
+
+    // Caja invisible (trigger, lejos del mapa) con el tamaño reducido, solo para medir solapes
+    BoxCollider cajaPrueba;
+    BoxCollider CajaPrueba(Vector3 mitad)
+    {
+        if(cajaPrueba==null)
+        {
+            var objeto=new GameObject("Caja de prueba del coche");
+            objeto.hideFlags=HideFlags.HideInHierarchy;
+            cajaPrueba=objeto.AddComponent<BoxCollider>();
+            objeto.layer=2;                                   // Ignore Raycast
+            objeto.transform.position=new Vector3(0,-5000,0); // lejos de todo; solo se usa su tamaño
+            cajaPrueba.isTrigger=true;
+        }
+        cajaPrueba.size=mitad*2f;
+        cajaPrueba.center=Vector3.zero;
+        return cajaPrueba;
+    }
+
     bool Choca(Vector3 origen, Quaternion rotacion, Vector3 avance)
     {
+        Vector3 normal;
+        return Choca(origen,rotacion,avance,out normal);
+    }
+
+    bool Choca(Vector3 origen, Quaternion rotacion, Vector3 avance, out Vector3 normal)
+    {
+        normal=Vector3.zero;
         var caja=conduciendo.caja;
         // Se deja margen vertical en la base para pasar por bordillos bajos.
         Vector3 mitad=Vector3.Scale(caja.size*.46f,caja.transform.lossyScale); mitad.y*=.72f;
@@ -451,7 +528,12 @@ public sealed class ConduccionCiudad : MonoBehaviour
             var hit=impactos[i];
             if(hit.collider.attachedRigidbody==conduciendo.cuerpo || hit.transform.IsChildOf(jugador.transform)
                 || Mathf.Abs(hit.normal.y)>=.65f) continue;
+            // Si la caja ya empezaba dentro de esto (distancia 0), no bloquea: de eso se encarga Desatascar.
+            // Antes era justo lo que dejaba el coche clavado para siempre.
+            if(hit.distance<=0f) continue;
             if(Mathf.Abs(velocidad)>=4.6f && SeguridadCiudad.ImpactoCivil(hit.collider,100,jugador.transform.position)) continue;
+            normal=hit.normal;
+            colliderChoque=hit.collider;
             return true;
         }
         return false;
@@ -721,12 +803,30 @@ public sealed class ConduccionCiudad : MonoBehaviour
 
     void OnGUI()
     {
-        if(PausaJuego.Activa || (jugador && jugador.MovilEnUso) || (cerca==null && !AlVolante)) return;
-        string texto=AlVolante
-            ? $"{Mathf.RoundToInt(Mathf.Abs(velocidad)*3.6f)} km/h   {(destello ? (intermitente<0 ? "◀" : "▶") : " ")}   W/S Pedales   A/D Girar   Mayús Derrape   Z/X Intermitentes   M Móvil (conducir con flechas)   R Radio   G Salir"
-            : cerca.desalojar!=null ? "G   Sacar al conductor y conducir" : "G   Conducir";
-        var size=GUI.skin.box.CalcSize(new GUIContent(texto));
-        GUI.Box(new Rect(Screen.width*.5f-size.x*.5f-16,Screen.height-53,size.x+32,30),texto);
+        if(PausaJuego.Activa || IntroduccionCiudad.EnCinematica || (jugador && jugador.MovilEnUso) || (cerca==null && !AlVolante)) return;
+        if(!AlVolante)
+        {
+            if(cerca.desalojar!=null) EstiloWD.Indicacion("G · Sacar al conductor y conducir");
+            else EstiloWD.Indicacion("G · Conducir");
+            return;
+        }
+        if(Event.current.type!=EventType.Repaint) return;
+        // Al volante: velocímetro digital pequeño abajo a la derecha, como el de un coche de alquiler
+        var matriz=EstiloWD.EmpezarEscala();
+        float ancho=EstiloWD.AnchoVirtual, alto=EstiloWD.AltoVirtual;
+        string km=Mathf.RoundToInt(Mathf.Abs(velocidad)*3.6f).ToString();
+        EstiloWD.Texto(new Rect(ancho-420,alto-150,300,80),km,EstiloWD.Estilo(EstiloWD.Letra.Negrita,68,EstiloWD.Papel,TextAnchor.LowerRight));
+        EstiloWD.Texto(new Rect(ancho-112,alto-104,90,30),"km/h",EstiloWD.Estilo(EstiloWD.Letra.Condensada,22,EstiloWD.PapelApagado));
+        // intermitentes: dos marcas ámbar a los lados que se encienden con el destello
+        Color izquierdo=EstiloWD.Linea, derecho=EstiloWD.Linea;
+        if(destello && intermitente<0) izquierdo=EstiloWD.Ambar;
+        if(destello && intermitente>0) derecho=EstiloWD.Ambar;
+        EstiloWD.Plano(new Rect(ancho-300,alto-56,40,3),izquierdo);
+        EstiloWD.Plano(new Rect(ancho-110,alto-56,40,3),derecho);
+        // controles, discretos, abajo en el centro
+        string controles="W/S pedales    A/D girar    Mayús derrape    Z/X intermitentes    M móvil    R radio    G salir";
+        EstiloWD.Texto(new Rect(0,alto-46,ancho,26),controles,EstiloWD.Estilo(EstiloWD.Letra.Media,17,EstiloWD.PapelApagado,TextAnchor.MiddleCenter));
+        GUI.matrix=matriz;
     }
 
     void OnDestroy()

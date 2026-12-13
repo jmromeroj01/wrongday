@@ -22,10 +22,10 @@ public sealed class LocalesCiudad : MonoBehaviour
         "Taller La Nave","Café del Norte","Estación Oeste","Hospital municipal","Comisaría" };
     static readonly Vector3[] Puertas =
     {
-        new(46.2f, .22f, 51.5f), new(68.55f, .22f, 85.9f),
+        new(47.9f, .22f, 51.5f), new(68.55f, .22f, 85.9f),
         new(90f, .22f, 68.55f), new(111.5f, .22f, 15.9f), new(68.55f,.22f,26.8f),
-        new(328.5f,.22f,40.8f), new(90.6f,.22f,111.4f), new(28.7f,.22f,68.45f),
-        new(196.83f,.22f,9f), new(287f,.22f,178f)
+        new(328.5f,.22f,40.8f), new(90.6f,.22f,111.4f), new(26.85f,.22f,68.45f),
+        new(196.83f,.22f,9f), new(287f,.22f,171.1f)
     };
     static readonly Vector3[] HaciaCalle = { Vector3.forward, Vector3.left, Vector3.back, Vector3.right, Vector3.left,
         Vector3.left,Vector3.forward,Vector3.back,Vector3.back,Vector3.left };
@@ -105,13 +105,16 @@ public sealed class LocalesCiudad : MonoBehaviour
             var control = puertaSalida.GetComponent<PuertaInteractiva>();
             if (control != null) Destroy(control);
         }
-        Texto(raiz.transform,"SALIDA",new(0,2.16f,-5.78f),180,.065f);
+        // Sin cartel de "SALIDA" encima de la puerta
         if (local!=4)
         {
             Caja(raiz.transform, "Mostrador", new(0,.54f,3.15f),new(6,1.08f,.85f),acento);
             Caja(raiz.transform, "Encimera", new(0,1.1f,3.15f),new(6.15f,.12f,.99f),madera);
         }
         if(local==3) Texto(raiz.transform,Nombres[local],new(0,2.63f,-5.77f),180,.085f);
+        else if (DecoracionLocales.DecoraInterior(local))
+            DecoracionLocales.Letrero(raiz.transform, Nombres[local], new Vector3(0, 2.62f, 5.84f), 3.4f, .55f,
+                new Color(.12f, .12f, .13f), new Color(.95f, .9f, .78f));
         else Texto(raiz.transform,Nombres[local],new(0,2.62f,5.73f),0,.085f);
         for (int i = -1; i <= 1; i++)
         {
@@ -123,7 +126,8 @@ public sealed class LocalesCiudad : MonoBehaviour
             luz.range = 8f;
             luz.intensity = 5f;
         }
-        if (local == 0 || local == Cafeteria || local == Estacion)
+        bool decorado = DecoracionLocales.DecoraInterior(local);
+        if (!decorado && (local == 0 || local == Cafeteria || local == Estacion))
         {
             for (int i = 0; i < 4; i++)
             {
@@ -136,7 +140,7 @@ public sealed class LocalesCiudad : MonoBehaviour
                 Caja(raiz.transform,"Banco",new(x,.28f,z-1.05f),new(1.1f,.56f,.52f),acento);
             }
         }
-        if(local==Taller)
+        if(local==Taller && !decorado)
         {
             var t=raiz.transform;
             for(int lado=-1;lado<=1;lado+=2)
@@ -175,12 +179,14 @@ public sealed class LocalesCiudad : MonoBehaviour
                 new(0,1.98f,5.71f),0,.055f);
             foreach (int signo in new[] { -1, 1 })
             {
+                if (decorado) break;   // los bancos y archivadores los pone DecoracionLocales
                 Caja(t,"Asiento de espera",new(signo*3.81f,.29f,-.25f),new(1.40f,.58f,2.1f),acento);
                 Caja(t,"Respaldo",new(signo*4.42f,.75f,-.25f),new(.18f,.58f,2.1f),metal);
                 Caja(t,"Zócalo",new(signo*5.37f,.13f,0),new(.1f,.26f,11.6f),acento);
             }
-            Caja(t,local == Hospital ? "Archivador de consulta" : "Registro",
-                new(-3.7f,.82f,4.4f),new(1.36f,1.64f,.76f),metal);
+            if (!decorado)
+                Caja(t,local == Hospital ? "Archivador de consulta" : "Registro",
+                    new(-3.7f,.82f,4.4f),new(1.36f,1.64f,.76f),metal);
         }
         if (local==4)
         {
@@ -190,13 +196,17 @@ public sealed class LocalesCiudad : MonoBehaviour
             Caja(t,"Edredón",Cama+new Vector3(0,.69f,-.26f),new(1.54f,.085f,1.64f),acento);
             Caja(t,"Almohada",Cama+new Vector3(0,.74f,.73f),new(.85f,.13f,.4f),pared);
             Caja(t,"Cabecero",Cama+new Vector3(0,.75f,1.13f),new(1.68f,1.2f,.11f),madera);
-            Caja(t,"Armario",new(4.44f,1.04f,3.72f),new(1.28f,2.08f,1.56f),madera);
-            Caja(t,"Mesa",new(3.69f,.44f,-.6f),new(1.55f,.88f,.8f),madera);
-            Caja(t,"Sillón",new(2.86f,.37f,-3.14f),new(1.18f,.74f,.93f),acento);
-            Caja(t,"Respaldo",new(2.86f,.86f,-3.56f),new(1.18f,.48f,.16f),acento);
+            if (!decorado)
+            {
+                Caja(t,"Armario",new(4.44f,1.04f,3.72f),new(1.28f,2.08f,1.56f),madera);
+                Caja(t,"Mesa",new(3.69f,.44f,-.6f),new(1.55f,.88f,.8f),madera);
+                Caja(t,"Sillón",new(2.86f,.37f,-3.14f),new(1.18f,.74f,.93f),acento);
+                Caja(t,"Respaldo",new(2.86f,.86f,-3.56f),new(1.18f,.48f,.16f),acento);
+            }
             Caja(t,"Alfombra",new(0,.018f,-.1f),new(2.69f,.036f,2.35f),acento).GetComponent<Collider>().enabled=false;
         }
 
+        DecoracionLocales.Interior(local, raiz.transform);
         RotularPuerta(local, acento);
     }
 
@@ -244,23 +254,48 @@ public sealed class LocalesCiudad : MonoBehaviour
                 .GetComponent<Collider>().enabled = false;
             Caja(entrada.transform,"Hoja de puerta",new(0,.93f,-.035f),new(1.18f,1.85f,.08f),madera)
                 .GetComponent<Collider>().enabled = false;
-            Caja(entrada.transform,"Placa",new(0,2.15f,-.025f),new(1.83f,.28f,.075f),acento)
-                .GetComponent<Collider>().enabled = false;
-            Texto(entrada.transform,Nombres[local],new(0,2.15f,-.076f),0,.031f);
+            DecoracionLocales.Fachada(local, entrada.transform);
             return;
         }
         // Puerta del pack: se abre sola al acercarse y se entra con E como siempre.
         // Detrás va un fondo oscuro para que al abrirse parezca que hay un recibidor.
-        Caja(entrada.transform,"Recibidor oscuro",new(0,1.05f,.05f),new(1.02f,2.1f,.04f),Oscuro())
+        bool doble = DecoracionLocales.PuertaDoble(local);
+        float anchoHueco = doble ? 2.2f : 1.02f;
+        Caja(entrada.transform,"Recibidor oscuro",new(0,1.05f,.05f),new(anchoHueco,2.1f,.04f),Oscuro())
             .GetComponent<Collider>().enabled = false;
-        var puerta = Instantiate(modelo,entrada.transform);
-        puerta.name = "Puerta";
-        puerta.transform.SetLocalPositionAndRotation(new Vector3(0,0,-.02f),Quaternion.identity);
+        if (!doble) CrearHoja(local, modelo, entrada.transform, 0f, false);
+        else
+        {
+            // Dos hojas: la izquierda normal y la derecha girada, para que cada una tenga la bisagra en su lado
+            CrearHoja(local, modelo, entrada.transform, -.56f, false);
+            CrearHoja(local, modelo, entrada.transform, .56f, true);
+        }
+        // Sin carteles flotantes: el nombre va en el letrero físico de la fachada
+        DecoracionLocales.Fachada(local, entrada.transform);
+    }
+
+    void CrearHoja(int local, GameObject modelo, Transform entrada, float x, bool girada)
+    {
+        var puerta = Instantiate(modelo, entrada);
+        puerta.name = girada ? "Puerta (hoja derecha)" : "Puerta";
+        Quaternion giro = girada ? Quaternion.Euler(0, 180, 0) : Quaternion.identity;
+        puerta.transform.SetLocalPositionAndRotation(new Vector3(x, 0, -.02f), giro);
         var control = puerta.GetComponent<PuertaInteractiva>();
-        if (control != null) control.abrirAlAcercarse = true;
-        Caja(entrada.transform,"Placa",new(0,2.42f,-.045f),new(1.83f,.28f,.075f),acento)
-            .GetComponent<Collider>().enabled = false;
-        Texto(entrada.transform,Nombres[local],new(0,2.42f,-.096f),0,.031f);
+        if (control != null)
+        {
+            control.abrirAlAcercarse = true;
+            // Girada 180°, la hoja derecha tiene que abrir en sentido contrario para ir también hacia dentro
+            if (girada) control.anguloAbierta = -control.anguloAbierta;
+        }
+        if (DecoracionLocales.PuertaDeCristal(local))
+        {
+            Transform hoja = puerta.transform.Find("Door");
+            if (hoja != null)
+            {
+                Renderer pintor = hoja.GetComponent<Renderer>();
+                if (pintor != null) pintor.sharedMaterial = DecoracionLocales.Cristal();
+            }
+        }
     }
 
     GameObject ModeloPuerta(int local)
@@ -512,9 +547,7 @@ public sealed class LocalesCiudad : MonoBehaviour
                 : cerca==7 ? "Descansar una hora" : "Entrar · "+Nombres[cerca];
             if (accionCasa==6) accion="Dormir y guardar";
             else if (accionCasa==7) accion="Descansar una hora";
-            var r = new Rect(Screen.width*.5f-165,Screen.height*.68f,330,34);
-            GUI.Box(r,GUIContent.none);
-            GUI.Label(r,"E   "+accion,indicacion);
+            EstiloWD.Indicacion("E · "+accion);
             return;
         }
         if (dentro < 0) return;
@@ -565,6 +598,7 @@ public sealed class LocalesCiudad : MonoBehaviour
         {
             p.CompletarObjetivo(Favor,1);
             Estado(p,Favor,"completada","Pedido entregado.");
+            FinalHistoria.CambiarEtica(3,"Ciudadano ayudado","ciudadanos_ayudados");
         }
         if (p.EstadoMision(Encargo)=="activa" && p.ObjetivoCompletado(Encargo,1)
             && GUILayout.Button("Cerrar el encargo",GUILayout.Height(34)))

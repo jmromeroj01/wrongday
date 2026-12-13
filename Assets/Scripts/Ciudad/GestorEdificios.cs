@@ -232,7 +232,7 @@ public class GestorEdificios : MonoBehaviour
             if (interior == null) continue;
             Vector3 local = interior.InverseTransformPoint(jugador.transform.position);
             bool cerca = Vector3.Distance(jugador.transform.position, interior.position) < distanciaVisible;
-            bool estaDentro = local.y > -1f && local.y < 8f && local.z > 0f && local.z < 14f && Mathf.Abs(local.x) < 20f;
+            bool estaDentro = local.y > -5f && local.y < 8f && local.z > 0f && local.z < 28f && Mathf.Abs(local.x) < 20f;   // cabe también la mansión (más fondo y sótano)
             if (cerca != fijoVisible[i])
             {
                 fijoVisible[i] = cerca;
@@ -498,13 +498,11 @@ public class GestorEdificios : MonoBehaviour
         }
         string texto = null;
         if (dentro != null && dentro.interior != null && dentro.interior.tieneAscensor && plantaDestino < 0 && EnCabina())
-            texto = "E   Ascensor";
-        else if (cerca != null && dentro == null) texto = "E   Entrar · " + cerca.nombre;
-        else if (cerca != null && dentro != null) texto = "E   Salir a la calle";
+            texto = "E · Ascensor";
+        else if (cerca != null && dentro == null) texto = "E · Entrar en " + cerca.nombre;
+        else if (cerca != null && dentro != null) texto = "E · Salir a la calle";
         if (texto == null) return;
-        Rect caja = new Rect(Screen.width * .5f - 165, Screen.height * .68f, 330, 34);
-        GUI.Box(caja, GUIContent.none);
-        GUI.Label(caja, texto, estilo);
+        EstiloWD.Indicacion(texto);
     }
 
     void PanelAscensor()

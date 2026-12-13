@@ -161,7 +161,52 @@ public sealed class VidaSocialCiudad : MonoBehaviour
             Animo.Cansado => "Buenas… ha sido un día largo.",
             _ => "Buenas. Que te vaya bien."
         };
+        // La mayoría de las veces el vecino te reconoce y dice algo sobre ti
+        if(Random.value<.7f) frase=ComentarioSobreTi();
         Empezar(saludo,null,new[]{frase});
+    }
+
+    // Lo que dice el barrio de ti: depende de tu ética y de lo que ha pasado en la partida
+    static readonly string[] DeEticaAlta =
+    {
+        "Tú eres el del coche oficial, ¿no? Mi madre dice que la ayudaste con la compra.",
+        "Buenas, vecino. Si necesitas algo, aquí estamos.",
+        "Gente como tú hace falta en este barrio.",
+        "Me han dicho lo de tu familia. Lo siento mucho. Ánimo.",
+        "¡Eh! Gracias por lo del otro día. No todo el mundo para a ayudar."
+    };
+    static readonly string[] DeEticaMedia =
+    {
+        "Buenas… ¿tú no eras el chófer del presidente?",
+        "Te veo mucho por aquí últimamente. A todas horas.",
+        "Dicen que andas metido en cosas raras. Yo no me meto.",
+        "Ánimo con lo tuyo. Aunque no sé muy bien qué es lo tuyo."
+    };
+    static readonly string[] DeEticaBaja =
+    {
+        "Mejor sigo mi camino…",
+        "No quiero problemas, ¿vale?",
+        "Ese es el que sale en las noticias. No le mires.",
+        "Antes eras buena gente. ¿Qué te ha pasado?",
+        "Mi hijo no va a salir hoy a la calle, gracias a gente como tú."
+    };
+
+    static string ComentarioSobreTi()
+    {
+        Progreso p=Progreso.Instancia;
+        // Primero, cosas que acaban de pasar
+        if(SeguridadCiudad.HayBusqueda) return "¡Te está buscando la policía! Yo no he visto nada…";
+        int diasQuedan=30-p.DiasTranscurridos;
+        if(diasQuedan<=3 && Random.value<.4f) return "Te veo con mala cara. ¿Te queda poco tiempo para lo tuyo?";
+        if(p.Contador("carreras_ganadas")>=1 && Random.value<.25f) return "¡Tú eres el de las carreras del polígono! Qué manera de conducir.";
+        if(p.Contador("carreras_taxi")>=5 && Random.value<.25f) return "¿Sigues con el taxi? Un día de estos te paro para ir al centro.";
+        if(RecuerdosCiudad.DibujosEncontrados()>=3 && Random.value<.2f) return "¿Eso que llevas son dibujos de un crío? Qué bonitos.";
+
+        int etica=FinalHistoria.Etica(p);
+        string[] lista=DeEticaMedia;
+        if(etica>=70) lista=DeEticaAlta;
+        else if(etica<30) lista=DeEticaBaja;
+        return lista[Random.Range(0,lista.Length)];
     }
 
     static Animo ElegirAnimo(Vecino vecino,Vector3 posicion)

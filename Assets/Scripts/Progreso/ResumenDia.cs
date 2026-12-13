@@ -15,7 +15,8 @@ public sealed class ResumenDia : MonoBehaviour
     readonly List<string> informe=new();
     AudioSource voz;
     Coroutine lectura;
-    GUIStyle titulo, valor, detalle;
+
+    float eticaMostrada=-1;   // valor que dibuja la barra, para animarla
 
     void Start()
     {
@@ -31,7 +32,7 @@ public sealed class ResumenDia : MonoBehaviour
     }
 
     bool Visible => jugador!=null && (jugador.enabled || ConduccionCiudad.AlVolante) && !jugador.MovilEnUso
-        && !jugador.InventarioEnUso && !PausaJuego.Activa && !TransicionEscena.EnCurso;
+        && !jugador.InventarioEnUso && !PausaJuego.Activa && !TransicionEscena.EnCurso && !ActividadesCiudad.TapaElHud;
 
     void Update()
     {
@@ -92,25 +93,94 @@ public sealed class ResumenDia : MonoBehaviour
         lectura=null;
     }
 
+    // Valores que se muestran animados (el dinero "cuenta" hasta el real y la ética se desliza)
+    float dineroMostrado=-1;
+    int eticaAnterior=-1;
+    int cambioEtica;
+    float cambioEticaHasta;
+
+    // HUD: sin rectángulo negro. Texto con sombra sobre un oscurecido suave que solo se nota de cerca.
     void OnGUI()
     {
-        if(!Visible || Event.current.type!=EventType.Repaint) return;
-        Color crema=new(.96f,.91f,.81f);
-        titulo??=new GUIStyle(GUI.skin.label) {fontSize=13,fontStyle=FontStyle.Bold,normal={textColor=new Color(.93f,.71f,.42f)}};
-        valor??=new GUIStyle(GUI.skin.label) {fontSize=25,fontStyle=FontStyle.Bold,normal={textColor=crema}};
-        detalle??=new GUIStyle(GUI.skin.label) {fontSize=13,normal={textColor=crema}};
+        if(!Visible || Event.current.type!=EventType.Repaint || IntroduccionCiudad.EnCinematica) return;
         var p=Progreso.Instancia;
-        var rect=new Rect(23,23,324,126);
-        Fondo(rect,new Color(.055f,.073f,.085f,.935f));
-        Fondo(new Rect(rect.x,rect.y,2,rect.height),new Color(.86f,.63f,.32f));
-        GUI.Label(new Rect(38,31,294,21),p.FechaMundo.ToString("dd MMM  ·  HH:mm",Español).ToUpper(Español),titulo);
-        GUI.Label(new Rect(38,52,294,35),p.Efectivo.ToString("N0",Español)+" €",valor);
-        string dias=p.DiasRestantes==1 ? "1 día" : p.DiasRestantes+" días";
-        GUI.Label(new Rect(38,89,294,21),$"Faltan {p.DineroPendiente.ToString("N0",Español)} €   ·   {dias}",detalle);
-        Fondo(new Rect(40,115,286,3),new Color(.27f,.25f,.21f));
+        var matriz=EstiloWD.EmpezarEscala();
+        float x=52, y=40;
+        EstiloWD.SombraDesdeIzquierda(new Rect(0,0,620,300),.55f);
+
+        // 1. Fecha y hora
+        string fecha=p.FechaMundo.ToString("ddd d MMM",Español).ToUpper(Español).Replace(".","");
+        EstiloWD.Texto(new Rect(x,y,400,24),fecha+"   "+p.FechaMundo.ToString("HH:mm"),
+            EstiloWD.Estilo(EstiloWD.Letra.Condensada,19,EstiloWD.PapelApagado));
+
+        // 2. Dinero (cuenta hacia el valor real en vez de saltar)
+        if(dineroMostrado<0) dineroMostrado=p.Efectivo;
+        float velocidad=Mathf.Max(400f,Mathf.Abs(p.Efectivo-dineroMostrado)*3f);
+        dineroMostrado=Mathf.MoveTowards(dineroMostrado,p.Efectivo,velocidad*Time.unscaledDeltaTime);
+        Color colorDinero=EstiloWD.Papel;
+        if(Mathf.Abs(dineroMostrado-p.Efectivo)>1)
+        {
+            if(p.Efectivo>dineroMostrado) colorDinero=EstiloWD.Salvia;
+            else colorDinero=EstiloWD.Ladrillo;
+        }
+        EstiloWD.Texto(new Rect(x-2,y+20,460,56),Mathf.RoundToInt(dineroMostrado).ToString("N0",Español)+" €",
+            EstiloWD.Estilo(EstiloWD.Letra.Negrita,46,colorDinero));
+
+        // 3. Raíl del objetivo: ámbar, y salvia cuando ya casi está
         float fraccion=1f-Mathf.Clamp01((float)p.DineroPendiente/Mathf.Max(1,p.ObjetivoEconomico));
-        Fondo(new Rect(40,115,286*fraccion,3),new Color(.86f,.63f,.32f));
-        GUI.Label(new Rect(38,122,294,21),"H  ·  Escuchar resumen",detalle);
+        Color colorRail=EstiloWD.Ambar;
+        if(fraccion>=.9f) colorRail=EstiloWD.Salvia;
+        EstiloWD.Rail(new Rect(x,y+84,380,3),fraccion,colorRail);
+
+        // 4. Lo que falta y los días. Con pocos días, los días se ponen en rojo ladrillo.
+        var estiloFalta=EstiloWD.Estilo(EstiloWD.Letra.Media,19,EstiloWD.PapelApagado);
+        string falta="faltan "+p.DineroPendiente.ToString("N0",Español)+" €";
+        if(p.DineroPendiente<=0) falta="objetivo reunido";
+        EstiloWD.Texto(new Rect(x,y+94,260,26),falta,estiloFalta);
+        string dias;
+        if(p.DiasRestantes<=1) dias="último día";
+        else dias=p.DiasRestantes+" días";
+        Color colorDias=EstiloWD.Ambar;
+        if(p.DiasRestantes<=5) colorDias=EstiloWD.Ladrillo;
+        EstiloWD.Texto(new Rect(x,y+94,380,26),dias,EstiloWD.Estilo(EstiloWD.Letra.Negrita,19,colorDias,TextAnchor.UpperRight));
+
+        // 5. Ética: palabra + número, y una escala con una marca que se desliza
+        int etica=FinalHistoria.Etica(p);
+        if(eticaAnterior<0) eticaAnterior=etica;
+        if(etica!=eticaAnterior)
+        {
+            cambioEtica=etica-eticaAnterior;
+            cambioEticaHasta=Time.unscaledTime+4f;
+            eticaAnterior=etica;
+        }
+        if(eticaMostrada<0) eticaMostrada=etica;
+        eticaMostrada=Mathf.MoveTowards(eticaMostrada,etica,20f*Time.unscaledDeltaTime);
+        Color colorEtica=FinalHistoria.ColorEtica(Mathf.RoundToInt(eticaMostrada));
+        float ye=y+140;
+        EstiloWD.Texto(new Rect(x,ye,300,24),"ÉTICA  ·  "+FinalHistoria.Reputacion(etica).ToUpper(Español),
+            EstiloWD.Estilo(EstiloWD.Letra.Condensada,18,colorEtica));
+        string numero=etica.ToString();
+        if(Time.unscaledTime<cambioEticaHasta)
+        {
+            // durante unos segundos se ve cuánto ha cambiado, con signo (no depende solo del color)
+            if(cambioEtica>0) numero="+"+cambioEtica+"   "+numero;
+            else numero=cambioEtica+"   "+numero;
+        }
+        EstiloWD.Texto(new Rect(x,ye,380,24),numero,EstiloWD.Estilo(EstiloWD.Letra.Condensada,18,EstiloWD.Papel,TextAnchor.UpperRight));
+        // escala: raíl fino con la mitad marcada y una marca vertical en el valor
+        EstiloWD.Plano(new Rect(x,ye+32,380,2),EstiloWD.Linea);
+        EstiloWD.Plano(new Rect(x+190,ye+28,1,10),EstiloWD.Linea);
+        EstiloWD.Plano(new Rect(x,ye+32,380*eticaMostrada/100f,2),new Color(colorEtica.r,colorEtica.g,colorEtica.b,.55f));
+        EstiloWD.Plano(new Rect(x+380*eticaMostrada/100f-1.5f,ye+25,3,16),colorEtica);
+
+        // 6. Resumen por voz (discreto)
+        if(voz!=null)
+        {
+            string texto="Escuchar resumen";
+            if(lectura!=null) texto="Parar resumen";
+            EstiloWD.Tecla(new Vector2(x,ye+56),"H",texto,.55f);
+        }
+        GUI.matrix=matriz;
     }
 
     static void Fondo(Rect rect,Color color)

@@ -30,7 +30,6 @@ public sealed class PausaJuego : MonoBehaviour
     float escalaAnterior;
     bool audioAnterior, cursorVisibleAnterior;
     CursorLockMode cursorAnterior;
-    GUIStyle titulo, detalle, accion, etiqueta;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void Reiniciar() => instancia = null;
@@ -129,83 +128,83 @@ public sealed class PausaJuego : MonoBehaviour
         Continuar();
     }
 
-    void CrearEstilos()
-    {
-        Color marfil = new(.94f,.91f,.83f);
-        titulo = new GUIStyle(GUI.skin.label){fontSize=48,fontStyle=FontStyle.Bold,normal={textColor=marfil}};
-        detalle = new GUIStyle(GUI.skin.label){fontSize=16,wordWrap=true,normal={textColor=new Color(.66f,.72f,.74f)}};
-        accion = new GUIStyle(detalle){fontSize=19,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleLeft,
-            padding=new RectOffset(18,10,0,0),normal={textColor=marfil},hover={textColor=Color.white}};
-        etiqueta = new GUIStyle(detalle){fontSize=13,fontStyle=FontStyle.Bold,normal={textColor=new Color(.83f,.67f,.42f)}};
-    }
-
-    static void ColorPlano(Rect r, Color color)
-    {
-        Color anterior=GUI.color;
-        GUI.color=color;
-        GUI.DrawTexture(r,Texture2D.whiteTexture);
-        GUI.color=anterior;
-    }
-
-    bool Accion(Rect r,string texto)
-    {
-        bool sobre=r.Contains(Event.current.mousePosition);
-        ColorPlano(r,sobre?new Color(.26f,.235f,.17f):new Color(.13f,.17f,.20f));
-        if(sobre) ColorPlano(new Rect(r.x,r.y,3,r.height),new Color(.86f,.69f,.40f));
-        return GUI.Button(r,texto,accion);
-    }
-
+    // Menú de pausa: la ciudad congelada detrás, oscurecida desde la izquierda, y las opciones en columna.
     void OnGUI()
     {
         if (!activa) return;
-        if (titulo == null) CrearEstilos();
-        var anterior=GUI.matrix;
-        ColorPlano(new Rect(0,0,Screen.width,Screen.height),new Color(.02f,.035f,.05f,.82f));
-        float escala=Mathf.Min(Screen.width/960f,Screen.height/700f);
-        GUI.matrix=Matrix4x4.Scale(Vector3.one*escala)*anterior;
-        float ancho=Screen.width/escala;
-        float alto=Screen.height/escala;
-        var panel=new Rect((ancho-560f)*.5f,(alto-540f)*.5f,560,540);
-        ColorPlano(panel,new Color(.071f,.105f,.127f,.99f));
-        ColorPlano(new Rect(panel.x,panel.y,560,4),new Color(.87f,.70f,.45f));
-        GUI.BeginGroup(panel);
-        GUI.Label(new Rect(42,32,480,30),"WRONG DAY",etiqueta);
-        string encabezado=vista==Vista.Opciones?"Opciones":vista==Vista.ConfirmarSalida?"Salir del juego":"Pausa";
-        GUI.Label(new Rect(38,70,490,72),encabezado,titulo);
+        var anterior=EstiloWD.EmpezarEscala();
+        float ancho=EstiloWD.AnchoVirtual;
+        float alto=EstiloWD.AltoVirtual;
+        EstiloWD.Plano(new Rect(0,0,ancho,alto),new Color(.02f,.025f,.035f,.45f));
+        EstiloWD.SombraDesdeIzquierda(new Rect(0,0,1150,alto),.9f);
+
+        float x=150;
+        float y=alto*.5f-250;
+        EstiloWD.Rotulo(new Rect(x,y,600,24),"Wrong Day",EstiloWD.Ambar);
+        string encabezado="En pausa";
+        if (vista==Vista.Opciones) encabezado="Opciones";
+        else if (vista==Vista.ConfirmarSalida) encabezado="Salir del juego";
+        EstiloWD.Texto(new Rect(x-3,y+22,900,90),encabezado,EstiloWD.Estilo(EstiloWD.Letra.Condensada,78,EstiloWD.Papel));
+        float yb=y+140;
+        var estiloNota=EstiloWD.Estilo(EstiloWD.Letra.Regular,20,EstiloWD.PapelApagado);
+
         if (vista == Vista.Principal)
         {
-            if (Accion(new Rect(42,171,476,58),"Continuar")) Continuar();
-            if (Accion(new Rect(42,239,476,58),"Opciones")) vista=Vista.Opciones;
+            if (EstiloWD.BotonMenu(new Rect(x,yb,460,50),"Continuar")) Continuar();
+            if (EstiloWD.BotonMenu(new Rect(x,yb+58,460,50),"Opciones")) vista=Vista.Opciones;
             if (Progreso.Instancia.PuedeEscribirPartida)
             {
-                if (Accion(new Rect(42,307,476,58),"Guardar partida"))
+                if (EstiloWD.BotonMenu(new Rect(x,yb+116,460,50),"Guardar partida"))
                 { Progreso.Instancia.Guardar(); avisoHasta=Time.unscaledTime+2f; }
+                if (Time.unscaledTime<avisoHasta)
+                    EstiloWD.Texto(new Rect(x+300,yb+128,200,30),"Guardada",EstiloWD.Estilo(EstiloWD.Letra.Condensada,20,EstiloWD.Salvia));
             }
-            else GUI.Label(new Rect(47,321,476,38),"La partida se guarda al dormir en casa",detalle);
-            if (menuDisponible && Accion(new Rect(42,375,476,58),"Volver al menú principal")) IrMenu();
-            if (Accion(new Rect(42,443,476,58),"Salir del juego")) vista=Vista.ConfirmarSalida;
-            if (Time.unscaledTime<avisoHasta) GUI.Label(new Rect(410,325,96,30),"Guardada",etiqueta);
+            else
+            {
+                EstiloWD.BotonMenu(new Rect(x,yb+116,460,50),"Guardar partida",false);
+                EstiloWD.Texto(new Rect(x,yb+160,520,26),"La partida se guarda al dormir en casa",estiloNota);
+            }
+            float ys=yb+206;
+            if (menuDisponible && EstiloWD.BotonMenu(new Rect(x,ys,460,50),"Volver al menú principal")) IrMenu();
+            if (EstiloWD.BotonMenu(new Rect(x,ys+58,460,50),"Salir del juego")) vista=Vista.ConfirmarSalida;
         }
         else if (vista == Vista.Opciones)
         {
             float volumen=AudioListener.volume;
             float sens=jugador!=null?jugador.sensitivity:PlayerPrefs.GetFloat(Sensibilidad,.12f);
-            GUI.Label(new Rect(43,191,470,32),"Volumen general · "+Mathf.RoundToInt(volumen*100)+"%",detalle);
-            float v=GUI.HorizontalSlider(new Rect(44,230,468,28),volumen,0f,1f);
-            GUI.Label(new Rect(43,299,470,32),"Sensibilidad del ratón · "+sens.ToString("0.00"),detalle);
-            float n=GUI.HorizontalSlider(new Rect(44,338,468,28),sens,.03f,.55f);
+            float v=Deslizador(x,yb,"Volumen general",Mathf.RoundToInt(volumen*100)+" %",volumen,0f,1f);
+            float n=Deslizador(x,yb+100,"Sensibilidad del ratón",sens.ToString("0.00"),sens,.03f,.55f);
             if (!Mathf.Approximately(v,volumen)) AjustarVolumen(v);
             if (!Mathf.Approximately(n,sens)) AjustarSensibilidad(n);
-            if (Accion(new Rect(42,417,476,58),"Volver")) vista=Vista.Principal;
+            if (EstiloWD.BotonMenu(new Rect(x,yb+220,460,50),"Volver")) vista=Vista.Principal;
         }
         else
         {
-            GUI.Label(new Rect(42,190,470,80),"Se guardará el progreso antes de salir.",detalle);
-            if (Accion(new Rect(42,305,476,58),"Guardar y salir")) Salir();
-            if (Accion(new Rect(42,378,476,58),"Cancelar")) vista=Vista.Principal;
+            EstiloWD.Texto(new Rect(x,yb,560,30),"Se guardará el progreso antes de salir.",estiloNota);
+            if (EstiloWD.BotonMenu(new Rect(x,yb+60,460,50),"Guardar y salir")) Salir();
+            if (EstiloWD.BotonMenu(new Rect(x,yb+118,460,50),"Cancelar")) vista=Vista.Principal;
         }
-        GUI.EndGroup();
+
+        // Abajo: recordatorio de dónde estás en el mes y la tecla para volver
+        var p=Progreso.Instancia;
+        string dia="Día "+p.DiasTranscurridos+"  ·  quedan "+p.DiasRestantes+" días  ·  "+
+            p.Efectivo.ToString("N0",System.Globalization.CultureInfo.GetCultureInfo("es-ES"))+" €";
+        EstiloWD.Texto(new Rect(x,alto-140,700,26),dia,EstiloWD.Estilo(EstiloWD.Letra.Condensada,20,EstiloWD.PapelApagado));
+        EstiloWD.Tecla(new Vector2(x,alto-90),"Esc","Volver al juego",.5f);
         GUI.matrix=anterior;
+    }
+
+    // Ajuste con nombre, valor a la derecha y deslizador fino
+    float Deslizador(float x,float y,string nombre,string lectura,float valor,float minimo,float maximo)
+    {
+        EstiloWD.Texto(new Rect(x,y,460,30),nombre,EstiloWD.Estilo(EstiloWD.Letra.Media,22,EstiloWD.Papel));
+        EstiloWD.Texto(new Rect(x,y,460,30),lectura,EstiloWD.Estilo(EstiloWD.Letra.Condensada,22,EstiloWD.Ambar,TextAnchor.UpperRight));
+        float fraccion=Mathf.InverseLerp(minimo,maximo,valor);
+        EstiloWD.Plano(new Rect(x,y+52,460,2),EstiloWD.Linea);
+        EstiloWD.Plano(new Rect(x,y+52,460*fraccion,2),EstiloWD.Ambar);
+        EstiloWD.Plano(new Rect(x+460*fraccion-2,y+44,4,18),EstiloWD.Papel);
+        // el deslizador real de Unity, invisible, encima de la línea para poder arrastrarlo
+        return GUI.HorizontalSlider(new Rect(x,y+40,460,26),valor,minimo,maximo,GUIStyle.none,GUIStyle.none);
     }
 
     float avisoHasta;

@@ -65,6 +65,9 @@ public class GestorDialogo : MonoBehaviour
 
     CanvasGroup grupoAviso;
     Text avisoTxt;
+    Text avisoRotulo;
+    Font fuenteRotulo;
+    GameObject sombraDialogo;
     Queue<string> avisos = new Queue<string>();
     float tiempoAviso;
     bool mostrandoAviso;
@@ -118,6 +121,7 @@ public class GestorDialogo : MonoBehaviour
         activo = true;
         Movil.Instancia.AnadirContacto(npc);
         panelDialogo.SetActive(true);
+        sombraDialogo.SetActive(true);
         MostrarNodo();
     }
 
@@ -203,6 +207,7 @@ public class GestorDialogo : MonoBehaviour
     {
         activo = false;
         panelDialogo.SetActive(false);
+        sombraDialogo.SetActive(false);
         panelOpciones.gameObject.SetActive(false);
 
         Progreso.Instancia.Guardar();              // Se guarda la partida cada vez que acaba una conversación
@@ -317,15 +322,15 @@ public class GestorDialogo : MonoBehaviour
             panelOpciones.gameObject.SetActive(true);
             panelOpciones.sizeDelta = new Vector2(1100f, 34f + opciones.Count * 44f);
             ActualizarOpciones();
-            pistaTxt.text = "W / S para elegir   ·   F para confirmar   ·   o pulsa el número";
+            pistaTxt.text = "W / S  elegir      F  confirmar      1-9  elegir directo";
         }
         else if (string.IsNullOrEmpty(nodo.siguiente))
         {
-            pistaTxt.text = "[F] terminar";
+            pistaTxt.text = "F  terminar";
         }
         else
         {
-            pistaTxt.text = "[F] continuar";
+            pistaTxt.text = "F  continuar";
         }
     }
 
@@ -339,7 +344,7 @@ public class GestorDialogo : MonoBehaviour
 
             if (i == seleccion)
             {
-                sb.Append("<color=#FFD54A><b>" + linea + "</b></color>");
+                sb.Append("<color=#D9A34D>" + linea + "</color>");
             }
             else
             {
@@ -418,7 +423,7 @@ public class GestorDialogo : MonoBehaviour
                 return;
             }
 
-            avisoTxt.text = avisos.Dequeue();
+            SepararAviso(avisos.Dequeue());
             mostrandoAviso = true;
             tiempoAviso = 0f;
         }
@@ -442,7 +447,13 @@ public class GestorDialogo : MonoBehaviour
     // ---------- CREAR LA INTERFAZ ----------
     void CrearInterfaz()
     {
-        fuente = Font.CreateDynamicFontFromOSFont(new string[] { "Arial", "Helvetica", "Liberation Sans", "DejaVu Sans" }, 32);
+        // Letra y colores de la guía de estilo (EstiloWD): Barlow, papel hueso y ámbar
+        fuente = Resources.Load<Font>("UI/Fuentes/Barlow-Medium");
+        fuenteRotulo = Resources.Load<Font>("UI/Fuentes/BarlowCondensed-SemiBold");
+        if (fuente == null) fuente = Font.CreateDynamicFontFromOSFont(new string[] { "Arial", "Helvetica", "Liberation Sans", "DejaVu Sans" }, 32);
+        if (fuenteRotulo == null) fuenteRotulo = fuente;
+        colorNpc = EstiloWD.Ambar;
+        colorJugador = EstiloWD.Investigacion;
 
         canvasObj = new GameObject("DialogoCanvas");
         canvasObj.transform.SetParent(transform, false);
@@ -456,7 +467,15 @@ public class GestorDialogo : MonoBehaviour
         escalador.referenceResolution = new Vector2(1920f, 1080f);
         escalador.matchWidthOrHeight = 0.5f;
 
-        Color fondo = new Color(0.05f, 0.06f, 0.09f, 0.88f);
+        // Sin cajas: los diálogos van sobre una sombra suave que sube desde abajo, como subtítulos de cine
+        Color fondo = new Color(0f, 0f, 0f, 0f);
+        RectTransform sombra = CrearPanel("Sombra", canvasObj.transform, new Color(0f, 0f, 0f, 0.78f));
+        sombra.GetComponent<Image>().sprite = SpriteDegradado();
+        sombra.anchorMin = new Vector2(0f, 0f);
+        sombra.anchorMax = new Vector2(1f, 0f);
+        sombra.pivot = new Vector2(0.5f, 0f);
+        sombra.sizeDelta = new Vector2(0f, 560f);
+        sombraDialogo = sombra.gameObject;
 
         // --- Caja principal (abajo del todo) ---
         RectTransform panel = CrearPanel("Panel", canvasObj.transform, fondo);
@@ -467,20 +486,21 @@ public class GestorDialogo : MonoBehaviour
         panel.sizeDelta = new Vector2(1400f, 250f);
         panelDialogo = panel.gameObject;
 
-        nombreTxt = CrearTexto("Nombre", panel, 34, TextAnchor.UpperLeft, colorNpc);
-        nombreTxt.fontStyle = FontStyle.Bold;
+        nombreTxt = CrearTexto("Nombre", panel, 30, TextAnchor.UpperLeft, colorNpc);
+        nombreTxt.font = fuenteRotulo;
         RectTransform rn = nombreTxt.rectTransform;
         rn.anchorMin = new Vector2(0f, 1f);
         rn.anchorMax = new Vector2(1f, 1f);
         rn.offsetMin = new Vector2(40f, -65f);
         rn.offsetMax = new Vector2(-40f, -15f);
 
-        cuerpoTxt = CrearTexto("Texto", panel, 30, TextAnchor.UpperLeft, Color.white);
+        cuerpoTxt = CrearTexto("Texto", panel, 33, TextAnchor.UpperLeft, EstiloWD.Papel);
+        cuerpoTxt.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(1.5f, -2f);
         RectTransform rc = cuerpoTxt.rectTransform;
         rc.offsetMin = new Vector2(40f, 50f);
         rc.offsetMax = new Vector2(-40f, -70f);
 
-        pistaTxt = CrearTexto("Pista", panel, 22, TextAnchor.LowerRight, new Color(0.8f, 0.8f, 0.85f, 1f));
+        pistaTxt = CrearTexto("Pista", panel, 20, TextAnchor.LowerRight, EstiloWD.PapelApagado);
         RectTransform rp = pistaTxt.rectTransform;
         rp.anchorMin = new Vector2(0f, 0f);
         rp.anchorMax = new Vector2(1f, 0f);
@@ -495,30 +515,86 @@ public class GestorDialogo : MonoBehaviour
         panelOpciones.anchoredPosition = new Vector2(0f, 310f);
         panelOpciones.sizeDelta = new Vector2(1100f, 150f);
 
-        opcionesTxt = CrearTexto("TextoOpciones", panelOpciones, 28, TextAnchor.UpperLeft, Color.white);
+        opcionesTxt = CrearTexto("TextoOpciones", panelOpciones, 28, TextAnchor.UpperLeft, EstiloWD.PapelApagado);
+        opcionesTxt.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(1.5f, -2f);
         opcionesTxt.supportRichText = true;
         opcionesTxt.lineSpacing = 1.2f;
         opcionesTxt.rectTransform.offsetMin = new Vector2(30f, 15f);
         opcionesTxt.rectTransform.offsetMax = new Vector2(-30f, -15f);
 
         // --- Aviso de misiones (arriba, en el centro) ---
-        RectTransform aviso = CrearPanel("Aviso", canvasObj.transform, new Color(0.05f, 0.06f, 0.09f, 0.85f));
+        // Aviso de misión: composición de título de cine, sin caja (rótulo pequeño + título grande)
+        RectTransform aviso = CrearPanel("Aviso", canvasObj.transform, new Color(0f, 0f, 0f, 0f));
         aviso.anchorMin = new Vector2(0.5f, 1f);
         aviso.anchorMax = new Vector2(0.5f, 1f);
         aviso.pivot = new Vector2(0.5f, 1f);
         aviso.anchoredPosition = new Vector2(0f, -60f);
-        aviso.sizeDelta = new Vector2(900f, 70f);
+        aviso.anchoredPosition = new Vector2(0f, -110f);
+        aviso.sizeDelta = new Vector2(1200f, 110f);
 
         grupoAviso = aviso.gameObject.AddComponent<CanvasGroup>();
         grupoAviso.alpha = 0f;
         grupoAviso.blocksRaycasts = false;
         grupoAviso.interactable = false;
 
-        avisoTxt = CrearTexto("TextoAviso", aviso, 28, TextAnchor.MiddleCenter, colorNpc);
-        avisoTxt.fontStyle = FontStyle.Bold;
+        avisoRotulo = CrearTexto("RotuloAviso", aviso, 22, TextAnchor.UpperCenter, EstiloWD.Ambar);
+        avisoRotulo.font = fuenteRotulo;
+        avisoRotulo.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(1.5f, -2f);
+        avisoTxt = CrearTexto("TextoAviso", aviso, 46, TextAnchor.UpperCenter, EstiloWD.Papel);
+        avisoTxt.font = fuenteRotulo;
+        avisoTxt.rectTransform.offsetMax = new Vector2(0f, -30f);
+        avisoTxt.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(2f, -2.5f);
+        // raya ámbar fina debajo del rótulo
+        RectTransform raya = CrearPanel("Raya", aviso, EstiloWD.Ambar);
+        raya.anchorMin = new Vector2(0.5f, 1f);
+        raya.anchorMax = new Vector2(0.5f, 1f);
+        raya.sizeDelta = new Vector2(46f, 2f);
+        raya.anchoredPosition = new Vector2(0f, -28f);
 
         panelDialogo.SetActive(false);
+        sombraDialogo.SetActive(false);
         panelOpciones.gameObject.SetActive(false);
+    }
+
+    // "Misión nueva: El número" -> rótulo "MISIÓN NUEVA" y título "El número"
+    // "Ética +2  ·  Trabajo legal" -> rótulo "ÉTICA +2" y título "Trabajo legal"
+    void SepararAviso(string texto)
+    {
+        string rotulo = "";
+        string titulo = texto;
+        int dosPuntos = texto.IndexOf(':');
+        int punto = texto.IndexOf('·');
+        if (dosPuntos > 0 && dosPuntos < 24)
+        {
+            rotulo = texto.Substring(0, dosPuntos);
+            titulo = texto.Substring(dosPuntos + 1).Trim();
+        }
+        else if (punto > 0 && punto < 24)
+        {
+            rotulo = texto.Substring(0, punto).Trim();
+            titulo = texto.Substring(punto + 1).Trim();
+        }
+        avisoRotulo.text = rotulo.ToUpper();
+        avisoTxt.text = titulo;
+        // los avisos malos (fallida, ética que baja) en rojo ladrillo; el resto en ámbar
+        Color colorRotulo = EstiloWD.Ambar;
+        if (rotulo.Contains("fallida") || rotulo.Contains("-")) colorRotulo = EstiloWD.Ladrillo;
+        else if (rotulo.Contains("+") || rotulo.Contains("completada")) colorRotulo = EstiloWD.Salvia;
+        avisoRotulo.color = colorRotulo;
+    }
+
+    // Sprite de 1x64 que va de negro (abajo) a transparente (arriba)
+    static Sprite SpriteDegradado()
+    {
+        Texture2D textura = new Texture2D(1, 64, TextureFormat.RGBA32, false);
+        textura.wrapMode = TextureWrapMode.Clamp;
+        for (int i = 0; i < 64; i++)
+        {
+            float alfa = 1f - i / 63f;
+            textura.SetPixel(0, i, new Color(1f, 1f, 1f, alfa * alfa));
+        }
+        textura.Apply();
+        return Sprite.Create(textura, new Rect(0, 0, 1, 64), new Vector2(0.5f, 0.5f));
     }
 
     RectTransform CrearPanel(string nombre, Transform padre, Color color)

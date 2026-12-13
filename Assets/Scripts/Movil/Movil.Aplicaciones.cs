@@ -10,7 +10,7 @@ using UnityEngine.UI;
 
 public partial class Movil
 {
-    enum App { Bloqueo, Camara, Galeria, Foto, Llamadas, Mapa, Notas, Detalle, Misiones, Musica, Avisos, Ajustes, Alta }
+    enum App { Bloqueo, Camara, Galeria, Foto, Llamadas, Mapa, Notas, Detalle, Misiones, Musica, Avisos, Ajustes, Alta, Pistas }
     [Serializable] sealed class NotaTelefono { public string titulo, contenido; }
     [Serializable] sealed class MarcaTelefono { public string escena; public Vector3 posicion; }
     [Serializable] sealed class DatosApps
@@ -151,6 +151,7 @@ public partial class Movil
         if (app == App.Foto) AbrirAplicacion(App.Galeria);
         else if (app == App.Detalle) AbrirAplicacion(App.Notas);
         else if (app == App.Alta) IrA(Pantalla.Contactos);
+        else if (app == App.Pistas) AbrirAplicacion(App.Misiones);
         else IrA(Pantalla.Inicio);
     }
 
@@ -342,7 +343,7 @@ public partial class Movil
         relojApp.text = Progreso.Instancia.FechaMundo.ToString("HH:mm   ·   d MMM");
         NuevoTexto("Indicadores", raiz, new Rect(605, 92, 220, 65), 31, TextAnchor.MiddleRight, Color.white, false).text = "▮▮▮   100%";
         string titulo = app switch { App.Bloqueo => "Wrong Day", App.Alta => "Nuevo contacto", App.Detalle => "Nota",
-            App.Foto => "Fotografía", App.Camara => "Cámara", App.Musica => "Música", _ => app.ToString() };
+            App.Foto => "Fotografía", App.Camara => "Cámara", App.Musica => "Música", App.Pistas => "Investigación", _ => app.ToString() };
         TextoApp(titulo, 166, 75, 59);
         if (app == App.Bloqueo)
         {
@@ -376,9 +377,19 @@ public partial class Movil
                 string plazo = progreso.DiasRestantes > 0 ? $"{progreso.DiasRestantes} días restantes" : "Plazo vencido";
                 TextoApp($"Faltan {progreso.DineroPendiente.ToString("N0", euros)} €  ·  {plazo}", 258, 62, 33);
                 TextoApp($"Efectivo {progreso.Efectivo.ToString("N0", euros)} €   Banco {progreso.Banco.ToString("N0", euros)} €", 317, 62, 30);
+                // Tablero de la investigación, en cuanto tengas la primera prueba
+                bool hayTablero = HayPistas();
+                Rect zonaTrabajos = new Rect(193,378,635,68);
+                if (hayTablero && TrabajosCiudad.Disponible) zonaTrabajos = new Rect(193,378,312,68);
+                if (hayTablero)
+                {
+                    Rect zonaTablero = new Rect(193,378,635,68);
+                    if (TrabajosCiudad.Disponible) zonaTablero = new Rect(516,378,312,68);
+                    BotonApp("Tablero de pistas", zonaTablero, () => { fichaElegida = null; mensajePistas = null; verConclusiones = false; AbrirAplicacion(App.Pistas); }, 30);
+                }
                 if(TrabajosCiudad.Disponible)
-                    BotonApp(verTrabajos?"Volver a misiones":"Ver trabajos de la ciudad",
-                        new Rect(193,378,635,68),()=>{ verTrabajos=!verTrabajos; paginaApp=0; DibujarApp(); });
+                    BotonApp(verTrabajos?"Volver a misiones":"Trabajos de la ciudad",
+                        zonaTrabajos,()=>{ verTrabajos=!verTrabajos; paginaApp=0; DibujarApp(); }, 30);
                 if(verTrabajos && TrabajosCiudad.Disponible)
                 {
                     var disponibles=progreso.Catalogo.Where(m=>TrabajosCiudad.EsTrabajo(m) &&
@@ -410,7 +421,7 @@ public partial class Movil
                         : m.descripcion;
                     BotonApp((datosApps.mision == m.id ? "• " : "") + m.titulo + "\n" + estado + " · " + objetivos,
                         new Rect(190, y, 640, 202), () => { datosApps.mision = datosApps.mision == m.id ? null : m.id; GuardarAplicaciones(); DibujarApp(); });
-                }, "Sin misiones registradas", TrabajosCiudad.Disponible ? 466 : 400);
+                }, "Sin misiones registradas", TrabajosCiudad.Disponible || hayTablero ? 466 : 400);
                 break;
             case App.Avisos:
                 var avisos = contactos.Where(c => c.sinLeer > 0).ToList();
@@ -418,6 +429,7 @@ public partial class Movil
                     () => AbrirChat(contactos.IndexOf(avisos[i]))), "Estás al día");
                 break;
             case App.Musica: DibujarMusica(); break;
+            case App.Pistas: DibujarTablero(); break;
             case App.Ajustes:
                 BotonApp("Fondo · " + nombresTema[tema], 310, () => { tema = (tema + 1) % tonosInicio.Length; MarcarCambio(); DibujarApp(); });
                 BotonApp("Sonidos · " + (datosApps.sonidos ? "Sí" : "No"), 460, () => { datosApps.sonidos = !datosApps.sonidos; CambiarAjustes(); });

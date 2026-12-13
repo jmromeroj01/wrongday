@@ -148,12 +148,12 @@ public partial class Movil : MonoBehaviour
     static readonly Rect zonaBarraEnviar = new Rect(177f, 1321f, 673f, 85f);     // Barra entera + micrófono
 
     // ---------- COLORES ----------
-    static readonly Color colorMio = new Color(0.851f, 0.992f, 0.827f);
-    static readonly Color colorSuyo = Color.white;
-    static readonly Color colorTexto = new Color(0.067f, 0.106f, 0.129f);
-    static readonly Color colorGris = new Color(0.40f, 0.47f, 0.51f);
-    static readonly Color colorVerde = new Color(0.145f, 0.827f, 0.40f);
-    static readonly Color colorSeleccion = new Color(0.914f, 0.929f, 0.937f);
+    static readonly Color colorMio = new Color(0.976f, 0.902f, 0.769f);       // bocadillo propio: ámbar muy claro (guía EstiloWD)
+    static readonly Color colorSuyo = new Color(0.996f, 0.992f, 0.984f);
+    static readonly Color colorTexto = new Color(0.086f, 0.090f, 0.106f);
+    static readonly Color colorGris = new Color(0.47f, 0.46f, 0.44f);
+    static readonly Color colorVerde = new Color(0.851f, 0.639f, 0.302f);     // ahora ámbar (insignias y "sin leer")
+    static readonly Color colorSeleccion = new Color(0.918f, 0.894f, 0.843f);
     static readonly Color colorBarra = new Color(0.996f, 0.992f, 0.992f);
 
     static readonly Color[] coloresAvatar =
@@ -1281,11 +1281,11 @@ public partial class Movil : MonoBehaviour
                 break;
             case Pantalla.Chats:
                 s = imagenChats;
-                color = new Color(0.97f, 0.97f, 0.98f);
+                color = new Color(0.957f, 0.941f, 0.906f);
                 break;
             case Pantalla.Chat:
                 s = imagenChat;
-                color = new Color(0.93f, 0.90f, 0.86f);
+                color = new Color(0.918f, 0.894f, 0.843f);
                 break;
         }
 
@@ -1931,6 +1931,11 @@ public partial class Movil : MonoBehaviour
 
         if (sonidoNotificacion == null) sonidoNotificacion = Resources.Load<AudioClip>("Movil/notificacion");
 
+        // Letra de la guía de estilo (Barlow). Si no estuviera, se usa la Roboto de antes.
+        Font barlow = Resources.Load<Font>("UI/Fuentes/Barlow-Medium");
+        Font barlowNegrita = Resources.Load<Font>("UI/Fuentes/Barlow-SemiBold");
+        if (barlow != null) fuenteRegular = barlow;
+        if (barlowNegrita != null) fuenteNegrita = barlowNegrita;
         if (fuenteRegular == null) fuenteRegular = Resources.Load<Font>("Movil/Roboto-Regular");
         if (fuenteNegrita == null) fuenteNegrita = Resources.Load<Font>("Movil/Roboto-Bold");
 
@@ -2092,7 +2097,7 @@ public partial class Movil : MonoBehaviour
         avatarCabecera = CrearAvatar(pagina, zonaAvatarCabecera);
 
         nombreCabecera = NuevoTexto("Nombre", pagina, zonaNombreCabecera, 38f, TextAnchor.MiddleLeft, Color.white, true);
-        estadoCabecera = NuevoTexto("Estado", pagina, zonaEstadoCabecera, 26f, TextAnchor.MiddleLeft, new Color(0.80f, 0.92f, 0.88f), false);
+        estadoCabecera = NuevoTexto("Estado", pagina, zonaEstadoCabecera, 26f, TextAnchor.MiddleLeft, new Color(0.85f, 0.64f, 0.30f), false);
 
         // Zona de los mensajes: lo que se sale por arriba se recorta
         GameObject vistaObj = new GameObject("Vista", typeof(RectTransform), typeof(RectMask2D));
@@ -2117,7 +2122,7 @@ public partial class Movil : MonoBehaviour
         zonaEnviar = Zona(pagina, "ZonaEnviar", zonaBarraEnviar);
         if (respuestasAlternativas != null && respuestasAlternativas.Length > 0)
         {
-            var opciones = CrearImagen("Cambiar respuesta", pagina, new Rect(705, 1215, 141, 88), new Color(.12f,.35f,.28f));
+            var opciones = CrearImagen("Cambiar respuesta", pagina, new Rect(705, 1215, 141, 88), new Color(.086f,.090f,.106f));
             cambiarRespuesta = opciones.rectTransform;
             NuevoTexto("Etiqueta", opciones.transform, new Rect(0, 0, W, H), 24,
                 TextAnchor.MiddleCenter, Color.white, true).text = "Otra frase";

@@ -33,6 +33,16 @@ public sealed class TraficoCiudad : MonoBehaviour
     }
 
     Vehiculo[] coches;
+    static TraficoCiudad actual;
+
+    // Modelo de coche para la persecución de la campaña (el mismo que usa el tráfico)
+    public static GameObject ModeloCoche(int indice)
+    {
+        if (actual == null || actual.modelos == null || actual.modelos.Length == 0) return null;
+        return actual.modelos[indice % actual.modelos.Length];
+    }
+
+    void Awake() { actual = this; }
     readonly Collider[] obstaculos = new Collider[24];
     static Vector3 P(float x,float z) => new(x,.08f,z);
 

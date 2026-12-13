@@ -728,6 +728,7 @@ public sealed class OperacionesCiudad : MonoBehaviour
             {
                 progreso.CompletarObjetivo(activa.id,etapa);
                 progreso.CambiarMision(activa.id,"completada");
+                FinalHistoria.CambiarEtica(-10,"Golpe ilegal completado","trabajos_ilegales");
                 RutaCiudad.Quitar();
                 activa=null;
             }
@@ -822,10 +823,13 @@ public sealed class OperacionesCiudad : MonoBehaviour
         }
         else
         {
-            if(estado!=null) GUI.Box(new Rect(x-250,Screen.height*.73f,500,34),estado);
-            if(mantener>0 && estado!=null)
-                GUI.DrawTexture(new Rect(x-249,Screen.height*.73f+34,498*Mathf.Clamp01(mantener/2.8f),3),Texture2D.whiteTexture);
-            if(Time.unscaledTime<mensajeHasta) GUI.Box(new Rect(x-215,Screen.height*.65f,430,34),mensaje);
+            if(estado!=null)
+            {
+                float avance=-1f;
+                if(mantener>0) avance=mantener/2.8f;
+                EstiloWD.Indicacion(estado,1f,avance);
+            }
+            if(Time.unscaledTime<mensajeHasta) EstiloWD.MensajeCorto(mensaje);
         }
     }
 

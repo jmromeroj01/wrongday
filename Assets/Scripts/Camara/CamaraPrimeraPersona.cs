@@ -79,6 +79,7 @@ public class CamaraPrimeraPersona : MonoBehaviour
     float bobTimer;                  // Contador para el balanceo
     float currentBob;                // Balanceo actual de la cámara
     bool crouching;                  // true = está agachado (se guarda entre frames)
+    public bool Agachado => crouching;   // lo usan los guardias de la mansión (agachado se te ve menos)
     bool cursorLocked = true;        // true = jugando, false = menú abierto
     float currentMaxLookDown;        // Límite actual hacia abajo (cambia suavemente)
     bool sprinting = false;
@@ -269,11 +270,7 @@ public class CamaraPrimeraPersona : MonoBehaviour
             return;
         }
 
-        // Tab alterna el cursor. Escape lo gestiona el menú de pausa.
-        if (kb.tabKey.wasPressedThisFrame)
-        {
-            SetCursor(!cursorLocked);
-        }
+        // Tab abre el inventario (InventarioJugador). Escape lo gestiona el menú de pausa.
 
         // 2. MIRAR (solo si estamos jugando)
         bool interaccionMascara = EnInteraccionMascara;

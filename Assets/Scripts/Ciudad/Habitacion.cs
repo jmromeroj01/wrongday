@@ -24,6 +24,16 @@ public class Habitacion
 
     readonly List<Bounds> ocupado = new List<Bounds>();
 
+    // Huecos de las paredes (puertas, pasos y ventanas). Los azulejos, la pintura y los rodapiés los respetan.
+    class Hueco
+    {
+        public int pared;
+        public float desde, hasta, abajo, arriba;
+    }
+    readonly List<Hueco> huecos = new List<Hueco>();
+    // Paredes que no existen (la estancia está abierta a otra): ahí no se ponen rodapiés ni azulejos
+    public bool[] paredAbierta = new bool[4];
+
     public Habitacion(Transform planta, string nombre, float x0, float x1, float z0, float z1, EstiloInterior estilo, System.Random azar)
     {
         this.planta = planta;
@@ -42,6 +52,18 @@ public class Habitacion
     // Deja libre el paso delante de una puerta (punto en la pared de la habitación)
     public void ReservarPuerta(Vector3 puerta)
     {
+        ReservarPuerta(puerta, InteriorEdificio.AnchoPuerta);
+    }
+
+    // Igual, para un paso más ancho que una puerta normal (p. ej. el paso del salón a la cocina)
+    public void ReservarPuerta(Vector3 puerta, float anchoHueco)
+    {
+        int pared = ParedMasCercana(puerta);
+        if (pared >= 0)
+        {
+            float centro = pared < 2 ? puerta.x : puerta.z;
+            HuecoEnPared(pared, centro - anchoHueco * .5f, centro + anchoHueco * .5f, 0f, InteriorEdificio.AltoPuerta);
+        }
         Vector3 haciaDentro = Centro - puerta;
         if (Mathf.Abs(haciaDentro.x) > Mathf.Abs(haciaDentro.z) && (Mathf.Abs(puerta.x - x0) < .3f || Mathf.Abs(puerta.x - x1) < .3f))
             haciaDentro = new Vector3(Mathf.Sign(haciaDentro.x), 0, 0);
@@ -109,6 +131,7 @@ public class Habitacion
 
     public Transform Poner(string mueble, int pared, float posicion, float tamaño)
     {
+        if (paredAbierta[pared]) return null;   // sin pared detrás no se apoya nada
         Transform objeto = Decorado.ContraPared(mueble, planta, PuntoPared(pared, posicion), HaciaDentro(pared), tamaño);
         return Comprobar(objeto);
     }
@@ -143,16 +166,140 @@ public class Habitacion
             new Vector2(Ancho, Fondo), Vector3.up, m, metros);
     }
 
-    // Azulejos en las paredes hasta cierta altura (baños y cocinas)
+    // Pared sobre la que está un punto (o -1 si no está sobre ninguna)
+    int ParedMasCercana(Vector3 punto)
+    {
+        if (Mathf.Abs(punto.z - z0) < .3f && punto.x > x0 - .3f && punto.x < x1 + .3f) return 0;
+        if (Mathf.Abs(punto.z - z1) < .3f && punto.x > x0 - .3f && punto.x < x1 + .3f) return 1;
+        if (Mathf.Abs(punto.x - x0) < .3f && punto.z > z0 - .3f && punto.z < z1 + .3f) return 2;
+        if (Mathf.Abs(punto.x - x1) < .3f && punto.z > z0 - .3f && punto.z < z1 + .3f) return 3;
+        return -1;
+    }
+
+    // Marca un hueco en una pared: de "desde" a "hasta" a lo largo de ella y de "abajo" a "arriba" en altura
+    public void HuecoEnPared(int pared, float desde, float hasta, float abajo, float arriba)
+    {
+        Hueco h = new Hueco();
+        h.pared = pared;
+        h.desde = desde;
+        h.hasta = hasta;
+        h.abajo = abajo;
+        h.arriba = arriba;
+        huecos.Add(h);
+    }
+
+    // Busca las ventanas que ya hay en la planta y las apunta como huecos de esta habitación
+    void BuscarVentanas()
+    {
+        foreach (Renderer r in planta.GetComponentsInChildren<Renderer>())
+        {
+            if (r.name != "Cristal de ventana") continue;
+            Bounds b = Decorado.CajaLocal(r.transform, planta);
+            int pared = ParedMasCercana(b.center);
+            if (pared < 0) continue;
+            if (pared < 2) HuecoEnPared(pared, b.min.x - .1f, b.max.x + .1f, b.min.y - .1f, b.max.y + .1f);
+            else HuecoEnPared(pared, b.min.z - .1f, b.max.z + .1f, b.min.y - .1f, b.max.y + .1f);
+        }
+    }
+
+    // Un trozo rectangular de revestimiento pegado a una pared
+    void TrozoPared(string nombre, int pared, float desde, float hasta, float abajo, float arriba, float separacion, Material m, float metros)
+    {
+        if (hasta - desde < .02f || arriba - abajo < .02f) return;
+        float medio = (desde + hasta) * .5f;
+        float y = (abajo + arriba) * .5f;
+        if (pared == 0) Decorado.Plano(planta, nombre, new Vector3(medio, y, z0 + separacion), new Vector2(hasta - desde, arriba - abajo), Vector3.forward, m, metros);
+        else if (pared == 1) Decorado.Plano(planta, nombre, new Vector3(medio, y, z1 - separacion), new Vector2(hasta - desde, arriba - abajo), Vector3.back, m, metros);
+        else if (pared == 2) Decorado.Plano(planta, nombre, new Vector3(x0 + separacion, y, medio), new Vector2(arriba - abajo, hasta - desde), Vector3.right, m, metros);
+        else Decorado.Plano(planta, nombre, new Vector3(x1 - separacion, y, medio), new Vector2(arriba - abajo, hasta - desde), Vector3.left, m, metros);
+    }
+
+    // Reviste las 4 paredes hasta una altura, rodeando puertas y ventanas (azulejos o pintura)
+    void Revestir(string nombre, Material m, float altura, float separacion, float metros)
+    {
+        BuscarVentanas();
+        for (int pared = 0; pared < 4; pared++)
+        {
+            if (paredAbierta[pared]) continue;
+            float inicio = Inicio(pared);
+            float fin = inicio + Largo(pared);
+            // Huecos de esta pared ordenados de principio a fin
+            List<Hueco> deEstaPared = new List<Hueco>();
+            foreach (Hueco h in huecos)
+                if (h.pared == pared) deEstaPared.Add(h);
+            deEstaPared.Sort(OrdenarHuecos);
+            float cursor = inicio;
+            foreach (Hueco h in deEstaPared)
+            {
+                float a = Mathf.Clamp(h.desde, inicio, fin);
+                float b = Mathf.Clamp(h.hasta, inicio, fin);
+                if (b <= cursor) continue;
+                if (a < cursor) a = cursor;
+                TrozoPared(nombre, pared, cursor, a, 0f, altura, separacion, m, metros);
+                // Debajo del hueco (ventanas) y encima (dintel)
+                TrozoPared(nombre, pared, a, b, 0f, Mathf.Min(h.abajo, altura), separacion, m, metros);
+                TrozoPared(nombre, pared, a, b, h.arriba, altura, separacion, m, metros);
+                cursor = b;
+            }
+            TrozoPared(nombre, pared, cursor, fin, 0f, altura, separacion, m, metros);
+        }
+    }
+
+    static int OrdenarHuecos(Hueco a, Hueco b)
+    {
+        return a.desde.CompareTo(b.desde);
+    }
+
+    // Azulejos en las paredes hasta cierta altura (baños y cocinas). No tapan puertas ni ventanas.
     public void Alicatado(string material, float altura)
     {
         Material m = Decorado.MaterialDe(material);
         if (m == null) return;
-        float y = altura * .5f;
-        Decorado.Plano(planta, "Azulejo", new Vector3((x0 + x1) * .5f, y, z0 + .012f), new Vector2(Ancho, altura), Vector3.forward, m, .9f);
-        Decorado.Plano(planta, "Azulejo", new Vector3((x0 + x1) * .5f, y, z1 - .012f), new Vector2(Ancho, altura), Vector3.back, m, .9f);
-        Decorado.Plano(planta, "Azulejo", new Vector3(x0 + .012f, y, (z0 + z1) * .5f), new Vector2(altura, Fondo), Vector3.right, m, .9f);
-        Decorado.Plano(planta, "Azulejo", new Vector3(x1 - .012f, y, (z0 + z1) * .5f), new Vector2(altura, Fondo), Vector3.left, m, .9f);
+        Revestir("Azulejo", m, altura, .014f, .9f);
+    }
+
+    // Pinta las paredes de la habitación de otro color (sin tapar puertas ni ventanas)
+    public void Pintar(Color color)
+    {
+        Revestir("Pintura", Decorado.Color(color), alturaTecho - .02f, .008f, 1f);
+    }
+
+    // Rodapiés solo donde hay pared, cortados en las puertas
+    public void Rodapies(Color color)
+    {
+        Material m = Decorado.Color(color);
+        float alto = .1f, grueso = .02f;
+        for (int pared = 0; pared < 4; pared++)
+        {
+            if (paredAbierta[pared]) continue;
+            float inicio = Inicio(pared);
+            float fin = inicio + Largo(pared);
+            List<Hueco> deEstaPared = new List<Hueco>();
+            foreach (Hueco h in huecos)
+                if (h.pared == pared && h.abajo < alto) deEstaPared.Add(h);
+            deEstaPared.Sort(OrdenarHuecos);
+            float cursor = inicio;
+            foreach (Hueco h in deEstaPared)
+            {
+                float a = Mathf.Clamp(h.desde, inicio, fin);
+                if (a > cursor) TramoRodapie(pared, cursor, a, alto, grueso, m);
+                cursor = Mathf.Max(cursor, Mathf.Clamp(h.hasta, inicio, fin));
+            }
+            if (fin > cursor) TramoRodapie(pared, cursor, fin, alto, grueso, m);
+        }
+    }
+
+    void TramoRodapie(int pared, float desde, float hasta, float alto, float grueso, Material m)
+    {
+        if (hasta - desde < .05f) return;
+        float medio = (desde + hasta) * .5f;
+        Vector3 centro;
+        Vector3 tamaño;
+        if (pared == 0) { centro = new Vector3(medio, alto * .5f, z0 + grueso * .5f); tamaño = new Vector3(hasta - desde, alto, grueso); }
+        else if (pared == 1) { centro = new Vector3(medio, alto * .5f, z1 - grueso * .5f); tamaño = new Vector3(hasta - desde, alto, grueso); }
+        else if (pared == 2) { centro = new Vector3(x0 + grueso * .5f, alto * .5f, medio); tamaño = new Vector3(grueso, alto, hasta - desde); }
+        else { centro = new Vector3(x1 - grueso * .5f, alto * .5f, medio); tamaño = new Vector3(grueso, alto, hasta - desde); }
+        Decorado.Caja(planta, "Rodapié", centro, tamaño, m, false);
     }
 
     public void Alfombra(Vector3 centro, Vector2 tamaño, string material)
@@ -228,6 +375,11 @@ public class Habitacion
     // Cuadro centrado en una pared, a la altura de los ojos
     public void CuadroEnPared(int pared, float posicion, string lienzo, Vector2 tamaño)
     {
+        // Nada de cuadros donde no hay pared, ni encima de una puerta o ventana
+        if (paredAbierta[pared]) return;
+        BuscarVentanas();
+        foreach (Hueco h in huecos)
+            if (h.pared == pared && posicion + tamaño.x * .5f + .1f > h.desde && posicion - tamaño.x * .5f - .1f < h.hasta) return;
         Material m = Decorado.MaterialDe(lienzo);
         if (m == null) return;
         Vector3 punto = PuntoPared(pared, posicion) + HaciaDentro(pared) * .02f + Vector3.up * 1.75f;

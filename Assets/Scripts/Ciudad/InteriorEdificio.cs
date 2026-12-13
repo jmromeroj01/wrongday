@@ -339,9 +339,7 @@ public class InteriorEdificio
         Muro(alta, new Vector3(R + .1f, 0, 0), new Vector3(R + .1f, 0, D), 3.4f, .2f, paredAlta, null);
         Caja(alta, "Pared del fondo", new Vector3(centroX, 1.7f, D + .1f), new Vector3(ancho + .4f, 3.4f, .2f), paredAlta, true);
         // Barandilla alrededor del hueco
-        Caja(alta, "Barandilla", new Vector3(xs - .03f, .95f, (inicioEscalera + finEscalera) * .5f), new Vector3(.05f, .06f, finEscalera - inicioEscalera), madera, false);
         Caja(alta, "Barandilla", new Vector3((xs + R) * .5f, .95f, inicioEscalera - .03f), new Vector3(R - xs, .06f, .05f), madera, false);
-        Caja(alta, "Protección", new Vector3(xs - .03f, .5f, (inicioEscalera + finEscalera) * .5f), new Vector3(.04f, 1f, finEscalera - inicioEscalera), Decorado.MaterialDe("(Mat)Glass") ?? Decorado.Color(new Color(.8f, .9f, .95f)), true);
         Caja(alta, "Protección", new Vector3((xs + R) * .5f, .5f, inicioEscalera - .03f), new Vector3(R - xs, 1f, .04f), Decorado.MaterialDe("(Mat)Glass") ?? Decorado.Color(new Color(.8f, .9f, .95f)), true);
 
         // Habitaciones de arriba: principal, infantil (si cabe) y baño
@@ -361,7 +359,8 @@ public class InteriorEdificio
         Muro(alta, new Vector3(L, 0, zr), new Vector3(xs, 0, zr), 3.4f, .12f, paredAlta, huecos, anchos);
         for (int i = 1; i < limites.Count - 1; i++)
             Muro(alta, new Vector3(limites[i], 0, 0), new Vector3(limites[i], 0, zr), 3.4f, .12f, paredAlta, null);
-        Muro(alta, new Vector3(xs, 0, 0), new Vector3(xs, 0, inicioEscalera), 3.4f, .12f, paredAlta, null);
+        // Las habitaciones de arriba se cierran del todo contra el hueco de la escalera (antes solo había un cristal de 1 m)
+        Muro(alta, new Vector3(xs, 0, 0), new Vector3(xs, 0, zr), 3.4f, .12f, paredAlta, null);
 
         GameObject modeloPuerta = gestor.PuertaPara(TipoEdificio.Casa);
 
@@ -369,7 +368,8 @@ public class InteriorEdificio
         Habitacion salon = new Habitacion(baja, "Salón", L, xs, 0, zc - .06f, estilo, azar);
         salon.alturaTecho = 3.4f;
         salon.ReservarPuerta(Vector3.zero);
-        salon.ReservarPuerta(new Vector3(xCocina, 0, zc - .06f));
+        salon.ReservarPuerta(new Vector3(xCocina, 0, zc - .06f), 1.8f);
+        salon.paredAbierta[3] = true;   // el lado de la escalera solo tiene barandilla: ni cuadros ni muebles ahí
         if (aseoAbajo) salon.ReservarPuerta(new Vector3(xAseo, 0, zc - .06f));
         salon.Reservar(new Bounds(new Vector3(xs - .5f, 1f, inicioEscalera * .5f + .4f), new Vector3(1.2f, 2f, inicioEscalera + .8f)));   // pie de la escalera
         salon.Poner("ShoeRack", 0, -1.6f);
@@ -381,7 +381,7 @@ public class InteriorEdificio
 
         Habitacion cocina = new Habitacion(baja, "Cocina", L, xb - .06f, zc + .06f, D, estilo, azar);
         cocina.alturaTecho = 3.4f;
-        cocina.ReservarPuerta(new Vector3(xCocina, 0, zc + .06f));
+        cocina.ReservarPuerta(new Vector3(xCocina, 0, zc + .06f), 1.8f);
         Ventana(baja, new Vector3(L, 0, (zc + D) * .5f), Vector3.right, 1.1f);
         cocina.Cocina(1);
 
@@ -523,12 +523,16 @@ public class InteriorEdificio
 
         float zCocina = Mathf.Max(za - 2.9f, za * .5f);
         Habitacion salon = new Habitacion(t, "Salón", izquierda, xp - .06f, 0, zCocina, estiloPiso, azar);
-        salon.Reservar(new Bounds(new Vector3(xp - .9f, 1f, zb * .5f), new Vector3(1.8f, 2f, 1.7f)));
+        salon.ReservarPuerta(new Vector3(xp - .06f, 0, zb * .5f));
+        salon.ReservarPuerta(new Vector3(xp - .06f, 0, (zb + za) * .5f));
+        salon.paredAbierta[1] = true;    // salón y cocina están abiertos entre sí
         VentanaConCortinas(salon, 0, (izquierda + xp) * .5f, 1.6f);
         salon.Salon(2);
         Habitacion cocina = new Habitacion(t, "Cocina", izquierda, xp - .06f, zCocina, za - .06f, estiloPiso, azar);
         cocina.ReservarPuerta(new Vector3(xEntrada, 0, za - .06f));
-        cocina.Reservar(new Bounds(new Vector3(xp - .9f, 1f, (zb + za) * .5f), new Vector3(1.8f, 2f, 1.7f)));
+        cocina.ReservarPuerta(new Vector3(xp - .06f, 0, zb * .5f));
+        cocina.ReservarPuerta(new Vector3(xp - .06f, 0, (zb + za) * .5f));
+        cocina.paredAbierta[0] = true;
         cocina.Cocina(2);
 
         Habitacion dormitorio = new Habitacion(t, "Dormitorio", xp + .06f, derecha, 0, zb - .06f, estiloPiso, azar);

@@ -40,6 +40,11 @@ public class MiraPantalla : MonoBehaviour
             mostrar = false;                  // Hay un menú abierto (inventario, pausa...)
         }
 
+        if (IntroduccionCiudad.EnCinematica)
+        {
+            mostrar = false;                  // En las cinemáticas no se ve la mira
+        }
+
         if (Time.timeScale <= 0f)
         {
             mostrar = false;                  // El juego está en pausa

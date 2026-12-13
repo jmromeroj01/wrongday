@@ -31,22 +31,31 @@ internal sealed class SecuenciaDesenlace : IDisposable
     readonly AudioClip tonoMotor, golpe;
     readonly Material tela, cuero, piel, papel;
     readonly bool bueno;
+    readonly TipoFinal final;
     int mensajes, disparos;
     float tiempo;
 
     public SecuenciaDesenlace(Camera camara, GameObject modeloCoche, ConduccionCiudad conduccion,
-        Animator[] reparto, Animator modeloAsaltante, bool bueno)
+        Animator[] reparto, Animator modeloAsaltante, TipoFinal final)
     {
         this.camara=camara;
-        this.bueno=bueno;
+        this.final=final;
+        bueno=FinalHistoria.FamiliaASalvo(final);
         escenario=new GameObject("Desenlace · Zona industrial");
         var shader=Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
         tela=new Material(shader) { color=new Color(.055f,.067f,.074f) };
         cuero=new Material(shader) { color=new Color(.23f,.145f,.089f) };
         piel=new Material(shader) { color=new Color(.68f,.47f,.34f) };
         papel=new Material(shader) { color=new Color(.64f,.75f,.56f) };
-        Luz(new Vector3(332,4.1f,23),new Color(1,.75f,.47f),13f,8f);
-        Luz(new Vector3(340,4.9f,34),new Color(.55f,.71f,1),13f,6.5f);
+        // La luz del aparcamiento cambia con cada final: cálida, neutra, fría o casi apagada
+        Color calida=new Color(1,.75f,.47f), fria=new Color(.55f,.71f,1);
+        float fuerza=8f;
+        if(final==TipoFinal.PrecioDelDinero) { calida=new Color(.92f,.86f,.74f); fuerza=6.5f; }
+        else if(final==TipoFinal.EnQueTeHasConvertido) { calida=new Color(.62f,.7f,.9f); fria=new Color(.4f,.55f,1); fuerza=5.5f; }
+        else if(final==TipoFinal.ContraTodoPronostico) { calida=new Color(1f,.62f,.45f); fria=new Color(.35f,.45f,1f); fuerza=7.5f; }
+        else if(final==TipoFinal.DemasiadoTarde) { calida=new Color(.8f,.72f,.62f); fria=new Color(.5f,.55f,.65f); fuerza=4.5f; }
+        Luz(new Vector3(332,4.1f,23),calida,13f,fuerza);
+        Luz(new Vector3(340,4.9f,34),fria,13f,6.5f);
         coche=CrearCoche(modeloCoche,"Coche del protagonista");
         fuga=CrearCoche(modeloCoche,"Coche de la huida");
         fuga.transform.SetPositionAndRotation(new Vector3(338.8f,.14f,36.8f),Quaternion.LookRotation(Vector3.left));
@@ -155,6 +164,13 @@ internal sealed class SecuenciaDesenlace : IDisposable
         return objeto;
     }
 
+    static void MantenerEnElSuelo(Animator[] actores)
+    {
+        if(actores==null) return;
+        foreach(var actor in actores)
+            if(actor!=null && actor.isActiveAndEnabled) actor.SetBool("IsGrounded",true);
+    }
+
     Animator Actor(Animator modelo,Vector3 punto)
     {
         if(modelo==null) return null;
@@ -193,6 +209,9 @@ internal sealed class SecuenciaDesenlace : IDisposable
 
     public void Aplicar(float t)
     {
+        // Que nadie se quede en la animación de salto (brazos en cruz): están siempre en el suelo
+        MantenerEnElSuelo(familia);
+        MantenerEnElSuelo(capuchas);
         tiempo=t;
         if(t<12.2f) Viaje(t);
         else LlegarYEntregar(t);
@@ -323,16 +342,8 @@ internal sealed class SecuenciaDesenlace : IDisposable
             Vector3 p=Familia+Vector3.forward*(i-.5f)*1.18f;
             familia[i].transform.position=p+Vector3.left*(.27f*abrazo);
             familia[i].SetFloat("Speed",abrazo>.07f && abrazo<.5f ?.55f:0f);
-            var pose=posesFamilia[i];
-            if(pose!=null && t>29.4f)
-            {
-                pose.Restaurar();
-                var actor=familia[i].transform;
-                float peso=Suave(29.4f,31.4f,t);
-                Vector3 hombro=ojos+Vector3.down*.31f;
-                pose.PosarMascara(actor,hombro+Vector3.forward*.26f,hombro+Vector3.back*.26f,
-                    pose.OrientarAgarre(Vector3.left,Vector3.down),1,peso,peso,.25f,hombro);
-            }
+            // Antes aquí se forzaban los brazos hacia la cámara con PoseMovil (un "abrazo" por código).
+            // Dejaba a la familia con los brazos estirados y rígidos: ahora se acercan con su animación Idle normal.
         }
         if(t>30.05f)
         {
@@ -414,10 +425,25 @@ internal sealed class SecuenciaDesenlace : IDisposable
         if(tiempo<12.2f) return ("Queda muy poco tiempo.",tiempo-6.2f);
         if(tiempo<17f) return ("Ahí están.",tiempo-12.6f);
         if(tiempo<21.65f) return ("La bolsa. Aquí está.",tiempo-18f);
+        if(final==TipoFinal.ContraTodoPronostico)
+        {
+            // Final secreto: la bolsa no lleva dinero, lleva las pruebas. La policía ya está de camino.
+            if(tiempo>=17f && tiempo<21.65f) return ("No traigo vuestro dinero.",tiempo-18f);
+            if(tiempo>=21.65f && tiempo<25f) return ("Traigo todo lo que he averiguado. Escuchad las sirenas.",tiempo-21.65f);
+        }
         if(tiempo<25f) return (bueno ? "Está todo. Nos vamos." : "Aquí no hay suficiente dinero.",tiempo-21.65f);
-        if(bueno && tiempo>28.45f) return ("Ya estoy aquí. Vamos a casa.",tiempo-28.45f);
+        if(bueno && tiempo>28.45f) return (FraseRescate(),tiempo-28.45f);
         if(!bueno && tiempo>26.65f && tiempo<30.85f) return ("No… por favor, mírame.",tiempo-26.65f);
         return ("",0);
+    }
+
+    // Lo que dice al recuperarlos depende de en quién se ha convertido
+    string FraseRescate()
+    {
+        if(final==TipoFinal.Redencion) return "Ya estoy aquí. Vamos a casa.";
+        if(final==TipoFinal.PrecioDelDinero) return "Se acabó. Nos vamos.";
+        if(final==TipoFinal.ContraTodoPronostico) return "No miréis atrás. Esta vez se acabó de verdad.";
+        return "Ya está. Sois libres.";
     }
 
     public float Parpado => bueno ? Suave(31.4f,33.15f,tiempo) : Suave(31.27f,31.48f,tiempo);

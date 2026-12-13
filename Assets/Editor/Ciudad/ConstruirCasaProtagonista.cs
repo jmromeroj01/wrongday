@@ -46,6 +46,7 @@ public static class ConstruirCasaProtagonista
     static readonly Color Madera = new Color(.42f, .27f, .16f);
     static readonly Color MaderaClara = new Color(.72f, .56f, .38f);
     static readonly Color Blanco = new Color(.95f, .95f, .93f);
+    static readonly Color RodapieColor = new Color(.95f, .94f, .9f);
 
     [MenuItem("Tools/Edificios/Construir casa del protagonista")]
     public static void Construir()
@@ -129,7 +130,10 @@ public static class ConstruirCasaProtagonista
         Muro(baja, new Vector3(XDespacho, 0, 0), new Vector3(XDespacho, 0, ZSalon), 3.4f, .12f, ParedSalon, new[] { 4.5f }, new[] { InteriorEdificio.AnchoPuerta });
         Muro(baja, new Vector3(XDespacho, 0, ZSalon), new Vector3(XDespacho, 0, D), 3.4f, .12f, ParedCocina, null, null);
         Muro(baja, new Vector3(XEscalera, 0, ZSalon), new Vector3(XEscalera, 0, D), 3.4f, .12f, ParedCocina, null, null);
-        Caja(baja, "Techo de planta baja", new Vector3((L + R) * .5f, 3.42f, D * .5f), new Vector3(R - L, .04f, D), techo, false).localScale = new Vector3(R - L, .04f, D);
+        // Techo de abajo en tres piezas, dejando abierto el hueco de la escalera (antes lo tapaba y se chocaba al subir)
+        Caja(baja, "Techo de planta baja", new Vector3((XEscalera + R) * .5f, 3.42f, D * .5f), new Vector3(R - XEscalera, .04f, D), techo, false);
+        Caja(baja, "Techo de planta baja", new Vector3((L + XEscalera) * .5f, 3.42f, InicioEscalera * .5f), new Vector3(XEscalera - L, .04f, InicioEscalera), techo, false);
+        Caja(baja, "Techo de planta baja", new Vector3((L + XEscalera) * .5f, 3.42f, (finEscalera + D) * .5f), new Vector3(XEscalera - L, .04f, D - finEscalera), techo, false);
 
         // Planta alta: forjado con el hueco de la escalera
         Caja(alta, "Forjado", new Vector3((XEscalera + R) * .5f, -.1f, D * .5f), new Vector3(R - XEscalera, .2f, D), techo, true);
@@ -212,11 +216,13 @@ public static class ConstruirCasaProtagonista
 
     static void Recibidor()
     {
-        Habitacion h = new Habitacion(baja, "Recibidor", L, XEscalera + 3.3f, 0, InicioEscalera - .05f, estilo, azar);
+        Habitacion h = new Habitacion(baja, "Recibidor", L, 1.6f, 0, InicioEscalera, estilo, azar);
         h.alturaTecho = 3.4f;
         h.ReservarPuerta(Vector3.zero);
+        h.paredAbierta[1] = true;   // hacia la escalera
+        h.paredAbierta[3] = true;   // abierto al salón
         h.Suelo("Suelo_ParquetMiel", 1.6f);
-        Rodapies(baja, L, 1.6f, 0, InicioEscalera, ParedSalon);
+        h.Rodapies(RodapieColor);
         // Perchero con los abrigos de toda la familia (dos de adulto y dos pequeños)
         Decorado.EnPared("CoatHanger", baja, new Vector3(-1.9f, 0, 0), Vector3.forward, 1.85f);
         Color[] abrigos = { new Color(.22f, .25f, .32f), new Color(.6f, .2f, .2f), new Color(.95f, .7f, .2f), new Color(.25f, .55f, .35f) };
@@ -254,20 +260,18 @@ public static class ConstruirCasaProtagonista
 
     static void Salon()
     {
-        float x0 = XEscalera + .06f;
-        Habitacion h = new Habitacion(baja, "Salón", x0, XDespacho - .06f, InicioEscalera - .05f, ZSalon - .06f, estilo, azar);
+        Habitacion h = new Habitacion(baja, "Salón", 1.6f, XDespacho - .06f, 0, ZSalon - .06f, estilo, azar);
         h.alturaTecho = 3.4f;
-        h.ReservarPuerta(new Vector3(2.2f, 0, ZSalon - .06f));
+        h.ReservarPuerta(new Vector3(2.2f, 0, ZSalon - .06f), 2.0f);
         h.ReservarPuerta(new Vector3(XDespacho - .06f, 0, 4.5f));
-        h.Reservar(new Bounds(new Vector3(0, 1, 1.5f), new Vector3(2.2f, 2, 3f)));   // paso desde la puerta
-        // El suelo del salón empieza en la fachada (el recibidor y el salón están abiertos)
-        Decorado.Plano(baja, "Suelo · Salón", new Vector3((1.6f + XDespacho) * .5f, .005f, ZSalon * .5f), new Vector2(XDespacho - 1.6f, ZSalon), Vector3.up, Decorado.MaterialDe("Suelo_ParquetMiel"), 1.6f);
+        h.paredAbierta[2] = true;   // abierto al recibidor y a la escalera
+        h.Suelo("Suelo_ParquetMiel", 1.6f);
+        // Suelo bajo el arranque de la escalera, del mismo parquet y sin juntas raras
         Decorado.Plano(baja, "Suelo · Escalera", new Vector3((XEscalera + 1.6f) * .5f, .005f, (InicioEscalera + ZSalon) * .5f), new Vector2(1.6f - XEscalera, ZSalon - InicioEscalera), Vector3.up, Decorado.MaterialDe("Suelo_ParquetMiel"), 1.6f);
-        Rodapies(baja, 1.6f, XDespacho, 0, ZSalon, ParedSalon);
-
         // Ventanal delantero con cortinas
         Ventana(baja, new Vector3(4.9f, 0, 0), Vector3.forward, 2.4f);
         Cortinas(baja, new Vector3(4.9f, 0, 0), Vector3.forward, 2.4f);
+        h.Rodapies(RodapieColor);
 
         // Zona de estar: la tele en la pared del despacho y el sofá mirándola
         Transform tele = Decorado.ContraPared("MediaConsole", baja, new Vector3(XDespacho - .06f, 0, 2.2f), Vector3.left);
@@ -285,25 +289,26 @@ public static class ConstruirCasaProtagonista
         Caja(baja, "Mando de la tele", new Vector3(5.0f, alto + .012f, 2.7f), new Vector3(.05f, .02f, .16f), new Color(.1f, .1f, .1f), false);
         Decorado.Cilindro(baja, "Taza de café", new Vector3(5.45f, alto + .05f, 1.95f), .08f, .1f, Blanco);
         // Cuadros sobre el sofá: fotos de familia
-        Decorado.Cuadro(baja, new Vector3(XEscalera + .09f, 1.85f, 2.6f), Vector3.right, new Vector2(.5f, .38f), Decorado.MaterialDe("Foto_Familia"), Madera);
-        Decorado.Cuadro(baja, new Vector3(XEscalera + .09f, 2.05f, 3.4f), Vector3.right, new Vector2(.32f, .42f), Decorado.MaterialDe("Dibujo_Infantil"), Blanco);
+        // Fotos en la pared del despacho, a los lados de la tele (antes estaban sobre la barandilla de la escalera)
+        h.CuadroEnPared(3, .95f, "Foto_Familia", new Vector2(.5f, .38f));
+        h.CuadroEnPared(3, 3.35f, "Dibujo_Infantil", new Vector2(.32f, .42f));
 
         // Rincón de lectura: sillón con lámpara de pie (aquí se descansa una hora) y estantería con libros
-        Transform sillon = Decorado.Mueble("Chair1", baja, new Vector3(7.4f, 0, 4.9f), new Vector3(-1, 0, -1).normalized);
+        Transform sillon = Decorado.Mueble("Chair1", baja, new Vector3(2.35f, 0, .8f), new Vector3(1, 0, 1).normalized);
         sillon.name = "Sillón del protagonista";
-        Decorado.Mueble("CornerLight", baja, new Vector3(7.85f, 0, 5.55f), Vector3.left);
-        Luz(baja, new Vector3(7.85f, 1.7f, 5.5f), true, .9f, 3.5f);
+        Decorado.Mueble("CornerLight", baja, new Vector3(1.9f, 0, .35f), Vector3.right);
+        Luz(baja, new Vector3(1.95f, 1.55f, .4f), true, .9f, 3.5f);
         h.EstanteriaLibros(1, 5.6f);
-        Decorado.Mueble("BedsideTable", baja, new Vector3(6.75f, 0, 5.5f), Vector3.back);
-        Libro(new Vector3(6.75f, .27f, 5.5f), new Color(.2f, .3f, .5f));
-        Decorado.Cilindro(baja, "Gafas", new Vector3(6.78f, .29f, 5.4f), .1f, .01f, new Color(.1f, .1f, .1f));
+        Transform mesita = Decorado.Mueble("BedsideTable", baja, new Vector3(3.15f, 0, .35f), Vector3.forward);
+        float altoMesita = Decorado.AlturaEncima(mesita, baja, new Vector3(3.15f, 0, .35f));
+        Libro(new Vector3(3.15f, altoMesita, .35f), new Color(.2f, .3f, .5f));
+        Decorado.Cilindro(baja, "Gafas", new Vector3(3.2f, altoMesita + .05f, .3f), .1f, .01f, new Color(.1f, .1f, .1f));
 
         // Cesta de juguetes y peluche junto a la tele
         Caja(baja, "Cesta de juguetes", new Vector3(XDespacho - .45f, .2f, .45f), new Vector3(.6f, .4f, .45f), new Color(.75f, .6f, .35f), true);
         Caja(baja, "Juguete", new Vector3(XDespacho - .55f, .45f, .45f), new Vector3(.14f, .14f, .14f), new Color(.9f, .2f, .2f), false);
         Decorado.Esfera(baja, "Pelota", new Vector3(XDespacho - .3f, .47f, .5f), Vector3.one * .18f, new Color(.2f, .5f, .95f));
         h.Peluche(new Vector3(6.4f, 0, .5f), new Vector3(-1, 0, 1).normalized);
-        h.Planta(new Vector3(1.95f, 0, .45f));
         h.Planta(new Vector3(XDespacho - .45f, 0, 3.6f));
         // Luces: lámpara de techo cálida (con sombras suaves) y una lámpara de pie
         h.LamparaTecho(new Vector3(4.9f, 0, 2.6f), true, "RoomLight");
@@ -320,11 +325,11 @@ public static class ConstruirCasaProtagonista
         h.alturaTecho = 3.4f;
         h.ReservarPuerta(new Vector3(XDespacho + .06f, 0, 4.5f));
         h.Suelo("Suelo_ParquetOscuro", 1.6f);
-        Rodapies(baja, XDespacho, R, 0, ZSalon, ParedDespacho);
-        PintarParedes(baja, XDespacho + .07f, R, 0, ZSalon, ParedDespacho);
         Ventana(baja, new Vector3((XDespacho + R) * .5f, 0, 0), Vector3.forward, 1.6f);
         Cortinas(baja, new Vector3((XDespacho + R) * .5f, 0, 0), Vector3.forward, 1.6f);
         Ventana(baja, new Vector3(R, 0, 2.6f), Vector3.left, 1.3f);
+        h.Pintar(ParedDespacho);
+        h.Rodapies(RodapieColor);
 
         // Escritorio bajo la ventana lateral con el portátil, papeles y facturas
         Transform mesa = h.Poner("Desk", 3, 2.6f);
@@ -363,12 +368,11 @@ public static class ConstruirCasaProtagonista
     {
         Habitacion h = new Habitacion(baja, "Cocina", XEscalera + .06f, XDespacho - .06f, ZSalon + .06f, D, estilo, azar);
         h.alturaTecho = 3.4f;
-        h.ReservarPuerta(new Vector3(2.2f, 0, ZSalon + .06f));
+        h.ReservarPuerta(new Vector3(2.2f, 0, ZSalon + .06f), 2.0f);
         h.Suelo("Suelo_BaldosaCocina", 1.2f);
-        Rodapies(baja, XEscalera, XDespacho, ZSalon, D, ParedCocina);
-        PintarParedes(baja, XEscalera + .07f, XDespacho - .07f, ZSalon + .07f, D, ParedCocina);
-        h.Alicatado("Pared_Azulejo", 1.45f);
         Ventana(baja, new Vector3(3.0f, 0, D), Vector3.back, 1.3f);
+        h.Pintar(ParedCocina);
+        h.Alicatado("Pared_Azulejo", 1.45f);
 
         // Muebles a lo largo de la pared del fondo: frigorífico, encimeras, fregadero bajo la ventana y fuegos
         Transform nevera = h.Poner("Fridge", 1, -.5f);
@@ -446,6 +450,19 @@ public static class ConstruirCasaProtagonista
         h.Comedor(centroMesa, Vector3.forward);
         Transform mesa = null;
         foreach (Transform t in baja) if (t.name == "LaunchTable") mesa = t;
+        if (mesa == null)
+        {
+            // La mesa del comedor colocada a mano (la automática no cabía por el paso del salón):
+            // larga a lo ancho de la cocina y con dos sillas a cada lado
+            mesa = Decorado.Mueble("LaunchTable", baja, new Vector3(3.4f, 0, 8.0f), Vector3.forward);
+            if (mesa != null) mesa.name = "LaunchTable";
+            float[] sillasX = { 2.75f, 4.05f };
+            foreach (float x in sillasX)
+            {
+                Decorado.Mueble("DiningChair", baja, new Vector3(x, 0, 6.95f), Vector3.forward);
+                Decorado.Mueble("DiningChair", baja, new Vector3(x, 0, 9.05f), Vector3.back);
+            }
+        }
         if (mesa != null)
         {
             Bounds m = Decorado.CajaLocal(mesa, baja);
@@ -462,7 +479,6 @@ public static class ConstruirCasaProtagonista
             }
             Caja(baja, "Caja de cereales", new Vector3(m.center.x + .1f, alto + .15f, m.center.z), new Vector3(.2f, .3f, .07f), new Color(.95f, .75f, .15f), false);
         }
-        Caja(baja, "Calendario de la cocina", new Vector3(XDespacho - .08f, 1.75f, 7.8f), new Vector3(.01f, .01f, .01f), Blanco, false);
         Decorado.Cuadro(baja, new Vector3(XDespacho - .08f, 1.7f, 7.8f), Vector3.left, new Vector2(.34f, .45f), Decorado.MaterialDe("Calendario"), Blanco);
         h.PlantaEnEsquina();
         h.LamparaTecho(new Vector3(3.4f, 0, 8.0f), false, "Lamp");
@@ -475,8 +491,8 @@ public static class ConstruirCasaProtagonista
         h.alturaTecho = 3.4f;
         h.ReservarPuerta(new Vector3(10.3f, 0, ZSalon + .06f));
         h.Suelo("Suelo_CeramicaBano", .9f);
-        h.Alicatado("Pared_Azulejo", 2.0f);
         Ventana(baja, new Vector3(R, 0, 8.6f), Vector3.left, .9f);
+        h.Alicatado("Pared_Azulejo", 2.0f);
         Transform vater = h.Poner("Toilet", 1, 9.0f);
         Transform lavabo = h.Poner("BathroomSink", 3, 9.9f);
         if (lavabo != null)
@@ -503,7 +519,7 @@ public static class ConstruirCasaProtagonista
         Habitacion h = new Habitacion(alta, "Dormitorio principal", x0, x1, 0, ZPasillo - .06f, estilo, azar);
         h.ReservarPuerta(new Vector3(3.4f, 0, ZPasillo - .06f));
         h.Suelo("Suelo_ParquetMiel", 1.6f);
-        Rodapies(alta, x0, x1, 0, ZPasillo, ParedDormitorio);
+        h.Rodapies(RodapieColor);
         Ventana(alta, new Vector3((x0 + x1) * .5f, 0, 0), Vector3.forward, 1.8f);
         Cortinas(alta, new Vector3((x0 + x1) * .5f, 0, 0), Vector3.forward, 1.8f);
 
@@ -562,9 +578,9 @@ public static class ConstruirCasaProtagonista
         Habitacion h = new Habitacion(alta, "Cuarto de los niños", x0, x1, 0, ZPasillo - .06f, estilo, azar);
         h.ReservarPuerta(new Vector3(6.6f, 0, ZPasillo - .06f));
         h.Suelo("Suelo_ParquetClaro", 1.6f);
-        Rodapies(alta, x0, x1, 0, ZPasillo, ParedNiños);
-        PintarParedes(alta, x0 + .01f, x1 - .01f, .01f, ZPasillo - .07f, ParedNiños);
         Ventana(alta, new Vector3((x0 + x1) * .5f, 0, 0), Vector3.forward, 1.2f);
+        h.Pintar(ParedNiños);
+        h.Rodapies(RodapieColor);
         Cortinas(alta, new Vector3((x0 + x1) * .5f, 0, 0), Vector3.forward, 1.2f);
 
         // Dos camas, una en cada pared lateral, con el cabecero hacia la ventana
@@ -601,8 +617,6 @@ public static class ConstruirCasaProtagonista
         // Baúl de juguetes y lucecita de noche
         Caja(alta, "Baúl de juguetes", new Vector3(x1 - .4f, .25f, 6.4f), new Vector3(.5f, .5f, .8f), new Color(.85f, .45f, .25f), true);
         Caja(alta, "Tapa del baúl", new Vector3(x1 - .4f, .52f, 6.4f), new Vector3(.54f, .05f, .84f), new Color(.75f, .35f, .2f), false);
-        Decorado.Esfera(alta, "Lucecita de noche", new Vector3(x0 + .3f, .2f, 7.4f), Vector3.one * .16f, new Color(1f, .9f, .5f)).GetComponent<Renderer>().sharedMaterial = Decorado.Brillo(new Color(1f, .85f, .5f), 1.6f);
-        Decorado.Luz(alta, new Vector3(x0 + .35f, .4f, 7.4f), new Color(1f, .8f, .5f), .5f, 2.2f, false);
         // Estrellas en el techo y guirnalda
         for (int i = 0; i < 9; i++)
             Caja(alta, "Estrella", new Vector3(x0 + .4f + (float)azar.NextDouble() * (x1 - x0 - .8f), 3.29f, 1f + (float)azar.NextDouble() * 6f), new Vector3(.08f, .01f, .08f), new Color(1f, .95f, .6f), false).localRotation = Quaternion.Euler(0, 45, 0);
@@ -615,8 +629,8 @@ public static class ConstruirCasaProtagonista
         Habitacion h = new Habitacion(alta, "Baño", x0, R, 0, ZPasillo - .06f, estilo, azar);
         h.ReservarPuerta(new Vector3(10.4f, 0, ZPasillo - .06f));
         h.Suelo("Suelo_CeramicaBano", .9f);
-        h.Alicatado("Pared_Azulejo", 2.0f);
         Ventana(alta, new Vector3((x0 + R) * .5f, 0, 0), Vector3.forward, 1.1f);
+        h.Alicatado("Pared_Azulejo", 2.0f);
 
         // Bañera bajo la ventana con un patito de goma
         Vector3 bañera = new Vector3((x0 + R) * .5f, 0, .45f);
@@ -661,7 +675,12 @@ public static class ConstruirCasaProtagonista
         Decorado.Plano(alta, "Suelo · Pasillo", new Vector3((XEscalera + R) * .5f, .005f, (ZPasillo + D) * .5f), new Vector2(R - XEscalera, D - ZPasillo), Vector3.up, Decorado.MaterialDe("Suelo_ParquetMiel"), 1.6f);
         Decorado.Plano(alta, "Suelo · Rellano", new Vector3((L + XEscalera) * .5f, .005f, (finEscalera + D) * .5f), new Vector2(XEscalera - L, D - finEscalera), Vector3.up, Decorado.MaterialDe("Suelo_ParquetMiel"), 1.6f);
         Decorado.Plano(alta, "Suelo · Delante", new Vector3((L + XEscalera) * .5f, .005f, InicioEscalera * .5f), new Vector2(XEscalera - L, InicioEscalera), Vector3.up, Decorado.MaterialDe("Suelo_ParquetMiel"), 1.6f);
-        Rodapies(alta, L, R, ZPasillo, D, ParedSalon);
+        // El tabique del pasillo solo existe a partir de la escalera; delante del rellano no hay pared
+        h.HuecoEnPared(0, L, XEscalera + .06f, 0f, 3.4f);
+        h.ReservarPuerta(new Vector3(3.4f, 0, ZPasillo + .06f));
+        h.ReservarPuerta(new Vector3(6.6f, 0, ZPasillo + .06f));
+        h.ReservarPuerta(new Vector3(10.4f, 0, ZPasillo + .06f));
+        h.Rodapies(RodapieColor);
         // Alfombra larga de pasillo
         Transform alfombra = Decorado.Plano(alta, "Alfombra de pasillo", new Vector3(5.2f, .012f, (ZPasillo + D) * .5f), new Vector2(9f, .8f), Vector3.up, Decorado.MaterialDe("Alfombra_Rayas"), 9f);
         alfombra.GetComponent<MeshFilter>().sharedMesh.uv = new Vector2[] { new Vector2(0, 0), new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0) };
@@ -801,26 +820,6 @@ public static class ConstruirCasaProtagonista
         Vector3 centro = enX ? new Vector3((a + b) * .5f, (y0 + y1) * .5f, fijo) : new Vector3(fijo, (y0 + y1) * .5f, (a + b) * .5f);
         Vector3 tamaño = enX ? new Vector3(b - a, y1 - y0, grueso) : new Vector3(grueso, y1 - y0, b - a);
         Caja(t, "Pared", centro, tamaño, color, true);
-    }
-
-    // Capa de pintura de otro color en las paredes de una habitación (los tabiques son compartidos)
-    static void PintarParedes(Transform t, float x0, float x1, float z0, float z1, Color color)
-    {
-        Material m = Decorado.Color(color);
-        float alto = 3.38f;
-        Decorado.Plano(t, "Pintura", new Vector3((x0 + x1) * .5f, alto * .5f, z0 + .065f), new Vector2(x1 - x0, alto), Vector3.forward, m, 1f);
-        Decorado.Plano(t, "Pintura", new Vector3((x0 + x1) * .5f, alto * .5f, z1 - .065f), new Vector2(x1 - x0, alto), Vector3.back, m, 1f);
-        Decorado.Plano(t, "Pintura", new Vector3(x0 + .065f, alto * .5f, (z0 + z1) * .5f), new Vector2(alto, z1 - z0), Vector3.right, m, 1f);
-        Decorado.Plano(t, "Pintura", new Vector3(x1 - .065f, alto * .5f, (z0 + z1) * .5f), new Vector2(alto, z1 - z0), Vector3.left, m, 1f);
-    }
-
-    static void Rodapies(Transform t, float x0, float x1, float z0, float z1, Color pared)
-    {
-        Color rodapie = new Color(.95f, .94f, .9f);
-        Caja(t, "Rodapié", new Vector3((x0 + x1) * .5f, .05f, z0 + .08f), new Vector3(x1 - x0, .1f, .02f), rodapie, false);
-        Caja(t, "Rodapié", new Vector3((x0 + x1) * .5f, .05f, z1 - .08f), new Vector3(x1 - x0, .1f, .02f), rodapie, false);
-        Caja(t, "Rodapié", new Vector3(x0 + .08f, .05f, (z0 + z1) * .5f), new Vector3(.02f, .1f, z1 - z0), rodapie, false);
-        Caja(t, "Rodapié", new Vector3(x1 - .08f, .05f, (z0 + z1) * .5f), new Vector3(.02f, .1f, z1 - z0), rodapie, false);
     }
 
     static void Ventana(Transform t, Vector3 punto, Vector3 dentro, float ancho)

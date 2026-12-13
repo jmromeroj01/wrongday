@@ -19,6 +19,11 @@ public sealed class Pachanga : MonoBehaviour
     bool cursor, cerca, eligiendo, estadioOculto;
     public static bool EnCurso { get; private set; }
 
+    // Apuesta a que gana el barrio: cuanto más difícil el rival, más paga
+    static readonly int[] Apuestas = { 0, 100, 500, 1000 };
+    static readonly float[] Multiplicador = { 1.5f, 2.5f, 4f };
+    int apuestaElegida, apuestaEnJuego, nivelPartido;
+
     void Start()
     {
         enabled = gameObject.scene.name == "MapaV1";
@@ -44,6 +49,7 @@ public sealed class Pachanga : MonoBehaviour
             else if (k.fKey.wasPressedThisFrame) eligiendo = true;
             if (eligiendo)
             {
+                if (k.bKey.wasPressedThisFrame) apuestaElegida = (apuestaElegida + 1) % Apuestas.Length;
                 if (k.digit1Key.wasPressedThisFrame) Iniciar(0);
                 else if (k.digit2Key.wasPressedThisFrame) Iniciar(1);
                 else if (k.digit3Key.wasPressedThisFrame) Iniciar(2);
@@ -90,6 +96,7 @@ public sealed class Pachanga : MonoBehaviour
         if (!terminado && partido.Final)
         {
             cancha.Silbar();
+            CobrarApuesta();
             Progreso.Instancia.AvanzarTiempo(12 * 60);
         }
         for (int i=0;i<actores.Length;i++) actores[i].Mover(partido.equipo[i],Time.deltaTime);
@@ -112,6 +119,14 @@ public sealed class Pachanga : MonoBehaviour
         bloqueo = Cursor.lockState;
         cursor = Cursor.visible;
         eligiendo = false;
+        // La apuesta se paga al empezar; si no tienes efectivo, se juega sin apostar
+        apuestaEnJuego = Apuestas[apuestaElegida];
+        nivelPartido = nivel;
+        if (apuestaEnJuego > 0 && !Progreso.Instancia.IntentarPagar(apuestaEnJuego, "Apuesta en la pachanga"))
+        {
+            GestorDialogo.Instancia.Aviso("No tienes " + apuestaEnJuego + " € en efectivo: se juega sin apostar");
+            apuestaEnJuego = 0;
+        }
         partido = new PartidoBarrio(nivel);
         EnCurso = true;
         cerca = false;
@@ -145,6 +160,25 @@ public sealed class Pachanga : MonoBehaviour
         cam.transform.SetPositionAndRotation(vista,Quaternion.LookRotation(destino-vista));
     }
 
+    void CobrarApuesta()
+    {
+        if (apuestaEnJuego <= 0) return;
+        if (partido.locales > partido.visitantes)
+        {
+            int premio = Mathf.RoundToInt(apuestaEnJuego * Multiplicador[nivelPartido]);
+            Progreso.Instancia.RegistrarIngreso(premio, "Apuesta ganada en la pachanga");
+            Progreso.Instancia.SumarContador("apuestas_ganadas", 1);
+            partido.aviso = "¡Apuesta ganada! +" + premio + " €";
+        }
+        else if (partido.locales == partido.visitantes)
+        {
+            Progreso.Instancia.RegistrarIngreso(apuestaEnJuego, "Apuesta devuelta (empate)");
+            partido.aviso = "Empate: te devuelven la apuesta";
+        }
+        else partido.aviso = "Pierdes la apuesta de " + apuestaEnJuego + " €";
+        apuestaEnJuego = 0;
+    }
+
     void OnDisable() { if (partido != null) Salir(); }
     void Salir()
     {
@@ -161,14 +195,24 @@ public sealed class Pachanga : MonoBehaviour
 
     void OnGUI()
     {
-        if (eligiendo) GUI.Box(new Rect(Screen.width/2-210,Screen.height-90,420,48),"Elige dificultad · El partido consume medio día\n1 Fácil      2 Difícil      3 Experto      Esc cancelar");
+        if (eligiendo)
+        {
+            string apuesta = "Sin apuesta";
+            if (Apuestas[apuestaElegida] > 0) apuesta = "Apuestas " + Apuestas[apuestaElegida] + " € a que gana el barrio (paga x1,5 · x2,5 · x4)";
+            GUI.Box(new Rect(Screen.width/2-260,Screen.height-110,520,68),"Elige dificultad · El partido consume medio día\n1 Fácil      2 Difícil      3 Experto      Esc cancelar\nB · " + apuesta);
+        }
         else if (cerca) GUI.Box(new Rect(Screen.width/2-125,Screen.height-90,250,32),"F   ·   Jugar una pachanga 4 contra 4");
         if (partido == null) return;
         int segundos = Mathf.CeilToInt(partido.tiempo);
         GUI.Box(new Rect(Screen.width/2-165,18,330,48),
             $"BARRIO   {partido.locales}   —   {partido.visitantes}   VISITANTES\n{segundos/60}:{segundos%60:00}");
-        if (partido.Final || partido.reposo>0)
-            GUI.Box(new Rect(Screen.width/2-180,80,360,32),partido.Final?"Final del partido   ·   Intro para volver":partido.aviso);
+        if (partido.Final)
+        {
+            string texto = "Final del partido   ·   Intro para volver";
+            if (!string.IsNullOrEmpty(partido.aviso) && partido.aviso.Contains("puesta")) texto = partido.aviso + "\nIntro para volver";
+            GUI.Box(new Rect(Screen.width/2-200,80,400,48),texto);
+        }
+        else if (partido.reposo>0) GUI.Box(new Rect(Screen.width/2-180,80,360,32),partido.aviso);
         GUI.Box(new Rect(0,Screen.height-55,Screen.width,55),
             $"WASD mover   ·   Mayús correr   ·   Espacio regate / entrada   ·   E pasar   ·   Tab cambiar defensa   ·   Esc salir\nApunta con el ratón y mantén el clic para cargar el tiro   ·   Potencia {partido.carga:P0}");
     }

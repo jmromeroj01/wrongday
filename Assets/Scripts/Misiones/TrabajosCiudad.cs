@@ -81,6 +81,7 @@ public sealed class TrabajosCiudad : MonoBehaviour
         if(etapa>=trabajo.puestosTrabajo.Count)
         {
             progreso.CambiarMision(trabajo.id,"completada");
+            FinalHistoria.CambiarEtica(2,"Trabajo legal completado","trabajos_legales");
             Instalar(trabajo);
             trabajo=null;
             return;
@@ -201,11 +202,11 @@ public sealed class TrabajosCiudad : MonoBehaviour
 
     void OnGUI()
     {
-        if(!cerca || trabajo==null) return;
+        if(!cerca || trabajo==null || IntroduccionCiudad.EnCinematica) return;
         string texto=(etapa==0 || trabajo.claseTrabajo=="reparto" ? "E · " : "Mantén E · ")+trabajo.objetivos[etapa];
-        float x=Screen.width*.5f-225,y=Screen.height*.72f;
-        GUI.Box(new Rect(x,y,450,32),texto);
-        if(avance>0) GUI.DrawTexture(new Rect(x,y+31,450*Mathf.Clamp01(avance/DuracionTarea()),3),Texture2D.whiteTexture);
+        float fraccion=-1f;
+        if(avance>0) fraccion=avance/DuracionTarea();
+        EstiloWD.Indicacion(texto,1f,fraccion);
     }
 
     void OnDestroy()

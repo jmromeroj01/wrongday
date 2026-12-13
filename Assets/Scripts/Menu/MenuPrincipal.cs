@@ -55,6 +55,38 @@ public sealed class MenuPrincipal : MonoBehaviour
     void OnGUI()
     {
         if (vista == Vista.Inicio || TransicionEscena.EnCurso) return;
+        // La pantalla de después de "Jugar" tiene su propio diseño (ver PantallaPartida).
+        // Opciones y Salir siguen exactamente como estaban.
+        if (vista == Vista.Partida || vista == Vista.Reinicio)
+        {
+            PantallaPartida.Dibujar(vista == Vista.Reinicio, PuedeContinuar, out int eleccion);
+            if (eleccion == PantallaPartida.Continuar) TransicionEscena.Cargar(TransicionEscena.Partida);
+            else if (eleccion == PantallaPartida.Nueva) CambiarVista(Vista.Reinicio);
+            else if (eleccion == PantallaPartida.Volver) CambiarVista(Vista.Inicio);
+            else if (eleccion == PantallaPartida.Borrar) TransicionEscena.Cargar(TransicionEscena.Partida, true);
+            else if (eleccion == PantallaPartida.Cancelar) CambiarVista(Vista.Partida);
+            return;
+        }
+        // Opciones y Salir con el mismo diseño que la pantalla de partida
+        if (vista == Vista.Opciones)
+        {
+            if (PantallaPartida.DibujarOpciones()) CambiarVista(Vista.Inicio);
+            return;
+        }
+        if (vista == Vista.Salir)
+        {
+            int eleccionSalir = PantallaPartida.DibujarSalir();
+            if (eleccionSalir == PantallaPartida.Salir)
+            {
+#if UNITY_EDITOR
+                UnityEditor.EditorApplication.isPlaying = false;
+#else
+                Application.Quit();
+#endif
+            }
+            else if (eleccionSalir == PantallaPartida.Cancelar) CambiarVista(Vista.Inicio);
+            return;
+        }
         CrearEstilos();
         var matriz = GUI.matrix;
         float escala = Mathf.Min(Screen.width / 1280f, Screen.height / 720f);

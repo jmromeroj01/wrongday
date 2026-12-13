@@ -269,7 +269,9 @@ public static class Decorado
         Transform tela = Plano(grupo, "Lienzo", new Vector3(0, 0, .032f), tamaño, Vector3.forward, lienzo, Mathf.Max(tamaño.x, tamaño.y));
         // El plano repite la textura según el lado mayor: se ajusta para que la imagen salga entera
         Mesh malla = tela.GetComponent<MeshFilter>().sharedMesh;
-        malla.uv = new Vector2[] { new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1), new Vector2(0, 0) };
+        // Ojo: el plano se gira 90° para ponerlo de pie y su eje V acaba apuntando hacia abajo.
+        // Por eso la V va de 1 (abajo) a 0 (arriba); antes estaba al revés y las fotos salían boca abajo.
+        malla.uv = new Vector2[] { new Vector2(1, 1), new Vector2(1, 0), new Vector2(0, 0), new Vector2(0, 1) };
         return grupo;
     }
 
