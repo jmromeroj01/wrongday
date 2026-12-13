@@ -46,6 +46,18 @@ public class CampanaSecreta : MonoBehaviour
     }
 
     public static bool EnEscena { get; private set; }
+
+    // Las variables static sobreviven entre partidas en el editor: al empezar, no hay ninguna escena en curso
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ReiniciarEstado()
+    {
+        EnEscena = false;
+    }
+
+    void OnDestroy()
+    {
+        EnEscena = false;
+    }
     public static bool PersecucionNarrativa { get; private set; }
     public const string FlagPerdida = "camp_perdida";
 
@@ -612,6 +624,13 @@ public class CampanaSecreta : MonoBehaviour
 
     void AvanzarConversacion()
     {
+        // Si la conversación se quedó a medias (por ejemplo, al parar el Play), la cerramos
+        if (lineasEscena == null || lineaActual >= lineasEscena.Length)
+        {
+            EnEscena = false;
+            if (jugador != null) jugador.FijarEscenaDirigida(false);
+            return;
+        }
         foreach (Animator a in actores)
             if (a != null) { a.SetBool("IsGrounded", true); a.SetFloat("Speed", 0f); }
 
@@ -827,6 +846,7 @@ public class CampanaSecreta : MonoBehaviour
         apagado.SetActive(false);
         Animator actor = Instantiate(modelo, apagado.transform);
         actor.name = "Campaña · " + nombre;
+        AspectoPersonaje.Restaurar(actor.gameObject);   // la plantilla puede ser una vecina
         // Solo se queda el modelo animado: sin IA, sin diálogo, sin colisiones
         foreach (MonoBehaviour m in actor.GetComponentsInChildren<MonoBehaviour>(true)) DestroyImmediate(m);
         foreach (UnityEngine.AI.NavMeshAgent n in actor.GetComponentsInChildren<UnityEngine.AI.NavMeshAgent>(true)) DestroyImmediate(n);
@@ -840,6 +860,9 @@ public class CampanaSecreta : MonoBehaviour
         actor.cullingMode = AnimatorCullingMode.AlwaysAnimate;
         actor.SetBool("IsGrounded", true);
         foreach (Renderer r in actor.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = false;
+        // Lucía y la inspectora Navas son mujeres: usan su modelo propio (mismo esqueleto y animaciones)
+        string aspecto = AspectoPersonaje.ModeloDe(nombre);
+        if (aspecto != "") AspectoPersonaje.Aplicar(actor.gameObject, aspecto);
         return actor;
     }
 

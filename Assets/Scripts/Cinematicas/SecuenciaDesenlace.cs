@@ -74,6 +74,7 @@ internal sealed class SecuenciaDesenlace : IDisposable
         {
             familia[i]=Actor(reparto[i],Familia+Vector3.forward*(i-.5f)*1.18f);
             if(familia[i]==null) continue;
+            if(i==0) AspectoPersonaje.Aplicar(familia[i].gameObject,"Pareja_Protagonista");   // la pareja del protagonista
             var pose=familia[i].gameObject.AddComponent<PoseMovil>();
             if(pose.Vincular(familia[i])) posesFamilia[i]=pose;
         }
@@ -175,6 +176,7 @@ internal sealed class SecuenciaDesenlace : IDisposable
     {
         if(modelo==null) return null;
         var actor=UnityEngine.Object.Instantiate(modelo,punto,Quaternion.LookRotation(Vector3.left),escenario.transform);
+        AspectoPersonaje.Restaurar(actor.gameObject);   // la plantilla puede ser una vecina
         actor.applyRootMotion=false;
         actor.cullingMode=AnimatorCullingMode.AlwaysAnimate;
         actor.SetBool("IsGrounded",true);

@@ -9,6 +9,7 @@ internal sealed class ConversacionesCiudad
     sealed class Vecino
     {
         public string nombre;
+        public string aspecto;           // modelo femenino (Resources/Personajes/Femeninos); vacío = modelo base
         public DialogoDatos dialogo;
     }
 
@@ -39,6 +40,12 @@ internal sealed class ConversacionesCiudad
             progreso.PonerFlag(SorteoHecho, true);
         }
         return datos;
+    }
+
+    public string Aspecto(int indice)
+    {
+        if (vecinos[indice].aspecto == null) return "";
+        return vecinos[indice].aspecto;
     }
 
     public void Configurar(int indice, NpcDialogo npc)

@@ -177,6 +177,8 @@ internal sealed class CasaFinal : IDisposable
         if (modelo == null) return null;
         Animator actor = UnityEngine.Object.Instantiate(modelo, escenario.transform);
         actor.name = "Familia " + (indice + 1);
+        AspectoPersonaje.Restaurar(actor.gameObject);
+        if (indice == 0) AspectoPersonaje.Aplicar(actor.gameObject, "Pareja_Protagonista");   // la pareja del protagonista
         actor.applyRootMotion = false;
         actor.cullingMode = AnimatorCullingMode.AlwaysAnimate;
         actor.SetBool("IsGrounded", true);

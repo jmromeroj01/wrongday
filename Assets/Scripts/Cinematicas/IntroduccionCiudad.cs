@@ -427,6 +427,7 @@ public sealed class IntroduccionCiudad : MonoBehaviour
     {
         if(modelo==null) return null;
         var actor=Instantiate(modelo,punto,Quaternion.identity);
+        AspectoPersonaje.Restaurar(actor.gameObject);   // la plantilla puede ser una vecina
         actor.applyRootMotion=false;
         actor.SetBool("IsGrounded",true);
         foreach(var renderer in actor.GetComponentsInChildren<Renderer>()) renderer.forceRenderingOff=false;

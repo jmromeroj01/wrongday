@@ -63,6 +63,8 @@ public sealed class PoblacionCiudad : MonoBehaviour
             var npc = animator.GetComponentInParent<NpcDialogo>();
             if (npc == null) continue;
             dialogos?.Configurar(i, npc);
+            // Las vecinas usan su modelo femenino (mismo esqueleto y animaciones)
+            if (dialogos != null && dialogos.Aspecto(i) != "") AspectoPersonaje.Aplicar(animator.gameObject, dialogos.Aspecto(i));
             var raiz = npc.transform;
             vecinos[npc.nombre]=raiz;
             animator.SetBool("IsGrounded", true);

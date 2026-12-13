@@ -1000,6 +1000,17 @@ public class CasinoClandestino : MonoBehaviour
         Animator actor = SeguridadCiudad.CrearPersonalBanco(raiz.TransformPoint(local), raiz);
         if (actor == null) return;
         actor.transform.localRotation = Quaternion.Euler(0, giro, 0);
+        // Uno de cada dos (crupieres, camareras, clientas) es una mujer, con su propia ropa
+        if (personal.Count % 2 == 1)
+        {
+            string[] mujeres = { "NPC_Mujer_Morena", "NPC_Mujer_Rubia", "NPC_Mujer_Rizos", "NPC_Mujer_Pelirroja", "NPC_Mujer_Canosa" };
+            if (AspectoPersonaje.Aplicar(actor.gameObject, mujeres[(personal.Count / 2) % mujeres.Length]))
+            {
+                actor.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                personal.Add(actor);
+                return;
+            }
+        }
         MaterialPropertyBlock bloque = new MaterialPropertyBlock();
         bloque.SetColor("_BaseColor", ropa);
         foreach (SkinnedMeshRenderer r in actor.GetComponentsInChildren<SkinnedMeshRenderer>()) r.SetPropertyBlock(bloque);
