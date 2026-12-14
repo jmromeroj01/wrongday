@@ -93,6 +93,7 @@ public class InteriorEdificio
         }
         i.PuertaDeSalida(edificio);
         i.ApuntarLuces();
+        SinParpadeo.Arreglar(i.raiz);   // paredes y marcos en el mismo plano no parpadean
         return i;
     }
 

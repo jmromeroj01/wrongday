@@ -50,6 +50,17 @@ public class AspectoPersonaje : MonoBehaviour
             original.malla = cuerpo.sharedMesh;
             original.materiales = cuerpo.sharedMaterials;
             if (animador != null) original.escala = animador.transform.localScale;
+            original.vello = VelloPuesto(raiz);
+        }
+        // Sin bigote, perilla ni barba (son piezas aparte del NPC base y se quedaban puestas)
+        if (original.vello == null) original.vello = VelloPuesto(raiz);
+        foreach (GameObject pelo in original.vello) if (pelo != null) pelo.SetActive(false);
+        NPCVisualCustomizer personalizador = raiz.GetComponentInChildren<NPCVisualCustomizer>(true);
+        if (personalizador != null)
+        {
+            NPCApariencia a = personalizador.apariencia;
+            a.vello = NPCVello.Ninguno;   // por si el personalizador del NPC se aplica después
+            personalizador.apariencia = a;
         }
         cuerpo.sharedMesh = malla;
         if (origen != null) cuerpo.sharedMaterials = origen.sharedMaterials;
@@ -82,7 +93,18 @@ public class AspectoPersonaje : MonoBehaviour
             cuerpo.localBounds = original.malla.bounds;
             Animator animador = cuerpo.GetComponentInParent<Animator>();
             if (animador != null && original.escala != Vector3.zero) animador.transform.localScale = original.escala;
+            if (original.vello != null) foreach (GameObject pelo in original.vello) if (pelo != null) pelo.SetActive(true);
         }
+    }
+
+    // Piezas de vello facial que el NPC tiene activas ahora mismo
+    static GameObject[] VelloPuesto(GameObject raiz)
+    {
+        var puestos = new System.Collections.Generic.List<GameObject>();
+        foreach (Transform t in raiz.GetComponentsInChildren<Transform>(true))
+            if ((t.name == "Bigote" || t.name == "Perilla" || t.name == "Barba corta") && t.gameObject.activeSelf)
+                puestos.Add(t.gameObject);
+        return puestos.ToArray();
     }
 
     // Personajes de la historia que son mujeres (nombre en el juego -> modelo)
