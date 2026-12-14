@@ -54,6 +54,15 @@ public sealed class RutaCiudad : MonoBehaviour
         actual.Calcular();
     }
 
+    // Destino marcado ahora mismo (lo usa MarcadorObjetivo para dibujar el punto en el mundo)
+    public static bool Destino(out Vector3 punto)
+    {
+        punto = default;
+        if (actual == null || !actual.activa) return false;
+        punto = actual.destino;
+        return true;
+    }
+
     public static void Quitar()
     {
         if(actual==null) return;

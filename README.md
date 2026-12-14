@@ -67,6 +67,7 @@ La ciudad la construye Javier en la rama `feature/desarrollo-mapa`, que se manti
 
 **Mapa e interiores**
 - Minimapa al estilo GTA: gira el mapa, la flecha del jugador queda fija y se marca el norte.
+- Punto de la misión en el mundo, al estilo de Vice City: un cilindro de luz tenue que late en el objetivo, un haz alto que se ve de lejos y la distancia en pantalla. Si el objetivo queda fuera de la vista, una flecha en el borde indica hacia dónde ir ([MarcadorObjetivo.cs](Assets/Scripts/Ciudad/MarcadorObjetivo.cs)).
 - El tiempo pasa algo más rápido: 1,2 minutos de juego por segundo.
 - En el móvil, **Misiones → Pasar el tiempo** permite avanzar 30 minutos, 1 hora o 3 horas, o saltar hasta las 9, 14, 18 o 21 h. No deja pasar de las 2:00; para eso hay que dormir en casa.
 - Las alfombras de los dormitorios van en el suelo; antes salían a la altura de la cama.

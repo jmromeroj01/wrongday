@@ -781,6 +781,13 @@ public partial class Movil
         }
     }
 
+    // Objetivo de la misión elegida (el mismo que enseña el mapa del móvil), para el marcador del mundo
+    public static bool ObjetivoActual(out Vector3 posicion)
+    {
+        posicion = default;
+        return instancia != null && instancia.ObtenerObjetivoMapa(out posicion, out _);
+    }
+
     bool ObtenerObjetivoMapa(out Vector3 posicion,out string nombre)
     {
         posicion=default; nombre=null;
