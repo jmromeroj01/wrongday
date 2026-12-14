@@ -57,7 +57,8 @@ public static class PrepararEdificios
         Agregar("Building_Gift Shop", "Tienda de regalos", TipoEdificio.Tienda, new Vector3(0, 0, 4.22f), frente, 1.86f, 3.17f, 1, true, "Puerta_Tienda");
         Agregar("Building_Music Store", "Tienda de música", TipoEdificio.Tienda, new Vector3(-3.23f, 0, 3.78f), frente, 1.86f, 3.17f, 1, true, "Puerta_Tienda");
         Agregar("Building_Super Market", "Supermercado", TipoEdificio.Tienda, new Vector3(-2.02f, 0, 5.68f), frente, 3f, 3.5f, 1, true, "Puerta_Oficina");
-        Agregar("Building_Gas Station", "Gasolinera", TipoEdificio.Tienda, new Vector3(-.07f, .17f, 12.09f), frente, 2f, 2.5f, 1, true, "Puerta_Oficina");
+        // La puerta es la de la tienda (frente en z = -1,37), no la de los surtidores de z = 12
+        Agregar("Building_Gas Station", "Gasolinera", TipoEdificio.Tienda, new Vector3(-.07f, 0f, -1.37f), frente, 2f, 2.5f, 1, true, "Puerta_Oficina");
         Agregar("Building_Auto Service", "Taller de coches", TipoEdificio.Tienda, new Vector3(-6.29f, 0, 3.92f), frente, 2f, 3.29f, 1, true, "Puerta_Industrial");
         // Bares y restaurantes: se entra andando
         Agregar("Building_Bar", "Bar", TipoEdificio.Restaurante, new Vector3(1.76f, 0, 2.71f), frente, 1.97f, 3.2f, 1, true, "Puerta_Despacho");

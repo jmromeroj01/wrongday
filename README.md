@@ -71,6 +71,7 @@ La ciudad la construye Javier en la rama `feature/desarrollo-mapa`, que se manti
 - El tiempo pasa algo más rápido: 1,2 minutos de juego por segundo.
 - En el móvil, **Misiones → Pasar el tiempo** permite avanzar 30 minutos, 1 hora o 3 horas, o saltar hasta las 9, 14, 18 o 21 h. No deja pasar de las 2:00; para eso hay que dormir en casa.
 - Las alfombras de los dormitorios van en el suelo; antes salían a la altura de la cama.
+- Gasolinera: la puerta y el punto de la misión estaban en los surtidores; ahora están en la puerta de la tienda.
 - "Mi piso" ya no es un edificio del centro: la casa del protagonista es el chalet donde empieza la partida. En el mapa del móvil, "Mi piso" lleva al chalet, y se duerme y se despierta siempre allí.
 - Se acabaron las rayas que cambiaban de color en paredes y marcos colocados en el mismo plano (z-fighting). [SinParpadeo.cs](Assets/Scripts/Ciudad/SinParpadeo.cs) los separa al cargar el mapa y al entrar en los edificios.
 
