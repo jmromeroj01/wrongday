@@ -1,5 +1,23 @@
 # Personajes femeninos — progreso
 
+## Versión 3 (14/12/2026, Javier): retoques sobre la V2 y 4 vecinas nuevas
+Script: `Assets/WrongDay/Blender/ModelarPersonajesFemeninosV3.py` (parte del V2; se puede lanzar sin ventana:
+`WD_ASSETS=<ruta a Assets> blender -b -P ModelarPersonajesFemeninosV3.py`). Después, en Unity:
+**Wrong Day > Character Studio > 1 · Preparar mallas femeninas**.
+- Cuello más corto y ancho con trapecio; cabeza un poco más grande y baja; mandíbula menos picuda.
+- **Manos con cinco dedos** sobre los huesos de los dedos del esqueleto (antes manoplas): se ven los gestos.
+- Jersey y sudadera con cuello redondo (antes dejaban medio pecho al aire).
+- Falda medida sobre el cuerpo real: empieza en la cintura y ya no sobresale ni la atraviesa nada.
+  Con falda, la rebeca es corta (hasta la cintura) para que la falda no la atraviese.
+- Bajo de chaquetas y rebecas recto (antes en escalera).
+- **Estatura**: ya no miden todas 1,83 m. `AspectoPersonaje.Estatura` escala cada modelo (1,58–1,74 m)
+  desde el Animator; `Restaurar` devuelve la escala original.
+- Vecinas nuevas: `NPC_Mujer_Oficina`, `NPC_Mujer_Deportista`, `NPC_Mujer_Abuela`, `NPC_Mujer_Estudiante`.
+  En `ConversacionesCiudad.json` ahora ningún modelo se repite más de 2 veces (antes hasta 4):
+  Mara y Sira → Oficina · Celia y Olga → Abuela · Elena y Luz → Estudiante · Noa y Duna → Deportista.
+  El casino también las usa.
+- Siguen pendientes de la V2: costura de hombro/axila de las chaquetas y revisar primeros planos de cinemáticas.
+
 ## Versión 2 (14/12/2026): rediseño desde cero
 Script: `Assets/WrongDay/Blender/ModelarPersonajesFemeninosV2.py` · fuente: `PersonajesFemeninosV2.blend`.
 La versión 1 (malla masculina deformada) está copiada en `Backup_Personajes_V1/` (fuera de Assets).

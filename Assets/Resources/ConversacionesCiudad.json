@@ -1010,7 +1010,7 @@
       }
     },
     {
-      "nombre": "Mara", "aspecto": "NPC_Mujer_Morena",
+      "nombre": "Mara", "aspecto": "NPC_Mujer_Oficina",
       "dialogo": {
         "id": "ciudad-10",
         "nodos": [
@@ -1074,7 +1074,7 @@
       }
     },
     {
-      "nombre": "Celia", "aspecto": "NPC_Mujer_Canosa",
+      "nombre": "Celia", "aspecto": "NPC_Mujer_Abuela",
       "dialogo": {
         "id": "ciudad-12",
         "nodos": [
@@ -1202,7 +1202,7 @@
       }
     },
     {
-      "nombre": "Elena", "aspecto": "NPC_Mujer_Rubia",
+      "nombre": "Elena", "aspecto": "NPC_Mujer_Estudiante",
       "dialogo": {
         "id": "ciudad-16",
         "nodos": [
@@ -1266,7 +1266,7 @@
       }
     },
     {
-      "nombre": "Olga", "aspecto": "NPC_Mujer_Canosa",
+      "nombre": "Olga", "aspecto": "NPC_Mujer_Abuela",
       "dialogo": {
         "id": "ciudad-18",
         "nodos": [
@@ -1425,7 +1425,7 @@
       }
     },
     {
-      "nombre": "Sira", "aspecto": "NPC_Mujer_Pelirroja",
+      "nombre": "Sira", "aspecto": "NPC_Mujer_Oficina",
       "dialogo": {
         "id": "ciudad-25",
         "entradas": [],
@@ -1444,7 +1444,7 @@
       }
     },
     {
-      "nombre": "Duna", "aspecto": "NPC_Mujer_Rizos",
+      "nombre": "Duna", "aspecto": "NPC_Mujer_Deportista",
       "dialogo": {
         "id": "ciudad-26",
         "entradas": [],
@@ -1482,7 +1482,7 @@
       }
     },
     {
-      "nombre": "Luz", "aspecto": "NPC_Mujer_Morena",
+      "nombre": "Luz", "aspecto": "NPC_Mujer_Estudiante",
       "dialogo": {
         "id": "ciudad-28",
         "entradas": [],
@@ -1520,7 +1520,7 @@
       }
     },
     {
-      "nombre": "Noa", "aspecto": "NPC_Mujer_Rubia",
+      "nombre": "Noa", "aspecto": "NPC_Mujer_Deportista",
       "dialogo": {
         "id": "ciudad-30",
         "entradas": [],

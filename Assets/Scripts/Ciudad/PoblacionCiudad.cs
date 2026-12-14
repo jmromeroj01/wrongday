@@ -125,16 +125,34 @@ public sealed class PoblacionCiudad : MonoBehaviour
         foreach (var npc in paseantes)
         {
             var agente = npc.agente;
-            if (agente == null || !agente.isOnNavMesh) continue;
+            if (agente == null) continue;
+            if (!agente.isOnNavMesh)
+            {
+                // Fuera de la malla no se mueve: antes se saltaba y "Speed" se quedaba con el último valor
+                // (el vecino seguía con la animación de andar/correr estando quieto).
+                if (npc.animator != null && npc.animator.isActiveAndEnabled) npc.animator.SetFloat("Speed", 0f, .1f, Time.deltaTime);
+                continue;
+            }
+            // Si está hablando CONTIGO se para del todo, aunque esté asustado (antes el susto tenía prioridad
+            // y podía seguir con la animación de huir mientras la cámara del diálogo le giraba hacia ti).
+            if (dialogo != null && dialogo.NpcEnConversacion == agente.transform)
+            {
+                if (!agente.isStopped) { agente.isStopped = true; agente.velocity = Vector3.zero; }
+                npc.animator.SetFloat("Speed", 0f, .1f, Time.deltaTime);
+                continue;
+            }
             if(agente.TryGetComponent<NpcDialogo>(out var civil) && SeguridadCiudad.EstaAlterado(civil))
             {
                 npc.animator.SetFloat("Speed",agente.velocity.magnitude,.12f,Time.deltaTime);
                 continue;
             }
             if(agente.speed>3f) agente.speed=1.65f;
-            bool hablando = (dialogo != null && dialogo.NpcEnConversacion == agente.transform)
-                || vidaSocial.EstaConversando(agente.transform);
-            if (agente.isStopped != hablando) agente.isStopped = hablando;
+            bool hablando = vidaSocial.EstaConversando(agente.transform);
+            if (agente.isStopped != hablando)
+            {
+                agente.isStopped = hablando;
+                if (hablando) agente.velocity = Vector3.zero;   // sin "patinar" los primeros pasos de la charla
+            }
             npc.animator.SetFloat("Speed", hablando ? 0f : agente.velocity.magnitude, .15f, Time.deltaTime);
             if (hablando || agente.pathPending) continue;
             if (npc.caminando)

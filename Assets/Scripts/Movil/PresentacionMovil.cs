@@ -16,6 +16,10 @@ public sealed class PresentacionMovil : MonoBehaviour
     [Header("Cámara")]
     [Min(0.16f)] public float distanciaLectura = 0.33f;
     [Range(25f, 75f)] public float campoVisionLectura = 45f;
+    // Parte del alto de la pantalla del juego que ocupa la pantalla del móvil al leerlo (0,78 = 78 %;
+    // con el marco queda casi todo el alto). Con el zoom antiguo ocupaba la mitad y las letras se veían pequeñas.
+    [Range(0.5f, 0.95f)] public float ocupacionPantalla = 0.78f;
+    [Range(0.4f, 0.9f)] public float ocupacionEnCoche = 0.72f;
     [Min(0.01f)] public float suavizadoCamara = 16f;
     public LayerMask obstaculos = ~0;
 
@@ -41,6 +45,9 @@ public sealed class PresentacionMovil : MonoBehaviour
     Quaternion manoOriginal, jugadorOriginal;
     float fovOriginal, nearOriginal, reloj, toqueRestante, encuadre;
     bool cerrarPendiente, enCoche;
+    const float AltoPantallaMovil = 0.145f;   // alto del cristal donde se dibuja el móvil (Movil.cs)
+    static readonly Vector3 MovilAlLado = new(.055f, -.015f, .22f);   // conduciendo: a un lado, se ve la carretera
+    static readonly Vector3 MovilCentrado = new(0f, -.004f, .19f);    // coche parado: centrado y más cerca
     CursorLockMode cursorAnterior;
     bool cursorVisibleAnterior;
     readonly RaycastHit[] impactos = new RaycastHit[20];
@@ -56,8 +63,10 @@ public sealed class PresentacionMovil : MonoBehaviour
             nearOriginal=Camara.nearClipPlane;
             Camara.nearClipPlane=Mathf.Min(nearOriginal,.025f);
             enCoche=true;
+            fovOriginal=Camara.fieldOfView;
+            encuadre=0f;
             CrearTelefono();
-            Anclaje.localPosition=new Vector3(.055f,-.015f,.22f);
+            Anclaje.localPosition=MovilAlLado;
             telefono.gameObject.SetActive(true);
             jugador.BloquearParaMovil(true);
             jugador.SetCursor(false);
@@ -137,7 +146,7 @@ public sealed class PresentacionMovil : MonoBehaviour
     public void Actualizar(float dt)
     {
         if (Estado == Fase.Cerrado) return;
-        if (enCoche) { if (!ConduccionCiudad.AlVolante) Cancelar(); return; }
+        if (enCoche) { ActualizarEnCoche(dt); return; }
         if (jugador == null || !jugador.enabled || Camara == null || pose == null)
         {
             Cancelar();
@@ -189,6 +198,26 @@ public sealed class PresentacionMovil : MonoBehaviour
         MoverCamara(enfoque, dt);
     }
 
+    // En el coche: mientras conduces el móvil se queda a un lado para no tapar la carretera;
+    // cuando el coche está parado se acerca, se centra y la cámara hace zoom para leerlo bien.
+    void ActualizarEnCoche(float dt)
+    {
+        if (!ConduccionCiudad.AlVolante || Camara == null || Anclaje == null) { Cancelar(); return; }
+        float enfoque = ConduccionCiudad.RapidezCoche < 1.5f ? 1f : 0f;
+        encuadre = Mathf.Lerp(encuadre, enfoque, 1f - Mathf.Exp(-6f * dt));
+        Anclaje.localPosition = Vector3.Lerp(MovilAlLado, MovilCentrado, encuadre);
+        float fovLectura = CampoParaOcupar(MovilCentrado.z, ocupacionEnCoche, fovOriginal);
+        Camara.fieldOfView = Mathf.Lerp(fovOriginal, fovLectura, encuadre);
+    }
+
+    // Ángulo de visión (vertical) con el que un móvil a "distancia" metros ocupa esa parte de la pantalla.
+    static float CampoParaOcupar(float distancia, float ocupacion, float maximo)
+    {
+        float mitad = AltoPantallaMovil / Mathf.Max(0.3f, ocupacion) * 0.5f;
+        float campo = 2f * Mathf.Atan(mitad / Mathf.Max(0.05f, distancia)) * Mathf.Rad2Deg;
+        return Mathf.Clamp(campo, 15f, maximo);
+    }
+
     void Evaluar(AnimationClip clip, float t, float alcance, float agarre, float mirada, float toque)
     {
         pose.alcance = alcance;
@@ -225,7 +254,10 @@ public sealed class PresentacionMovil : MonoBehaviour
         Vector3 mirada = Pantalla.position - nueva;
         if (mirada.sqrMagnitude > 0.0001f)
             t.rotation = Quaternion.Slerp(original, Quaternion.LookRotation(mirada, Pantalla.up), encuadre);
-        Camara.fieldOfView = Mathf.Lerp(fovOriginal, campoVisionLectura, encuadre);
+        // Zoom de lectura: el campo de visión se calcula con la distancia real al móvil para que
+        // la pantalla ocupe siempre "ocupacionPantalla" del alto, aunque la cámara se haya quedado más lejos.
+        float fovLectura = CampoParaOcupar(Vector3.Distance(nueva, Pantalla.position), ocupacionPantalla, campoVisionLectura);
+        Camara.fieldOfView = Mathf.Lerp(fovOriginal, fovLectura, encuadre);
     }
 
     void CrearTelefono()
@@ -314,10 +346,8 @@ public sealed class PresentacionMovil : MonoBehaviour
         if (Camara != null)
         {
             if (!enCoche)
-            {
                 Camara.transform.SetLocalPositionAndRotation(posicionOriginal, rotacionOriginal);
-                Camara.fieldOfView = fovOriginal;
-            }
+            Camara.fieldOfView = fovOriginal;   // también en el coche (ahí ahora también hay zoom)
             Camara.nearClipPlane = nearOriginal;
         }
         if (jugador != null)

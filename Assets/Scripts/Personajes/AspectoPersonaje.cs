@@ -43,16 +43,43 @@ public class AspectoPersonaje : MonoBehaviour
         }
         // Guardamos el aspecto original (una vez) para poder volver a él en las copias
         AspectoOriginal original = cuerpo.GetComponent<AspectoOriginal>();
+        Animator animador = cuerpo.GetComponentInParent<Animator>();
         if (original == null)
         {
             original = cuerpo.gameObject.AddComponent<AspectoOriginal>();
             original.malla = cuerpo.sharedMesh;
             original.materiales = cuerpo.sharedMaterials;
+            if (animador != null) original.escala = animador.transform.localScale;
         }
         cuerpo.sharedMesh = malla;
         if (origen != null) cuerpo.sharedMaterials = origen.sharedMaterials;
         cuerpo.localBounds = malla.bounds;
+        // Estatura: el esqueleto es el del modelo base (1,83 m), así que se escala el personaje entero
+        // desde el Animator (las animaciones Humanoid se adaptan solas a la escala).
+        if (animador != null && original.escala != Vector3.zero)
+            animador.transform.localScale = original.escala * Estatura(nombre);
         return true;
+    }
+
+    // Altura de cada modelo respecto al modelo base (1,83 m). Antes todas medían lo mismo que el hombre.
+    public static float Estatura(string nombre)
+    {
+        switch (nombre)
+        {
+            case "Lucia_Ferrer": return .925f;          // 1,69 m
+            case "Inspectora_Navas": return .945f;      // 1,73 m
+            case "Pareja_Protagonista": return .93f;    // 1,70 m
+            case "NPC_Mujer_Pelirroja": return .905f;   // 1,66 m
+            case "NPC_Mujer_Rubia": return .94f;        // 1,72 m
+            case "NPC_Mujer_Canosa": return .875f;      // 1,60 m
+            case "NPC_Mujer_Rizos": return .925f;
+            case "NPC_Mujer_Morena": return .935f;
+            case "NPC_Mujer_Oficina": return .915f;
+            case "NPC_Mujer_Deportista": return .95f;
+            case "NPC_Mujer_Abuela": return .865f;      // 1,58 m
+            case "NPC_Mujer_Estudiante": return .91f;
+            default: return .92f;
+        }
     }
 
     // Vuelve al modelo base. Las cinemáticas copian NPC de la ciudad como "plantilla":
@@ -67,6 +94,8 @@ public class AspectoPersonaje : MonoBehaviour
             cuerpo.sharedMesh = original.malla;
             cuerpo.sharedMaterials = original.materiales;
             cuerpo.localBounds = original.malla.bounds;
+            Animator animador = cuerpo.GetComponentInParent<Animator>();
+            if (animador != null && original.escala != Vector3.zero) animador.transform.localScale = original.escala;
         }
     }
 

@@ -18,6 +18,8 @@ public class CochesPolicia : MonoBehaviour
         public int siguiente;
         public float rapidez, proximaRuta;
         public bool agentesFuera;
+        public float vigilancia, giroAcumulado, ultimoRumbo, distanciaAntes = float.MaxValue;
+        public bool atascado;
         public Light luzRoja, luzAzul;
         public Renderer barraRoja, barraAzul;
         public AudioSource sirena;
@@ -84,19 +86,44 @@ public class CochesPolicia : MonoBehaviour
     }
 
     // ───────────────────────────── Movimiento ─────────────────────────────
+    // Antes, al recalcular el camino cada 1,5 s el primer punto era el cruce más cercano, que muchas
+    // veces ya había quedado ATRÁS: el coche daba media vuelta, volvía a pasarlo y así en bucle
+    // (los "círculos" alrededor de un atropello). Además giraba poco a poco a toda velocidad, así que
+    // un punto que quedaba a un lado lo rodeaba sin llegar nunca. Ahora:
+    //  · al recalcular se quitan los cruces que ya han quedado detrás,
+    //  · un punto cuenta como pasado al acercarse o al dejarlo atrás,
+    //  · en las curvas cerradas frena, y si el punto queda detrás se para y gira antes de seguir,
+    //  · si aun así lleva unos segundos dando vueltas sin acercarse, se para donde está.
     void Conducir(Patrullero p, Vector3 objetivo)
     {
+        Vector3 punto = Plano(p.cuerpo.position);
+        Vector3 frente = Plano(p.cuerpo.transform.forward);
+        if (frente.sqrMagnitude < .001f) frente = Vector3.forward;
+        frente.Normalize();
+
         // Recalcula el camino cada poco (tú te mueves)
         if (Time.time > p.proximaRuta)
         {
             p.proximaRuta = Time.time + 1.5f;
             p.ruta = RutaCiudad.Camino(p.cuerpo.position, objetivo);
-            p.ruta.Add(new Vector3(objetivo.x, 0, objetivo.z));
+            while (p.ruta.Count > 1)
+            {
+                Vector3 primero = Plano(p.ruta[0]), segundo = Plano(p.ruta[1]);
+                Vector3 haciaPrimero = primero - punto;
+                bool quedaDetras = Vector3.Dot(haciaPrimero, frente) < 0f && haciaPrimero.sqrMagnitude < 8f * 8f;
+                bool yaPasado = Vector3.Distance(punto, segundo) < Vector3.Distance(primero, segundo);
+                if (quedaDetras || yaPasado) p.ruta.RemoveAt(0);
+                else break;
+            }
+            // Si vas a pie, el final del camino es el punto de la calle más cercano a ti: el coche se para
+            // en la calzada y no se sube a la acera ni encima de nadie (antes iba hasta tu posición exacta).
+            Vector3 final = ConduccionCiudad.AlVolante ? objetivo : RutaCiudad.PuntoEnCalle(objetivo);
+            p.ruta.Add(new Vector3(final.x, 0, final.z));
             p.siguiente = 0;
         }
         if (p.ruta.Count == 0) return;
 
-        float distanciaAlObjetivo = Vector3.Distance(Plano(p.cuerpo.position), Plano(objetivo));
+        float distanciaAlObjetivo = Vector3.Distance(punto, Plano(objetivo));
         float maxima = velocidadAPie;
         if (ConduccionCiudad.AlVolante) maxima = velocidadPersecucion;
         float deseada = maxima;
@@ -105,23 +132,79 @@ public class CochesPolicia : MonoBehaviour
         if (distanciaAlObjetivo <= distanciaParada) deseada = 0;
         if (ConduccionCiudad.AlVolante) deseada = Mathf.Max(deseada, ConduccionCiudad.RapidezCoche * .95f);   // no se quedan atrás
         if (distanciaAlObjetivo < 6f) deseada = 0;
+
+        // Avanza por los puntos del camino: cuenta como pasado si está cerca o si ya ha quedado atrás
+        while (p.siguiente < p.ruta.Count - 1)
+        {
+            Vector3 aPunto = Plano(p.ruta[p.siguiente]) - punto;
+            bool cerca = aPunto.sqrMagnitude < 5f * 5f;
+            bool detras = Vector3.Dot(aPunto, frente) < 0f && aPunto.sqrMagnitude < 14f * 14f;
+            if (cerca || detras) p.siguiente++;
+            else break;
+        }
+        Vector3 hacia = Plano(p.ruta[p.siguiente]) - punto;
+        float angulo = hacia.sqrMagnitude > .01f ? Vector3.Angle(frente, hacia) : 0f;
+
+        // Curvas: cuanto más cerrada, más despacio. Si el punto queda detrás, se para y gira.
+        if (angulo > 30f) deseada = Mathf.Min(deseada, Mathf.Lerp(12f, 3f, Mathf.InverseLerp(30f, 110f, angulo)));
+        if (angulo > 110f) deseada = 0f;
+        // Frena ANTES de un cruce donde hay que girar (antes entraba a tope y se abría demasiado)
+        if (p.siguiente < p.ruta.Count - 1)
+        {
+            Vector3 tramoSiguiente = Plano(p.ruta[p.siguiente + 1]) - Plano(p.ruta[p.siguiente]);
+            if (tramoSiguiente.sqrMagnitude > .01f && Vector3.Angle(hacia, tramoSiguiente) > 45f)
+                deseada = Mathf.Min(deseada, Mathf.Lerp(6f, maxima, Mathf.InverseLerp(6f, 30f, hacia.magnitude)));
+        }
+        // Al llegar al final del camino se queda parado (antes lo pasaba, volvía y daba vueltas a su alrededor)
+        bool llegado = p.siguiente >= p.ruta.Count - 1
+            && (hacia.magnitude < 3f || (!ConduccionCiudad.AlVolante && angulo > 100f && hacia.magnitude < 12f));
+        // Otro patrullero parado justo delante: se queda detrás (antes acababan uno encima de otro)
+        foreach (Patrullero otro in coches)
+        {
+            if (otro == p || otro.cuerpo == null) continue;
+            Vector3 aOtro = Plano(otro.cuerpo.position) - punto;
+            float dOtro = aOtro.magnitude;
+            if (dOtro > 15f || Vector3.Dot(aOtro, frente) < dOtro * .5f) continue;   // solo si lo tiene delante
+            deseada = Mathf.Min(deseada, Mathf.Max(0f, (dOtro - 7f) * 1.6f));      // frena según la distancia
+            if (dOtro < 7.5f) { llegado = true; break; }
+        }
+        if (llegado) deseada = 0f;
+
+        // Si lleva un rato girando sin acercarse (dando vueltas), se queda parado donde está
+        p.vigilancia += Time.deltaTime;
+        p.giroAcumulado += Mathf.Abs(Mathf.DeltaAngle(p.ultimoRumbo, p.cuerpo.rotation.eulerAngles.y));
+        p.ultimoRumbo = p.cuerpo.rotation.eulerAngles.y;
+        if (p.vigilancia > 6f)
+        {
+            bool sinAvanzar = distanciaAlObjetivo > p.distanciaAntes - 4f;
+            p.atascado = sinAvanzar && p.giroAcumulado > 300f;
+            p.vigilancia = 0f;
+            p.giroAcumulado = 0f;
+            p.distanciaAntes = distanciaAlObjetivo;
+        }
+        if (p.atascado)
+        {
+            deseada = 0f;
+            if (distanciaAlObjetivo > distanciaParada + 30f) p.atascado = false;   // si te alejas, vuelve a seguirte
+        }
+
         p.rapidez = Mathf.MoveTowards(p.rapidez, deseada, (deseada > p.rapidez ? 8f : 16f) * Time.deltaTime);
 
-        // Avanza por los puntos del camino
-        Vector3 punto = Plano(p.cuerpo.position);
-        while (p.siguiente < p.ruta.Count - 1 && Vector3.Distance(punto, Plano(p.ruta[p.siguiente])) < 4f) p.siguiente++;
-        Vector3 hacia = Plano(p.ruta[p.siguiente]) - punto;
-        if (hacia.sqrMagnitude > .01f)
+        // Gira con un máximo de grados por segundo (parado también puede girar, como en una maniobra)
+        if (hacia.sqrMagnitude > .01f && !p.atascado && !llegado && distanciaAlObjetivo > 6f)
         {
             Quaternion giro = Quaternion.LookRotation(hacia);
-            p.cuerpo.MoveRotation(Quaternion.Slerp(p.cuerpo.rotation, giro, 4f * Time.deltaTime));
+            float gradosPorSegundo = p.rapidez < 1.5f ? 70f : 120f;
+            p.cuerpo.MoveRotation(Quaternion.RotateTowards(p.cuerpo.rotation, giro, gradosPorSegundo * Time.deltaTime));
         }
         Vector3 nueva = punto + p.cuerpo.transform.forward * p.rapidez * Time.deltaTime;
         nueva.y = .08f;
         p.cuerpo.MovePosition(nueva);
 
-        // Si vas a pie y ya han llegado, bajan los agentes (una vez por coche)
-        if (!ConduccionCiudad.AlVolante && !p.agentesFuera && p.rapidez < 1f && distanciaAlObjetivo < distanciaParada + 4f)
+        // Si vas a pie y ya se han parado cerca (o al final de la calle más cercana), bajan los agentes (una vez por coche)
+        bool finDeCalle = llegado && p.rapidez < .5f;
+        if (!ConduccionCiudad.AlVolante && !p.agentesFuera && p.rapidez < 1f
+            && (distanciaAlObjetivo < distanciaParada + 4f || (finDeCalle && distanciaAlObjetivo < 45f) || p.atascado))
         {
             p.agentesFuera = true;
             Vector3 lado = p.cuerpo.transform.right;
@@ -162,9 +245,14 @@ public class CochesPolicia : MonoBehaviour
         Vector3 mirar = Plano(objetivo - salida);
         if (mirar.sqrMagnitude < .01f) mirar = Vector3.forward;
         coche.transform.SetPositionAndRotation(new Vector3(salida.x, .08f, salida.z), Quaternion.LookRotation(mirar));
+        // El Rigidbody no se entera del cambio de transform hasta el siguiente paso de física, y Conducir lee
+        // cuerpo.position en el mismo frame: sin esto los patrulleros salían desde el origen del mapa (0,0,0).
+        cuerpo.position = coche.transform.position;
+        cuerpo.rotation = coche.transform.rotation;
 
         Patrullero p = new Patrullero();
         p.cuerpo = cuerpo;
+        p.ultimoRumbo = coche.transform.eulerAngles.y;
         LucesCoche.Encender(coche, false);
         Equipar(p, coche);
         coches.Add(p);

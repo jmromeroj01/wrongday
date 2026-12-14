@@ -1003,7 +1003,8 @@ public class CasinoClandestino : MonoBehaviour
         // Uno de cada dos (crupieres, camareras, clientas) es una mujer, con su propia ropa
         if (personal.Count % 2 == 1)
         {
-            string[] mujeres = { "NPC_Mujer_Morena", "NPC_Mujer_Rubia", "NPC_Mujer_Rizos", "NPC_Mujer_Pelirroja", "NPC_Mujer_Canosa" };
+            string[] mujeres = { "NPC_Mujer_Morena", "NPC_Mujer_Rubia", "NPC_Mujer_Rizos", "NPC_Mujer_Pelirroja", "NPC_Mujer_Canosa",
+                "NPC_Mujer_Oficina", "NPC_Mujer_Estudiante", "NPC_Mujer_Deportista" };
             if (AspectoPersonaje.Aplicar(actor.gameObject, mujeres[(personal.Count / 2) % mujeres.Length]))
             {
                 actor.cullingMode = AnimatorCullingMode.AlwaysAnimate;

@@ -99,6 +99,15 @@ public sealed class RutaCiudad : MonoBehaviour
         return lista;
     }
 
+    // El punto de calle (sobre los tramos entre cruces) más cercano a "punto". Lo usan los coches
+    // de policía para pararse en la calzada y no meterse en la acera o encima de alguien.
+    public static Vector3 PuntoEnCalle(Vector3 punto)
+    {
+        if(actual==null || actual.enlaces==null) return punto;
+        int nodo=actual.Cercano(new Vector3(punto.x,0,punto.z));
+        return nodo<0 ? punto : actual.ProyectarEnCalle(new Vector3(punto.x,0,punto.z),nodo);
+    }
+
     // Un cruce o tramo de calle que esté entre "minimo" y "maximo" metros de "cerca"
     public static bool PuntoDeCalle(Vector3 cerca,float minimo,float maximo,out Vector3 punto)
     {
