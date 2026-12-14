@@ -62,7 +62,7 @@ La ciudad la construye Javier en la rama `feature/desarrollo-mapa`, que se manti
 - El coche acelera y frena mejor.
 - Con el ratón se mira a los lados y con el clic derecho la vista vuelve al frente.
 - Las luces de los coches van pegadas a la carrocería; en el coche antiguo del chófer, sobre sus faros redondos.
-- Al dormir en casa, el coche del chófer amanece aparcado delante del chalet.
+- Al dormir en casa, el coche clásico del protagonista amanece en la entrada de su casa, su sitio de siempre.
 - Taxi: se ve al pasajero andar hasta la puerta, subir, bajar y alejarse, y al dejarlo aparece el cobro.
 
 **Mapa e interiores**

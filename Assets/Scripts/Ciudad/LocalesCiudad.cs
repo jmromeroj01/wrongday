@@ -329,7 +329,6 @@ public sealed class LocalesCiudad : MonoBehaviour
 
     // Puerta de la calle del chalet del protagonista (el edificio cuyo interior tiene la cama)
     Vector3? puertaChalet;
-    EdificioVisitable edificioChalet;
     Vector3 PuertaChalet()
     {
         if (puertaChalet == null)
@@ -337,7 +336,7 @@ public sealed class LocalesCiudad : MonoBehaviour
             puertaChalet = camaCasa.position;
             foreach (var edificio in FindObjectsByType<EdificioVisitable>(FindObjectsInactive.Include))
                 if (edificio.interiorFijo != null && edificio.umbral != null && camaCasa.IsChildOf(edificio.interiorFijo))
-                { puertaChalet = edificio.umbral.position; edificioChalet = edificio; break; }
+                { puertaChalet = edificio.umbral.position; break; }
         }
         return puertaChalet.Value;
     }
@@ -511,12 +510,8 @@ public sealed class LocalesCiudad : MonoBehaviour
         durmiendo=false;
     }
 
-    // El coche del chófer amanece delante del chalet
-    void CocheACasa()
-    {
-        PuertaChalet();
-        if (edificioChalet != null) ConduccionCiudad.AparcarEnCasa(edificioChalet.umbral.position, edificioChalet.Fuera);
-    }
+    // El coche del protagonista amanece aparcado en la entrada de su casa
+    void CocheACasa() => ConduccionCiudad.AparcarEnCasa();
 
     bool AUnPaso(Vector3 p,float radio)
     {
