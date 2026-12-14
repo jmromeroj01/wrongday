@@ -61,25 +61,11 @@ public class AspectoPersonaje : MonoBehaviour
         return true;
     }
 
-    // Altura de cada modelo respecto al modelo base (1,83 m). Antes todas medían lo mismo que el hombre.
+    // Altura de cada modelo respecto al modelo base. Las mujeres miden lo mismo que los hombres
+    // (con menos parecían niñas al lado del protagonista).
     public static float Estatura(string nombre)
     {
-        switch (nombre)
-        {
-            case "Lucia_Ferrer": return .925f;          // 1,69 m
-            case "Inspectora_Navas": return .945f;      // 1,73 m
-            case "Pareja_Protagonista": return .93f;    // 1,70 m
-            case "NPC_Mujer_Pelirroja": return .905f;   // 1,66 m
-            case "NPC_Mujer_Rubia": return .94f;        // 1,72 m
-            case "NPC_Mujer_Canosa": return .875f;      // 1,60 m
-            case "NPC_Mujer_Rizos": return .925f;
-            case "NPC_Mujer_Morena": return .935f;
-            case "NPC_Mujer_Oficina": return .915f;
-            case "NPC_Mujer_Deportista": return .95f;
-            case "NPC_Mujer_Abuela": return .865f;      // 1,58 m
-            case "NPC_Mujer_Estudiante": return .91f;
-            default: return .92f;
-        }
+        return 1f;
     }
 
     // Vuelve al modelo base. Las cinemáticas copian NPC de la ciudad como "plantilla":

@@ -306,6 +306,7 @@ public class Habitacion
     {
         Material m = Decorado.MaterialDe(material);
         if (m == null) return;
+        centro.y = 0;   // siempre en el suelo de la planta (antes alguna salía a la altura de la cama)
         Transform alfombra = Decorado.Plano(planta, "Alfombra", centro + Vector3.up * .012f, tamaño, Vector3.up, m, Mathf.Max(tamaño.x, tamaño.y));
         // La textura de la alfombra se estira entera sobre el plano
         Mesh malla = alfombra.GetComponent<MeshFilter>().sharedMesh;
@@ -744,7 +745,8 @@ public class Habitacion
                 else if (Toca(.7f)) ObjetoPequeño("Libros", new Vector3(m.center.x, alto, m.center.z) + d * .05f, d);
             }
             if (estilo.alfombra != null)
-                Alfombra(caja.center + d * (Mathf.Abs(Vector3.Dot(caja.size, Abs(d))) * .5f) , paredCabecero < 2 ? new Vector2(2.6f, 1.4f) : new Vector2(1.4f, 2.6f), infantil ? "Alfombra_Rayas" : estilo.alfombra);
+                // a los pies de la cama, en el suelo y metida solo un poco por debajo
+                Alfombra(caja.center + d * (Mathf.Abs(Vector3.Dot(caja.size, Abs(d))) * .5f + .45f), paredCabecero < 2 ? new Vector2(2.6f, 1.4f) : new Vector2(1.4f, 2.6f), infantil ? "Alfombra_Rayas" : estilo.alfombra);
             if (Toca(.6f)) ObjetoPequeño("Ropa", new Vector3(caja.center.x, Decorado.AlturaEncima(cama, planta, caja.center + d * .5f), caja.center.z) + d * .5f, d);
         }
 

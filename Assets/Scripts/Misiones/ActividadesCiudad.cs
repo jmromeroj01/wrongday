@@ -58,11 +58,23 @@ public class ActividadesCiudad : MonoBehaviour
     float ultimoGolpeVisto;
     float siguienteCliente;
     string mensajeTaxi;
+    // Para que se vea al cliente subir y bajar, y lo que cobras
+    Animator modeloCliente;
+    Color ropaCliente;
+    bool subiendo;
+    GameObject bajado;            // el cliente que se aleja andando después de pagar
+    Animator modeloBajado;
+    Vector3 haciaDondeVa;
+    float finBajada;
+    int ultimoCobro;
+    string detalleCobro;
+    float momentoCobro = -99f;
 
     void ActualizarTaxi()
     {
         Keyboard k = Keyboard.current;
         if (k == null) return;
+        MoverClienteQueSeBaja();
         if (!taxiActivo)
         {
             if (ConduccionCiudad.AlVolante && k.jKey.wasPressedThisFrame && PuedeEmpezar())
@@ -85,9 +97,13 @@ public class ActividadesCiudad : MonoBehaviour
         if (!clienteDentro && cliente == null && Time.time >= siguienteCliente) NuevoCliente();
         if (!clienteDentro && cliente != null)
         {
-            // Para junto al cliente para que suba
-            if (Vector3.Distance(ConduccionCiudad.PosicionCoche, recogida) < 8f && ConduccionCiudad.RapidezCoche < 1.5f)
+            // Para junto al cliente: él camina hasta la puerta de la derecha y entonces sube
+            bool parado = Vector3.Distance(ConduccionCiudad.PosicionCoche, recogida) < 8f && ConduccionCiudad.RapidezCoche < 1.5f;
+            if (parado && !subiendo) { subiendo = true; mensajeTaxi = "El cliente se está subiendo… espera"; }
+            if (subiendo && !parado) { subiendo = false; mensajeTaxi = "¡Eh, que me dejas aquí! Para junto al cliente"; }
+            if (subiendo && AndarHacia(cliente.transform, modeloCliente, PuertaDelCoche(), 1.7f))
                 SubeCliente();
+            else if (!subiendo && modeloCliente != null) modeloCliente.SetFloat("Speed", 0f, .15f, Time.deltaTime);
         }
         else if (clienteDentro)
         {
@@ -98,7 +114,10 @@ public class ActividadesCiudad : MonoBehaviour
                 golpesViaje++;
                 mensajeTaxi = "¡Cuidado, que llevo prisa pero no tanta!";
             }
-            if (Vector3.Distance(ConduccionCiudad.PosicionCoche, destino) < 9f && ConduccionCiudad.RapidezCoche < 2f)
+            float queda = Vector3.Distance(ConduccionCiudad.PosicionCoche, destino);
+            if (queda < 30f && queda >= 12f) mensajeTaxi = "Ya casi estamos: para por aquí";
+            if (queda < 12f && ConduccionCiudad.RapidezCoche >= 2f) mensajeTaxi = "Aquí mismo. Frena para que me baje";
+            if (queda < 12f && ConduccionCiudad.RapidezCoche < 2f)
                 CobrarViaje();
         }
     }
@@ -110,16 +129,11 @@ public class ActividadesCiudad : MonoBehaviour
         recogida = punto;
         cliente = new GameObject("Cliente del taxi");
         cliente.transform.position = punto + Vector3.right * 3.5f;
-        Animator modelo = SeguridadCiudad.CrearMaton(cliente.transform);
-        if (modelo != null)
-        {
-            // Ropa de calle de un color al azar (no el traje oscuro de los hombres de Salas)
-            Color[] ropas = { new Color(.55f, .32f, .22f), new Color(.25f, .38f, .52f), new Color(.42f, .45f, .30f), new Color(.6f, .55f, .48f) };
-            MaterialPropertyBlock bloque = new MaterialPropertyBlock();
-            bloque.SetColor("_BaseColor", ropas[Random.Range(0, ropas.Length)]);
-            foreach (SkinnedMeshRenderer r in modelo.GetComponentsInChildren<SkinnedMeshRenderer>()) r.SetPropertyBlock(bloque);
-            modelo.SetFloat("Speed", 0f);
-        }
+        Color[] ropas = { new Color(.55f, .32f, .22f), new Color(.25f, .38f, .52f), new Color(.42f, .45f, .30f), new Color(.6f, .55f, .48f) };
+        ropaCliente = ropas[Random.Range(0, ropas.Length)];
+        Animator modelo = CrearPasajero(cliente.transform);
+        modeloCliente = modelo;
+        subiendo = false;
         RaycastHit suelo;
         if (Physics.Raycast(cliente.transform.position + Vector3.up * 3f, Vector3.down, out suelo, 6f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
             cliente.transform.position = suelo.point;
@@ -127,8 +141,74 @@ public class ActividadesCiudad : MonoBehaviour
         mensajeTaxi = "Recoge al cliente";
     }
 
+    // Un peatón con el modelo de siempre y ropa de calle de un color al azar (no el traje oscuro de los hombres de Salas)
+    Animator CrearPasajero(Transform padre)
+    {
+        Animator modelo = SeguridadCiudad.CrearMaton(padre);
+        if (modelo == null) return null;
+        MaterialPropertyBlock bloque = new MaterialPropertyBlock();
+        bloque.SetColor("_BaseColor", ropaCliente);
+        foreach (SkinnedMeshRenderer r in modelo.GetComponentsInChildren<SkinnedMeshRenderer>()) r.SetPropertyBlock(bloque);
+        modelo.SetFloat("Speed", 0f);
+        return modelo;
+    }
+
+    // La puerta de atrás del lado derecho del coche (en España el pasajero sube y baja por la acera)
+    Vector3 PuertaDelCoche()
+    {
+        Camera c = ConduccionCiudad.CamaraConductor;
+        Vector3 derecha = c != null ? c.transform.right : Vector3.right;
+        Vector3 atras = c != null ? -c.transform.forward : Vector3.back;
+        derecha.y = 0; atras.y = 0;
+        return ConduccionCiudad.PosicionCoche + derecha.normalized * 1.45f + atras.normalized * .6f;
+    }
+
+    // Mueve a un peatón andando hacia un punto. Devuelve true cuando ha llegado.
+    static bool AndarHacia(Transform quien, Animator modelo, Vector3 meta, float rapidez)
+    {
+        Vector3 delta = meta - quien.position;
+        delta.y = 0;
+        if (delta.magnitude < .45f) { if (modelo != null) modelo.SetFloat("Speed", 0f); return true; }
+        Vector3 paso = delta.normalized * Mathf.Min(delta.magnitude, rapidez * Time.deltaTime);
+        Vector3 nueva = quien.position + paso;
+        if (Physics.Raycast(nueva + Vector3.up * 2f, Vector3.down, out RaycastHit suelo, 4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            nueva.y = suelo.point.y;
+        quien.position = nueva;
+        quien.rotation = Quaternion.Slerp(quien.rotation, Quaternion.LookRotation(delta.normalized), 10f * Time.deltaTime);
+        if (modelo != null) modelo.SetFloat("Speed", rapidez, .1f, Time.deltaTime);
+        return false;
+    }
+
+    // Al llegar, el cliente se baja por la derecha y se aleja andando por la acera
+    void BajaCliente()
+    {
+        if (bajado != null) Destroy(bajado);
+        Camera c = ConduccionCiudad.CamaraConductor;
+        Vector3 derecha = c != null ? c.transform.right : Vector3.right;
+        derecha.y = 0; derecha.Normalize();
+        bajado = new GameObject("Cliente del taxi (se baja)");
+        bajado.transform.position = PuertaDelCoche();
+        bajado.transform.rotation = Quaternion.LookRotation(derecha);
+        modeloBajado = CrearPasajero(bajado.transform);
+        haciaDondeVa = bajado.transform.position + derecha * 4.5f;
+        finBajada = Time.time + 6f;
+    }
+
+    void MoverClienteQueSeBaja()
+    {
+        if (bajado == null) return;
+        if (AndarHacia(bajado.transform, modeloBajado, haciaDondeVa, 1.5f) && Time.time > finBajada - 3f)
+        {
+            // Ya en la acera: sigue un poco más recto y desaparece
+            haciaDondeVa = bajado.transform.position + bajado.transform.forward * 6f;
+        }
+        if (Time.time > finBajada) { Destroy(bajado); bajado = null; }
+    }
+
     void SubeCliente()
     {
+        subiendo = false;
+        modeloCliente = null;
         Destroy(cliente);
         cliente = null;
         Vector3 punto;
@@ -166,6 +246,11 @@ public class ActividadesCiudad : MonoBehaviour
         // Cada tres viajes cuenta como un trabajo legal (sube la ética)
         if (carrerasTaxiHoy % 3 == 0) FinalHistoria.CambiarEtica(1, "Trabajo honrado", "trabajos_legales");
         GestorDialogo.Instancia.Aviso("Taxi · " + precio.ToString("N0", Euros) + " €" + detalle);
+        // Cobro bien visible en el centro de la pantalla y el cliente bajándose
+        ultimoCobro = precio;
+        detalleCobro = "Carrera de taxi" + detalle + (golpesViaje > 0 ? " · −" + (golpesViaje * 15) + " € por los golpes" : "");
+        momentoCobro = Time.time;
+        BajaCliente();
         mensajeTaxi = "Buscando otro cliente…";
         siguienteCliente = Time.time + 4f;
     }
@@ -176,6 +261,8 @@ public class ActividadesCiudad : MonoBehaviour
         clienteDentro = false;
         if (cliente != null) Destroy(cliente);
         cliente = null;
+        modeloCliente = null;
+        subiendo = false;
         RutaCiudad.Quitar();
         CampanaSecreta.VolverAMarcar();
         if (ganadoTaxi > 0) GestorDialogo.Instancia.Aviso("Fin del turno de taxi · " + ganadoTaxi.ToString("N0", Euros) + " €");
@@ -544,6 +631,24 @@ public class ActividadesCiudad : MonoBehaviour
 
     // ═════════════════════════════ Interfaz ═════════════════════════════
 
+    // "+245 €" grande en el centro durante unos segundos al cobrar una carrera de taxi
+    void DibujarCobroTaxi()
+    {
+        float t = Time.time - momentoCobro;
+        if (t < 0f || t > 3.5f) return;
+        float alfa = t < 2.6f ? 1f : 1f - (t - 2.6f) / .9f;
+        float sube = Mathf.Min(t, .4f) * 40f;
+        Matrix4x4 anterior = EstiloWD.EmpezarEscala();
+        float ancho = EstiloWD.AnchoVirtual, alto = EstiloWD.AltoVirtual;
+        Color verde = EstiloWD.Salvia; verde.a = alfa;
+        Color texto = EstiloWD.Papel; texto.a = alfa;
+        EstiloWD.Texto(new Rect(0, alto * .30f - sube, ancho, 90), "+" + ultimoCobro.ToString("N0", Euros) + " €",
+            EstiloWD.Estilo(EstiloWD.Letra.Negrita, 72, verde, TextAnchor.MiddleCenter));
+        EstiloWD.Texto(new Rect(0, alto * .30f - sube + 84, ancho, 30), detalleCobro,
+            EstiloWD.Estilo(EstiloWD.Letra.Media, 22, texto, TextAnchor.MiddleCenter));
+        GUI.matrix = anterior;
+    }
+
     void OnGUI()
     {
         if (PausaJuego.Activa || Event.current.type != EventType.Repaint || IntroduccionCiudad.EnCinematica) return;
@@ -559,6 +664,7 @@ public class ActividadesCiudad : MonoBehaviour
             GUI.matrix = m;
         }
 
+        DibujarCobroTaxi();
         if (!taxiActivo && !carreraActiva) return;
         Matrix4x4 anterior = EstiloWD.EmpezarEscala();
         float ladoMapa = Mathf.Clamp(Screen.height * .27f, 130, 250);
@@ -576,7 +682,8 @@ public class ActividadesCiudad : MonoBehaviour
                 EstiloWD.Rail(new Rect(x, y + 26, anchoPanel, 4), Mathf.Clamp01(queda / limiteViaje), color);
                 string reloj = "Tarde";
                 if (queda > 0) reloj = Mathf.FloorToInt(queda / 60) + ":" + Mathf.FloorToInt(queda % 60).ToString("00");
-                EstiloWD.Texto(new Rect(x, y + 40, anchoPanel + 60, 26), "Al destino · " + reloj, EstiloWD.Estilo(EstiloWD.Letra.Media, 19, color));
+                int metros = Mathf.RoundToInt(Vector3.Distance(ConduccionCiudad.PosicionCoche, destino));
+                EstiloWD.Texto(new Rect(x, y + 40, anchoPanel + 80, 26), "Al destino · " + reloj + " · " + metros + " m", EstiloWD.Estilo(EstiloWD.Letra.Media, 19, color));
             }
             EstiloWD.Texto(new Rect(x, y + 68, anchoPanel + 80, 50), mensajeTaxi, EstiloWD.Estilo(EstiloWD.Letra.Regular, 17, EstiloWD.PapelApagado));
             EstiloWD.Texto(new Rect(x, y + 118, anchoPanel + 60, 24), "Hoy · " + ganadoTaxi.ToString("N0", Euros) + " €   ·   J terminar",

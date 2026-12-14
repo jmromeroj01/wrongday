@@ -15,6 +15,7 @@ public sealed class RutaCiudad : MonoBehaviour
     bool activa;
     Camera visor;
     RenderTexture captura;
+    float rumboMapa;   // hacia dónde mira el minimapa (estilo GTA: el mapa gira y la flecha se queda fija)
 
     void Start()
     {
@@ -58,11 +59,11 @@ public sealed class RutaCiudad : MonoBehaviour
         if(actual==null) return;
         actual.activa=false;
         actual.recorrido.Clear();
-        if(actual.visor!=null) actual.visor.enabled=false;
     }
 
     void Update()
     {
+        ActualizarMinimapa();
         if(!activa) return;
         Vector3 posicion=LocalesCiudad.PosicionDeMapa(jugador.position);
         Vector3 hasta=destino-posicion;
@@ -79,11 +80,23 @@ public sealed class RutaCiudad : MonoBehaviour
             Vector3 ahora=LocalesCiudad.PosicionDeMapa(jugador.position);
             if((ahora-ultimoOrigen).sqrMagnitude>25f) Calcular();
         }
-        if(visor!=null)
-        {
-            visor.enabled=!PausaJuego.Activa && !TransicionEscena.EnCurso;
-            visor.transform.position=LocalesCiudad.PosicionDeMapa(jugador.position)+Vector3.up*105f;
-        }
+    }
+
+    // Minimapa al estilo GTA: siempre visible, centrado en el jugador y girando con la cámara,
+    // de modo que lo que tienes delante siempre queda hacia arriba. Al volante se aleja un poco con la velocidad.
+    void ActualizarMinimapa()
+    {
+        if(jugador==null) return;
+        if(visor==null) CrearVisor();
+        visor.enabled=!PausaJuego.Activa && !TransicionEscena.EnCurso;
+        visor.transform.position=LocalesCiudad.PosicionDeMapa(jugador.position)+Vector3.up*105f;
+        float rumbo=jugador.eulerAngles.y;
+        if(ConduccionCiudad.CamaraConductor!=null) rumbo=ConduccionCiudad.CamaraConductor.transform.eulerAngles.y;
+        float suave=1f-Mathf.Exp(-10f*Time.unscaledDeltaTime);
+        rumboMapa=Mathf.LerpAngle(rumboMapa,rumbo,suave);
+        visor.transform.rotation=Quaternion.Euler(90f,rumboMapa,0f);
+        float tamaño=ConduccionCiudad.AlVolante ? Mathf.Lerp(46f,66f,Mathf.Clamp01(ConduccionCiudad.RapidezCoche/22f)) : 41f;
+        visor.orthographicSize=Mathf.Lerp(visor.orthographicSize,tamaño,1f-Mathf.Exp(-2f*Time.unscaledDeltaTime));
     }
 
     // ── Para la persecución de la campaña: caminos por las calles reales del mapa ──
@@ -185,7 +198,11 @@ public sealed class RutaCiudad : MonoBehaviour
         if(!BuscarNodos(origen,fin,recorrido)) return;
         recorrido.Insert(0,ProyectarEnCalle(ultimoOrigen,origen));
         recorrido.Add(ProyectarEnCalle(destino,fin));
-        if(visor!=null) { visor.enabled=true; return; }
+        if(visor==null) CrearVisor();
+    }
+
+    void CrearVisor()
+    {
         captura=new RenderTexture(240,240,16);
         visor=new GameObject("Cámara del minimapa",typeof(Camera)).GetComponent<Camera>();
         visor.transform.SetParent(transform,false);
@@ -216,7 +233,7 @@ public sealed class RutaCiudad : MonoBehaviour
 
     void OnGUI()
     {
-        if(!activa || recorrido.Count==0 || visor==null || jugador==null || PausaJuego.Activa || IntroduccionCiudad.EnCinematica
+        if(visor==null || jugador==null || PausaJuego.Activa || IntroduccionCiudad.EnCinematica
             || TransicionEscena.EnCurso || ActividadesCiudad.TapaElHud || GUIEventNoEsDibujo()) return;
         float lado=Mathf.Clamp(Screen.height*.27f,130,250);
         var rect=new Rect(Screen.width-lado-24,24,lado,lado);
@@ -228,20 +245,24 @@ public sealed class RutaCiudad : MonoBehaviour
         EstiloWD.Plano(new Rect(rect.xMax,rect.y,1,rect.height),EstiloWD.PapelApagado);
         GUI.BeginGroup(rect);
         GUI.DrawTexture(new Rect(0,0,lado,lado),captura);
-        for(int i=1;i<recorrido.Count;i++)
-            Linea(EnMapa(recorrido[i-1],lado),EnMapa(recorrido[i],lado));
+        if(activa)
+            for(int i=1;i<recorrido.Count;i++)
+                Linea(EnMapa(recorrido[i-1],lado),EnMapa(recorrido[i],lado));
         Color anterior=GUI.color;
-        // Flecha del jugador: gira según hacia dónde mira (el norte del minimapa es +Z)
+        // Flecha del jugador fija en el centro apuntando hacia arriba: es el mapa el que gira (estilo GTA)
         if(texturaFlecha==null) texturaFlecha=CrearFlecha();
-        var matrizAntes=GUI.matrix;
         var centro=new Vector2(lado*.5f,lado*.5f);
-        float giro=jugador.eulerAngles.y;
-        // al volante el jugador no gira: la flecha sigue la dirección del coche
-        if(ConduccionCiudad.CamaraConductor!=null) giro=ConduccionCiudad.CamaraConductor.transform.eulerAngles.y;
-        GUIUtility.RotateAroundPivot(giro,centro);
         GUI.color=EstiloWD.Ambar;
         GUI.DrawTexture(new Rect(centro.x-9,centro.y-11,18,22),texturaFlecha);
-        GUI.matrix=matrizAntes;
+        // "N" en el borde, señalando dónde queda el norte del mapa (+Z)
+        float angulo=-rumboMapa*Mathf.Deg2Rad;
+        var haciaNorte=new Vector2(Mathf.Sin(angulo),-Mathf.Cos(angulo));
+        float alcance=lado*.5f-11f;
+        float k=alcance/Mathf.Max(Mathf.Abs(haciaNorte.x),Mathf.Abs(haciaNorte.y));
+        var norte=centro+haciaNorte*k;
+        EstiloWD.Plano(new Rect(norte.x-9,norte.y-9,18,18),new Color(0,0,0,.6f));
+        GUI.color=Color.white;
+        EstiloWD.Texto(new Rect(norte.x-9,norte.y-9,18,18),"N",EstiloWD.Estilo(EstiloWD.Letra.Negrita,12,EstiloWD.Papel,TextAnchor.MiddleCenter));
         GUI.color=anterior;
         GUI.EndGroup();
     }

@@ -407,12 +407,18 @@ public sealed class ConduccionCiudad : MonoBehaviour
         float maxima=MaximaActual;
         float respuesta=aceleracion*conduciendo.transmision*multAceleracion;
         float fuerzaFreno=frenado*conduciendo.frenos*multFrenado;
+        // Respuesta más viva: el motor empuja fuerte al arrancar y menos cerca de la velocidad máxima
+        // (antes empujaba siempre igual y al salir parecía que le costaba), y los frenos muerden más,
+        // sobre todo a velocidad alta. La marcha atrás conserva la respuesta de antes.
+        float carga=Mathf.Clamp01(Mathf.Abs(velocidad)/Mathf.Max(1f,maxima));
+        float empuje=adelante ? respuesta*Mathf.Lerp(1.55f,.75f,carga) : respuesta;
+        float mordida=fuerzaFreno*Mathf.Lerp(1.35f,1.7f,carga);
         float objetivo=adelante ? maxima : atras ? -maxima*.36f : 0f;
         bool cambio=velocidad*objetivo<0;
         if(cambio) objetivo=0;
         float paso=Time.fixedDeltaTime;
-        velocidad=Mathf.MoveTowards(velocidad,objetivo,(freno||cambio ? fuerzaFreno :
-            !adelante&&!atras ? respuesta*.38f : respuesta)*paso);
+        velocidad=Mathf.MoveTowards(velocidad,objetivo,(freno||cambio ? mordida :
+            !adelante&&!atras ? respuesta*.5f : empuje)*paso);
         bool derecha=teclado.rightArrowKey.isPressed || (!movil && teclado.dKey.isPressed);
         bool izquierda=teclado.leftArrowKey.isPressed || (!movil && teclado.aKey.isPressed);
         float mando=(derecha?1f:0f)-(izquierda?1f:0f);
@@ -600,8 +606,36 @@ public sealed class ConduccionCiudad : MonoBehaviour
         foreach(var render in conduciendo.carroceria) render.forceRenderingOff=!visible;
     }
 
+    // Mirar a los lados con el ratón mientras conduces (en la vista exterior la cámara gira alrededor del coche).
+    // Si dejas el ratón quieto un momento con el coche en marcha, la mirada vuelve sola al frente.
+    float miradaLado, miradaArriba, ratonQuieto;
+
+    void ActualizarMirada(bool instantaneo)
+    {
+        if (instantaneo) { miradaLado=0; miradaArriba=0; ratonQuieto=0; return; }
+        // Botón derecho del ratón: la vista vuelve al frente de golpe
+        if (Mouse.current!=null && Mouse.current.rightButton.wasPressedThisFrame) { miradaLado=0; miradaArriba=0; ratonQuieto=0; return; }
+        // (al volante el cursor no siempre está bloqueado, así que basta con que el juego tenga el foco)
+        Vector2 delta=Mouse.current!=null && Application.isFocused ? Mouse.current.delta.ReadValue() : Vector2.zero;
+        float limite=vistaCabina==2 ? 170f : 110f;
+        if (delta.sqrMagnitude>.04f)
+        {
+            miradaLado=Mathf.Clamp(miradaLado+delta.x*.12f,-limite,limite);
+            miradaArriba=Mathf.Clamp(miradaArriba-delta.y*.08f,-25f,20f);
+            ratonQuieto=0;
+        }
+        else ratonQuieto+=Time.deltaTime;
+        if (ratonQuieto>1.2f && Mathf.Abs(velocidad)>2f)
+        {
+            float vuelta=1f-Mathf.Exp(-Time.deltaTime*3f);
+            miradaLado=Mathf.Lerp(miradaLado,0,vuelta);
+            miradaArriba=Mathf.Lerp(miradaArriba,0,vuelta);
+        }
+    }
+
     void ActualizarCabina(Keyboard teclado, bool instantaneo=false)
     {
+        ActualizarMirada(instantaneo);
         float factor=instantaneo ? 1f : 1f-Mathf.Exp(-Time.deltaTime*11f);
         bool frena=teclado.sKey.isPressed||teclado.spaceKey.isPressed;
         gasVisual=Mathf.Lerp(gasVisual,teclado.wKey.isPressed&&!frena ? 1f : 0f,factor);
@@ -614,7 +648,8 @@ public sealed class ConduccionCiudad : MonoBehaviour
         cabina.SetActive(vistaCabina!=2);
         Vector3 p=vistaCabina==2 ? new(0,3.5f,-7.1f) : vistaCabina==1 ? new(-.37f,1.04f,-.02f) : new(-.37f,1.49f,-.27f);
         if (vistaCabina!=2) p*=cabina.transform.localScale.y;   // en los deportivos la cabina es más baja
-        Quaternion r=Quaternion.Euler(vistaCabina==1?52f:vistaCabina==2?17f:7f,0,0);
+        if (vistaCabina==2) p=Quaternion.Euler(0,miradaLado,0)*p;   // la cámara de fuera gira alrededor del coche
+        Quaternion r=Quaternion.Euler((vistaCabina==1?52f:vistaCabina==2?17f:7f)+miradaArriba,miradaLado,0);
         vista.transform.localPosition=Vector3.Lerp(vista.transform.localPosition,p,factor);
         vista.transform.localRotation=Quaternion.Slerp(vista.transform.localRotation,r,factor);
         vista.fieldOfView=Mathf.Lerp(vista.fieldOfView,vistaCabina==1?66f:72f+Mathf.Abs(velocidad)*.22f,factor);
@@ -826,7 +861,7 @@ public sealed class ConduccionCiudad : MonoBehaviour
         EstiloWD.Plano(new Rect(ancho-300,alto-56,40,3),izquierdo);
         EstiloWD.Plano(new Rect(ancho-110,alto-56,40,3),derecho);
         // controles, discretos, abajo en el centro
-        string controles="W/S pedales    A/D girar    Mayús derrape    Z/X intermitentes    M móvil    R radio    G salir";
+        string controles="W/S pedales    A/D girar    Espacio freno    Mayús derrape    Clic claxon    Clic dcho centrar vista    Z/X intermitentes    C/V cámara    M móvil    R radio    G salir";
         EstiloWD.Texto(new Rect(0,alto-46,ancho,26),controles,EstiloWD.Estilo(EstiloWD.Letra.Media,17,EstiloWD.PapelApagado,TextAnchor.MiddleCenter));
         GUI.matrix=matriz;
     }

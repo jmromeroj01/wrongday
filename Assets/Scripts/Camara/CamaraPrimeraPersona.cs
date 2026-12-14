@@ -253,9 +253,13 @@ public class CamaraPrimeraPersona : MonoBehaviour
     {
         RestaurarCamaraMascara();
         RestaurarPosicionCabeza();
+        // En conversaciones de la campaña (escena dirigida) el personaje se queda quieto: antes se salía
+        // aquí sin tocar "Speed" y seguía con la animación de andar/correr que llevaba al llegar.
+        if (EnEscenaDirigida && animator != null) animator.SetFloat("Speed", 0f, 0.1f, Time.deltaTime);
         if (EnEscenaDirigida || PausaJuego.Activa || TransicionEscena.EnCurso) return;
         if (MovilEnUso || InventarioEnUso)
         {
+            if (animator != null) animator.SetFloat("Speed", 0f, 0.1f, Time.deltaTime);   // quieto con el móvil o el inventario
             yVelocity = controller.isGrounded ? -2f : yVelocity + gravity * Time.deltaTime;
             controller.Move(Vector3.up * (yVelocity * Time.deltaTime));
             if (animator != null) animator.SetBool("IsGrounded", controller.isGrounded);
