@@ -335,6 +335,7 @@ public sealed class ConduccionCiudad : MonoBehaviour
         velocidad=giro=gasVisual=frenoVisual=0f;
         rumboMovimiento=coche.cuerpo.rotation.eulerAngles.y;
         MontarLuces(coche.caja);
+        LucesCoche.Encender(coche.cuerpo.gameObject,true);
         if (!radio)
         {
             radio=gameObject.AddComponent<AudioSource>();
@@ -571,6 +572,7 @@ public sealed class ConduccionCiudad : MonoBehaviour
     {
         if (jugador.MovilEnUso) Movil.CerrarPorJornada();
         if (luces) Destroy(luces.gameObject);
+        LucesCoche.Apagar(conduciendo.cuerpo.gameObject);
         neumaticos.Ajustar(0);
         Destroy(neumaticos);
         radio.Pause();

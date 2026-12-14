@@ -165,6 +165,7 @@ public class CochesPolicia : MonoBehaviour
 
         Patrullero p = new Patrullero();
         p.cuerpo = cuerpo;
+        LucesCoche.Encender(coche, false);
         Equipar(p, coche);
         coches.Add(p);
     }

@@ -71,6 +71,7 @@ public sealed class TraficoCiudad : MonoBehaviour
             var coche = new Vehiculo { cuerpo=cuerpo,ruta=Circuitos[i%Circuitos.Length],
                 distancia=(i/Circuitos.Length)*87f+(i%Circuitos.Length)*11f+12f,maximo=7f+i%3*.65f };
             coches[i]=coche;
+            LucesCoche.Encender(go,false);
             Pose(coche,coche.distancia,out var p,out var f);
             cuerpo.position=p;
             cuerpo.rotation=Quaternion.LookRotation(f);
