@@ -1050,7 +1050,7 @@ public class CampanaSecreta : MonoBehaviour
     static readonly Vector3 PorcheMansion = new Vector3(-146, 0, 60);
     static readonly Vector3 NaveMartes = new Vector3(338, 0, 30);
     static readonly Vector3 Taller = new Vector3(47, 0, 13);
-    static readonly Vector3 Gasolinera = new Vector3(207, 0, 87.4);   // delante de la puerta de la tienda (antes, en los surtidores)
+    static readonly Vector3 Gasolinera = new Vector3(207f, 0f, 87.4f);   // delante de la puerta de la tienda (antes, en los surtidores)
     static readonly Vector3 PisoLucia = new Vector3(155, 0, -11);
     static readonly Vector3 Aparcamiento = new Vector3(197, 0, 20);
     static readonly Vector3 NaveBermudez = new Vector3(366, 0, 20);
