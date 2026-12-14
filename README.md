@@ -33,3 +33,47 @@ Las carpetas de `Assets/Scripts` siguen las tareas habituales de desarrollo:
 - **Cinematicas** contiene la introducción, el terminal y el desenlace. **Progreso** gestiona el guardado, el reloj, la economía y el resumen del día.
 
 Para consultar los controles y las decisiones de implementación, véanse la [guía del móvil](Assets/Documentacion/USO_MOVIL.md), la [guía del teléfono e inventario](Assets/Documentacion/IMPLEMENTACION.md), el [historial de desarrollo](Assets/Documentacion/DESARROLLO.md) y el [catálogo de cinemáticas](Cinematicas.md).
+
+## Mapa y trabajo de la rama `feature/desarrollo-mapa`
+
+La ciudad la construye Javier en la rama `feature/desarrollo-mapa`, que se mantiene al día con `develop`. Para probar lo último: en GitHub Desktop, **Fetch origin** y cambiar a esa rama. Después, abrir `Assets/Scenes/MapaV1.unity`; si ya estaba abierta, volver a abrirla sin guardar para que Unity no use la versión que tiene en memoria.
+
+### La ciudad
+
+- Ciudad hecha con los packs **SimplePoly City** y **Cartoon City Free**, con varios barrios.
+- Edificios con interior visitable: casas, pisos, tiendas y restaurantes se amueblan al entrar con el pack House Interior ([InteriorEdificio.cs](Assets/Scripts/Ciudad/InteriorEdificio.cs) y [Habitacion.cs](Assets/Scripts/Ciudad/Habitacion.cs)).
+- El mapa incluye lugares de la historia construidos a medida: casa del protagonista, mansión del presidente, comisaría, hospital, banco y parking.
+- Las herramientas que montan cada zona están en `Assets/Editor/Ciudad` (por ejemplo `ConstruirMansion.cs`, `ConstruirCasaProtagonista.cs`, `MontarHospital.cs` o `CrearParking.cs`).
+
+### Cambios del 14/12/2026
+
+**Tráfico y policía**
+- Los coches circulan por la derecha, como en España. Si dos se bloquean en un cruce, pasa el que viene por la derecha.
+- Tras un atropello, los coches de policía ya no dan vueltas sobre el cuerpo: llegan, aparcan separados y los agentes bajan andando. También aparecían en el origen del mapa, y ya no.
+
+**Personajes**
+- Hay 12 modelos femeninos (4 nuevos), y varias vecinas de las conversaciones usan ya modelo de mujer ([AspectoPersonaje.cs](Assets/Scripts/Personajes/AspectoPersonaje.cs)).
+- Las mujeres miden lo mismo que los hombres y ya no les sale el bigote, la perilla ni la barba del NPC base.
+- El protagonista pasa de escala 1,2 a 1. Antes medía unos 2,20 m y el resto parecían niños a su lado.
+- En los diálogos y en las escenas de la campaña, los personajes ya no se quedan "corriendo" sin moverse.
+
+**Conducción y taxi**
+- La barra inferior muestra todos los controles del coche.
+- El coche acelera y frena mejor.
+- Con el ratón se mira a los lados y con el clic derecho la vista vuelve al frente.
+- Las luces de los coches van pegadas a la carrocería; en el coche antiguo del chófer, sobre sus faros redondos.
+- Taxi: se ve al pasajero andar hasta la puerta, subir, bajar y alejarse, y al dejarlo aparece el cobro.
+
+**Mapa e interiores**
+- Minimapa al estilo GTA: gira el mapa, la flecha del jugador queda fija y se marca el norte.
+- El tiempo pasa algo más rápido: 1,2 minutos de juego por segundo.
+- Las alfombras de los dormitorios van en el suelo; antes salían a la altura de la cama.
+- Se acabaron las rayas que cambiaban de color en paredes y marcos colocados en el mismo plano (z-fighting). [SinParpadeo.cs](Assets/Scripts/Ciudad/SinParpadeo.cs) los separa al cargar el mapa y al entrar en los edificios.
+
+El móvil se mantiene tal y como lo dejó Raúl.
+
+### Documentación
+
+- [Resumen de cambios para revisar](Documentacion/WrongDay_Cambios_desarrollo-mapa.pdf), en una hoja.
+- [Misiones, flujo de misiones y finales](Documentacion/WrongDay_Misiones_y_Finales.pdf).
+- [Historia](Documentacion/WrongDay_Historia.pdf).
