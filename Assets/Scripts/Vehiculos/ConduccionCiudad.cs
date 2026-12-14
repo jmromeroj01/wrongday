@@ -85,6 +85,56 @@ public sealed class ConduccionCiudad : MonoBehaviour
     }
     public static bool EsCocheActual(Collider collider) => AlVolante && collider.attachedRigidbody==Activa.conduciendo.cuerpo;
     public static Vector3 PosicionSegura(Vector3 posicion) => AlVolante ? Activa.puntoAntesDeSubir : posicion;
+    // Al dormir en casa, el coche del chófer (el antiguo, plaza 0) amanece aparcado delante del chalet
+    public static void AparcarEnCasa(Vector3 puerta, Vector3 fuera)
+    {
+        if (Activa != null) Activa.LlevarCocheACasa(puerta, fuera);
+    }
+
+    void LlevarCocheACasa(Vector3 puerta, Vector3 fuera)
+    {
+        Coche propio = aparcados.Find(c => c.plaza == 0);
+        if (propio == null || propio.cuerpo == null || conduciendo == propio) return;
+        fuera.y = 0;
+        if (fuera.sqrMagnitude < .01f) return;
+        fuera.Normalize();
+        Vector3 lado = Vector3.Cross(Vector3.up, fuera);
+        Quaternion giro = Quaternion.LookRotation(lado);   // en paralelo a la fachada
+        Transform raiz = propio.cuerpo.transform;
+        Vector3 medio = new Vector3(1f, .8f, 2.3f);
+        if (propio.caja != null) medio = Vector3.Scale(propio.caja.size, raiz.lossyScale) * .5f;
+        var calles = GameObject.Find("Carreteras");
+        // Busca un hueco libre delante de casa, fuera de los carriles (para que el tráfico no se lo lleve)
+        foreach (float d in new[] { 6f, 8f, 4.5f, 10f, 12f })
+            foreach (float l in new[] { 4f, -4f, 0f, 7f, -7f, 10f, -10f })
+            {
+                Vector3 p = puerta + fuera * d + lado * l;
+                if (!Suelo(p, out float altura)) continue;
+                p.y = altura + .035f;
+                if (calles && EnCarril(p, calles.transform)) continue;
+                if (HuecoOcupado(p, giro, medio, propio)) continue;
+                raiz.SetPositionAndRotation(p, giro);
+                propio.cuerpo.position = p;
+                propio.cuerpo.rotation = giro;
+                if (!propio.cuerpo.isKinematic)
+                {
+                    propio.cuerpo.linearVelocity = Vector3.zero;
+                    propio.cuerpo.angularVelocity = Vector3.zero;
+                }
+                Physics.SyncTransforms();
+                return;
+            }
+    }
+
+    static bool HuecoOcupado(Vector3 p, Quaternion giro, Vector3 medio, Coche propio)
+    {
+        Vector3 centro = p + Vector3.up * (medio.y + .25f);
+        Vector3 caja = new Vector3(medio.x + .3f, medio.y * .8f, medio.z + .3f);
+        foreach (Collider c in Physics.OverlapBox(centro, caja, giro, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            if (c.attachedRigidbody != propio.cuerpo) return true;
+        return false;
+    }
+
     public static bool SalirPorJornada(Vector3 salida)
     {
         if(!AlVolante) return false;

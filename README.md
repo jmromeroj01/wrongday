@@ -62,16 +62,18 @@ La ciudad la construye Javier en la rama `feature/desarrollo-mapa`, que se manti
 - El coche acelera y frena mejor.
 - Con el ratón se mira a los lados y con el clic derecho la vista vuelve al frente.
 - Las luces de los coches van pegadas a la carrocería; en el coche antiguo del chófer, sobre sus faros redondos.
+- Al dormir en casa, el coche del chófer amanece aparcado delante del chalet.
 - Taxi: se ve al pasajero andar hasta la puerta, subir, bajar y alejarse, y al dejarlo aparece el cobro.
 
 **Mapa e interiores**
 - Minimapa al estilo GTA: gira el mapa, la flecha del jugador queda fija y se marca el norte.
 - El tiempo pasa algo más rápido: 1,2 minutos de juego por segundo.
+- En el móvil, **Misiones → Pasar el tiempo** permite avanzar 30 minutos, 1 hora o 3 horas, o saltar hasta las 9, 14, 18 o 21 h. No deja pasar de las 2:00; para eso hay que dormir en casa.
 - Las alfombras de los dormitorios van en el suelo; antes salían a la altura de la cama.
 - "Mi piso" ya no es un edificio del centro: la casa del protagonista es el chalet donde empieza la partida. En el mapa del móvil, "Mi piso" lleva al chalet, y se duerme y se despierta siempre allí.
 - Se acabaron las rayas que cambiaban de color en paredes y marcos colocados en el mismo plano (z-fighting). [SinParpadeo.cs](Assets/Scripts/Ciudad/SinParpadeo.cs) los separa al cargar el mapa y al entrar en los edificios.
 
-El móvil se mantiene tal y como lo dejó Raúl.
+El móvil se mantiene tal y como lo dejó Raúl; solo se le ha añadido la opción de pasar el tiempo.
 
 ### Documentación
 

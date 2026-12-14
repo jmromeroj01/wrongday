@@ -10,7 +10,7 @@ using UnityEngine.UI;
 
 public partial class Movil
 {
-    enum App { Bloqueo, Camara, Galeria, Foto, Llamadas, Mapa, Notas, Detalle, Misiones, Musica, Avisos, Ajustes, Alta, Pistas }
+    enum App { Bloqueo, Camara, Galeria, Foto, Llamadas, Mapa, Notas, Detalle, Misiones, Musica, Avisos, Ajustes, Alta, Pistas, Esperar }
     [Serializable] sealed class NotaTelefono { public string titulo, contenido; }
     [Serializable] sealed class MarcaTelefono { public string escena; public Vector3 posicion; }
     [Serializable] sealed class DatosApps
@@ -151,7 +151,7 @@ public partial class Movil
         if (app == App.Foto) AbrirAplicacion(App.Galeria);
         else if (app == App.Detalle) AbrirAplicacion(App.Notas);
         else if (app == App.Alta) IrA(Pantalla.Contactos);
-        else if (app == App.Pistas) AbrirAplicacion(App.Misiones);
+        else if (app == App.Pistas || app == App.Esperar) AbrirAplicacion(App.Misiones);
         else IrA(Pantalla.Inicio);
     }
 
@@ -343,7 +343,7 @@ public partial class Movil
         relojApp.text = Progreso.Instancia.FechaMundo.ToString("HH:mm   ·   d MMM");
         NuevoTexto("Indicadores", raiz, new Rect(605, 92, 220, 65), 31, TextAnchor.MiddleRight, Color.white, false).text = "▮▮▮   100%";
         string titulo = app switch { App.Bloqueo => "Wrong Day", App.Alta => "Nuevo contacto", App.Detalle => "Nota",
-            App.Foto => "Fotografía", App.Camara => "Cámara", App.Musica => "Música", App.Pistas => "Investigación", _ => app.ToString() };
+            App.Foto => "Fotografía", App.Camara => "Cámara", App.Musica => "Música", App.Pistas => "Investigación", App.Esperar => "Pasar el tiempo", _ => app.ToString() };
         TextoApp(titulo, 166, 75, 59);
         if (app == App.Bloqueo)
         {
@@ -379,17 +379,18 @@ public partial class Movil
                 TextoApp($"Efectivo {progreso.Efectivo.ToString("N0", euros)} €   Banco {progreso.Banco.ToString("N0", euros)} €", 317, 62, 30);
                 // Tablero de la investigación, en cuanto tengas la primera prueba
                 bool hayTablero = HayPistas();
-                Rect zonaTrabajos = new Rect(193,378,635,68);
-                if (hayTablero && TrabajosCiudad.Disponible) zonaTrabajos = new Rect(193,378,312,68);
-                if (hayTablero)
-                {
-                    Rect zonaTablero = new Rect(193,378,635,68);
-                    if (TrabajosCiudad.Disponible) zonaTablero = new Rect(516,378,312,68);
-                    BotonApp("Tablero de pistas", zonaTablero, () => { fichaElegida = null; mensajePistas = null; verConclusiones = false; AbrirAplicacion(App.Pistas); }, 30);
-                }
+                // Fila de botones: trabajos, tablero de pistas (si los hay) y pasar el tiempo (siempre)
+                int botonesFila = 1 + (hayTablero ? 1 : 0) + (TrabajosCiudad.Disponible ? 1 : 0);
+                float anchoBoton = (635f - (botonesFila - 1) * 11f) / botonesFila;
+                int hueco = 0;
+                Func<Rect> Hueco = () => { Rect zonaHueco = new Rect(193 + hueco * (anchoBoton + 11f), 378, anchoBoton, 68); hueco++; return zonaHueco; };
+                bool apretados = botonesFila == 3;
                 if(TrabajosCiudad.Disponible)
-                    BotonApp(verTrabajos?"Volver a misiones":"Trabajos de la ciudad",
-                        zonaTrabajos,()=>{ verTrabajos=!verTrabajos; paginaApp=0; DibujarApp(); }, 30);
+                    BotonApp(verTrabajos?(apretados?"Misiones":"Volver a misiones"):(apretados?"Trabajos":"Trabajos de la ciudad"),
+                        Hueco(),()=>{ verTrabajos=!verTrabajos; paginaApp=0; DibujarApp(); }, 30);
+                if (hayTablero)
+                    BotonApp(apretados ? "Pistas" : "Tablero de pistas", Hueco(), () => { fichaElegida = null; mensajePistas = null; verConclusiones = false; AbrirAplicacion(App.Pistas); }, 30);
+                BotonApp(apretados ? "Esperar" : "Pasar el tiempo", Hueco(), () => AbrirAplicacion(App.Esperar), 30);
                 if(verTrabajos && TrabajosCiudad.Disponible)
                 {
                     var disponibles=progreso.Catalogo.Where(m=>TrabajosCiudad.EsTrabajo(m) &&
@@ -421,7 +422,7 @@ public partial class Movil
                         : m.descripcion;
                     BotonApp((datosApps.mision == m.id ? "• " : "") + m.titulo + "\n" + estado + " · " + objetivos,
                         new Rect(190, y, 640, 202), () => { datosApps.mision = datosApps.mision == m.id ? null : m.id; GuardarAplicaciones(); DibujarApp(); });
-                }, "Sin misiones registradas", TrabajosCiudad.Disponible || hayTablero ? 466 : 400);
+                }, "Sin misiones registradas", 466);
                 break;
             case App.Avisos:
                 var avisos = contactos.Where(c => c.sinLeer > 0).ToList();
@@ -430,6 +431,7 @@ public partial class Movil
                 break;
             case App.Musica: DibujarMusica(); break;
             case App.Pistas: DibujarTablero(); break;
+            case App.Esperar: DibujarEsperar(); break;
             case App.Ajustes:
                 BotonApp("Fondo · " + nombresTema[tema], 310, () => { tema = (tema + 1) % tonosInicio.Length; MarcarCambio(); DibujarApp(); });
                 BotonApp("Sonidos · " + (datosApps.sonidos ? "Sí" : "No"), 460, () => { datosApps.sonidos = !datosApps.sonidos; CambiarAjustes(); });
@@ -448,6 +450,73 @@ public partial class Movil
                 });
                 break;
         }
+    }
+
+    // ── Pasar el tiempo ──
+    // Para no tener que esperar andando a una misión de por la noche: salta 30 min, horas o hasta una hora fija.
+    // No deja pasar de las 2:00 (a esa hora el protagonista cae rendido y se pierde la jornada): para eso, dormir en casa.
+    static readonly int[] HorasDeSalto = { 9, 14, 18, 21 };
+
+    void DibujarEsperar()
+    {
+        DateTime ahora = Progreso.Instancia.FechaMundo;
+        TextoApp(ahora.ToString("HH:mm"), 262, 130, 112);
+        TextoApp(ahora.ToString("dddd, d MMMM"), 392, 56, 34);
+        string motivo = MotivoParaNoEsperar();
+        if (motivo != null)
+        {
+            TextoApp(motivo, 520, 160, 34);
+            return;
+        }
+        TextoApp("Esperar", 478, 50, 30);
+        int[] minutos = { 30, 60, 180 };
+        string[] textos = { "+30 min", "+1 hora", "+3 horas" };
+        for (int i = 0; i < 3; i++)
+        {
+            double m = minutos[i];
+            BotonApp(textos[i], new Rect(190 + i * 220, 532, 200, 100), () => Esperar(m), 34);
+        }
+        TextoApp("Hasta las…", 668, 50, 30);
+        for (int i = 0; i < HorasDeSalto.Length; i++)
+        {
+            int hora = HorasDeSalto[i];
+            bool posible = MinutosHasta(hora) <= MinutosHastaLimite();
+            BotonApp(hora.ToString("00") + ":00" + (posible ? "" : "  ·  duerme"),
+                new Rect(190 + (i % 2) * 330, 722 + (i / 2) * 120, 310, 100), () => Esperar(MinutosHasta(hora)), 34);
+        }
+        TextoApp("Para pasar la noche, duerme en la cama de casa.", 980, 90, 28);
+    }
+
+    string MotivoParaNoEsperar()
+    {
+        if (SeguridadCiudad.HayBusqueda) return "La policía te está buscando.\nAhora no puedes quedarte esperando.";
+        if (CampanaSecreta.EnEscena) return "Ahora no.";
+        if (MinutosHastaLimite() < 30) return "Es muy tarde.\nVete a casa a dormir.";
+        return null;
+    }
+
+    static double MinutosHasta(int hora)
+    {
+        DateTime ahora = Progreso.Instancia.FechaMundo;
+        DateTime destino = ahora.Date.AddHours(hora);
+        if (destino <= ahora) destino = destino.AddDays(1);
+        return (destino - ahora).TotalMinutes;
+    }
+
+    // Minutos que quedan hasta las 2:00 (cuando LocalesCiudad da la jornada por perdida)
+    static double MinutosHastaLimite() => MinutosHasta(2) - 1;
+
+    void Esperar(double minutos)
+    {
+        if (MotivoParaNoEsperar() != null) { DibujarApp(); return; }
+        if (minutos > MinutosHastaLimite())
+        {
+            MostrarToast("No puedes esperar más allá de las 2:00: duerme en casa");
+            return;
+        }
+        Progreso.Instancia.AvanzarTiempo(minutos);
+        MostrarToast("Son las " + Progreso.Instancia.FechaMundo.ToString("HH:mm"));
+        DibujarApp();
     }
 
     void CambiarAjustes()

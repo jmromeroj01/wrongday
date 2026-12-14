@@ -329,6 +329,7 @@ public sealed class LocalesCiudad : MonoBehaviour
 
     // Puerta de la calle del chalet del protagonista (el edificio cuyo interior tiene la cama)
     Vector3? puertaChalet;
+    EdificioVisitable edificioChalet;
     Vector3 PuertaChalet()
     {
         if (puertaChalet == null)
@@ -336,7 +337,7 @@ public sealed class LocalesCiudad : MonoBehaviour
             puertaChalet = camaCasa.position;
             foreach (var edificio in FindObjectsByType<EdificioVisitable>(FindObjectsInactive.Include))
                 if (edificio.interiorFijo != null && edificio.umbral != null && camaCasa.IsChildOf(edificio.interiorFijo))
-                { puertaChalet = edificio.umbral.position; break; }
+                { puertaChalet = edificio.umbral.position; edificioChalet = edificio; break; }
         }
         return puertaChalet.Value;
     }
@@ -497,6 +498,7 @@ public sealed class LocalesCiudad : MonoBehaviour
             giroLlegada=camaCasa.eulerAngles.y+90f;
         }
         if(!ConduccionCiudad.SalirPorJornada(llegada)) Mover(llegada,giroLlegada);
+        if(camaCasa!=null) CocheACasa();
         jugador.SetCursor(true);
         var p=Progreso.Instancia;
         if(multa) p.SumarContador("dinero",-100);
@@ -507,6 +509,13 @@ public sealed class LocalesCiudad : MonoBehaviour
         fundidoAlDespertar=Time.unscaledTime+.8f;
         GestorDialogo.Instancia.Aviso(multa ? "02:00 · Has vuelto a casa. −100 €" : "08:00 · Día nuevo · Partida guardada");
         durmiendo=false;
+    }
+
+    // El coche del chófer amanece delante del chalet
+    void CocheACasa()
+    {
+        PuertaChalet();
+        if (edificioChalet != null) ConduccionCiudad.AparcarEnCasa(edificioChalet.umbral.position, edificioChalet.Fuera);
     }
 
     bool AUnPaso(Vector3 p,float radio)
