@@ -18,6 +18,7 @@ public sealed class LocalesCiudad : MonoBehaviour
     const string Encargo = "noche-de-ensayo";
     const string Favor = "pedido-del-bar";
     const int Taller=5, Cafeteria=6, Estacion=7, Hospital=8, Comisaria=9;
+    const int MiPiso=4;
     static readonly string[] Nombres = { "Bar El Cruce", "Máscaras", "Armería", "Banco Central", "Mi piso",
         "Taller La Nave","Café del Norte","Estación Oeste","Hospital municipal","Comisaría" };
     static readonly Vector3[] Puertas =
@@ -222,6 +223,12 @@ public sealed class LocalesCiudad : MonoBehaviour
             accesos[local] = new Vector3(0,-10000,0);
             return;
         }
+        // Con la casa del protagonista (el chalet) su casa es esa: el piso del centro no tiene puerta ni entrada
+        if (local == MiPiso && camaCasa != null)
+        {
+            accesos[local] = new Vector3(0,-10000,0);
+            return;
+        }
         var rayo = new Ray(acera + calle * 4f + Vector3.up, -calle);
         Vector3 paredExterior = acera - calle * 2.5f;
         Vector3 normal = calle;
@@ -313,7 +320,26 @@ public sealed class LocalesCiudad : MonoBehaviour
 
     public static int CantidadLocales => Nombres.Length;
     public static string NombreLocal(int indice) => Nombres[indice];
-    public static Vector3 PuntoLocal(int indice) => activa != null ? activa.accesos[indice] : Puertas[indice];
+    public static Vector3 PuntoLocal(int indice)
+    {
+        if (activa == null) return Puertas[indice];
+        if (indice == MiPiso && activa.camaCasa != null) return activa.PuertaChalet();
+        return activa.accesos[indice];
+    }
+
+    // Puerta de la calle del chalet del protagonista (el edificio cuyo interior tiene la cama)
+    Vector3? puertaChalet;
+    Vector3 PuertaChalet()
+    {
+        if (puertaChalet == null)
+        {
+            puertaChalet = camaCasa.position;
+            foreach (var edificio in FindObjectsByType<EdificioVisitable>(FindObjectsInactive.Include))
+                if (edificio.interiorFijo != null && edificio.umbral != null && camaCasa.IsChildOf(edificio.interiorFijo))
+                { puertaChalet = edificio.umbral.position; break; }
+        }
+        return puertaChalet.Value;
+    }
 
     static GameObject Caja(Transform padre,string nombre,Vector3 posicion,Vector3 escala,Material material)
     {

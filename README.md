@@ -68,6 +68,7 @@ La ciudad la construye Javier en la rama `feature/desarrollo-mapa`, que se manti
 - Minimapa al estilo GTA: gira el mapa, la flecha del jugador queda fija y se marca el norte.
 - El tiempo pasa algo más rápido: 1,2 minutos de juego por segundo.
 - Las alfombras de los dormitorios van en el suelo; antes salían a la altura de la cama.
+- "Mi piso" ya no es un edificio del centro: la casa del protagonista es el chalet donde empieza la partida. En el mapa del móvil, "Mi piso" lleva al chalet, y se duerme y se despierta siempre allí.
 - Se acabaron las rayas que cambiaban de color en paredes y marcos colocados en el mismo plano (z-fighting). [SinParpadeo.cs](Assets/Scripts/Ciudad/SinParpadeo.cs) los separa al cargar el mapa y al entrar en los edificios.
 
 El móvil se mantiene tal y como lo dejó Raúl.
