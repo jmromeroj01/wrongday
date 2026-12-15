@@ -28,9 +28,9 @@ public sealed class LucesCoche : MonoBehaviour
 
     static Material Crear(Color color, float intensidad)
     {
-        var shader = Shader.Find("Universal Render Pipeline/Unlit");
-        if (!shader) shader = Shader.Find("Unlit/Color");
-        var m = new Material(shader);
+        // Material base desde Resources: con Shader.Find, en el .exe no encontraba el shader (Unity no lo
+        // empaquetaba), daba error a mitad de subirse al coche y no salían ni el coche ni la cabina.
+        var m = new Material(Resources.Load<Material>("Locales/BaseUnlit"));
         var c = color * intensidad;
         m.color = c;
         if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);

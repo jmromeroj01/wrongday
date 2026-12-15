@@ -59,7 +59,8 @@ public class RecuerdosCiudad : MonoBehaviour
     void CrearDibujos()
     {
         creados = true;
-        Shader sinLuz = Shader.Find("Universal Render Pipeline/Unlit");
+        // Desde Resources: con Shader.Find, en el .exe no se encontraba y los dibujos no aparecían
+        Material sinLuz = Resources.Load<Material>("Locales/BaseUnlit");
         for (int i = 0; i < TotalDibujos; i++)
         {
             texturas[i] = Resources.Load<Texture2D>("Coleccionables/dibujo_" + i);

@@ -70,8 +70,8 @@ public sealed class OperacionesCiudad : MonoBehaviour
 
     static Material MaterialLuz(Color color)
     {
-        var shader=Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color");
-        return new Material(shader){color=color};
+        // Desde Resources: con Shader.Find, en el .exe fallaba porque Unity no empaquetaba el shader
+        return new Material(Resources.Load<Material>("Locales/BaseUnlit")){color=color};
     }
 
     void PrepararAcceso()
